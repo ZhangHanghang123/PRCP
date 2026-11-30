@@ -100,23 +100,27 @@ tbody tr:hover{background:#fafbfc}
   <div class="nav-t">目录</div>
   <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="background:var(--purple-bg);color:var(--purple);font-weight:600;margin:2px 0 10px">📋 工作清单（66 项）↗</a>
   <a href="#s0" class="on">0 场景定义与现状基线</a>
-  <a href="#rm">总览 · 六阶段路线图</a>
-  <a href="#s1">1 基础准备</a>
-  <a href="#s1-1" class="l2">1.1 账户册重构与节点映射</a>
-  <a href="#s1-2" class="l2">1.2 指标口径与取数节点</a>
-  <a href="#s1-3" class="l2">1.3 指标计量参数梳理</a>
-  <a href="#s1-4" class="l2">1.4 底层数据准备</a>
-  <a href="#s1-5" class="l2">1.5 切换准入清单</a>
-  <a href="#s2">2 重新运行项目</a>
-  <a href="#s2-1" class="l2">2.1 ESG 情景生成</a>
-  <a href="#s2-2" class="l2">2.2 新业务模型重训</a>
-  <a href="#s2-3" class="l2">2.3 组合反算验证</a>
-  <a href="#s3">3 代码改造</a>
+  <a href="#s0-5" class="l2">0.5 业务流程十步对照</a>
+  <a href="#rm">总览 · 业务流程十步</a>
+  <a href="#s1">1 业务准备（流程 1~5）</a>
+  <a href="#s1-1" class="l2">1.1 创建账户册</a>
+  <a href="#s1-2" class="l2">1.2 创建指标方案</a>
+  <a href="#s1-3" class="l2">1.3 梳理指标计算方法</a>
+  <a href="#s1-4" class="l2">1.4 梳理指标计量参数</a>
+  <a href="#s1-5" class="l2">1.5 准备基础数据表</a>
+  <a href="#s1-6" class="l2">1.6 切换准入清单</a>
+  <a href="#s2">2 新业务准备与模拟（流程 6~8）</a>
+  <a href="#s2-1" class="l2">2.1 准备 ESG 数据</a>
+  <a href="#s2-2" class="l2">2.2 创建新业务模拟方案</a>
+  <a href="#s2-3" class="l2">2.3 配置节点新业务增长方式</a>
+  <a href="#s2-4" class="l2">2.4 新业务模型重训</a>
+  <a href="#s2-5" class="l2">2.5 反算方案配置与验证</a>
+  <a href="#s3">3 代码改造（流程 9 实现层）</a>
   <a href="#s3-1" class="l2">3.1 引擎算法调整</a>
   <a href="#s3-2" class="l2">3.2 蚁群算法落地</a>
-  <a href="#s3-3" class="l2">3.3 代码级检查点</a>
-  <a href="#s3-4" class="l2">3.4 推理引擎集成（citideepalm）</a>
-  <a href="#s4">4 结果展示调整</a>
+  <a href="#s3-3" class="l2">3.3 推理引擎集成（citideepalm）</a>
+  <a href="#s3-4" class="l2">3.4 代码级检查点</a>
+  <a href="#s4">4 测算输出与结果展示</a>
   <a href="#s5">5 你可能没想到的</a>
   <a href="#s6">6 上线切换与回退</a>
   <a href="#s7">7 交付物与检查清单</a>
@@ -125,10 +129,11 @@ tbody tr:hover{background:#fafbfc}
 
 <div class="hd">
   <h1>PRCP 账户册重构替换 · 操作手册</h1>
-  <div class="sub">同一家银行 · 账户册重构 + 新基准日 + 指标计量口径联动的全量替换步骤</div>
+  <div class="sub">同一家银行 · 账户册重构 + 新基准日 + 指标计量口径联动 —— 按年末整理标准流程<b>十步</b>编排的全量替换步骤</div>
   <div style="margin-bottom:12px">
-    <span class="tag tag-b">6 阶段</span>
+    <span class="tag tag-b">业务流程十步</span>
     <span class="tag tag-c">含账户册变更传导链</span>
+    <span class="tag tag-b">含新业务模拟与双路径</span>
     <span class="tag tag-b">含 citideepalm 推理引擎集成</span>
     <span class="tag tag-g">42 项检查点</span>
     <a href="PRCP业务方案替换_工作清单.html" target="_blank" class="tag tag-p" style="text-decoration:none">📋 工作清单 66 项 ↗</a>
@@ -139,7 +144,7 @@ tbody tr:hover{background:#fafbfc}
     <div>产品 <b>PRCP 组合反算平台</b></div>
     <div>当前基线 <b>ZX_COA · 57 节点 · 2025-12-31</b></div>
     <div>目标 <b>ZX_COA_2026 · 新基准日</b></div>
-    <div>版本 <b>v1.2</b></div>
+    <div>版本 <b>v2.0</b></div>
     <div>更新 <b>2026-11-30</b></div>
   </div>
 </div>
@@ -184,7 +189,7 @@ tbody tr:hover{background:#fafbfc}
         <tr><td><b>C. 换口径/方法</b></td><td>指标口径或计量方法调整（如 EVE 改现值法）</td><td><span class="tag tag-r">大</span></td>
             <td>代码改造为主，数据层可复用</td></tr>
         <tr><td><b>D. 仅换日期</b></td><td>账户册不变，只换基准日</td><td><span class="tag tag-g">小</span></td>
-            <td>本文主场景去掉 §1.1 / §1.3 即可</td></tr>
+            <td>本文主场景去掉 §1.1 / §1.4 即可</td></tr>
       </tbody>
     </table>
     </div>
@@ -199,10 +204,10 @@ tbody tr:hover{background:#fafbfc}
         <li>「其他资产」被并入「其他资产（含应收）」→ NSFR 的 RSF 系数需要重新标定</li>
         <li>「国债」重分类为「交易性金融资产」→ EVE 的 is_asset 标记要跟着改</li>
       </ul>
-      <b>所以 §1.2 的产出必须是一张「指标 → 取数节点清单」表，而不是一句口径描述。</b>
+      <b>所以 §1.3 的产出必须是一张「指标 → 取数节点清单」表，而不是一句口径描述。</b>
     </div>
 
-    <h3>0.2 生产库现状基线（2026-11-23 实测）</h3>
+    <h3>0.2 生产库现状基线（实测）</h3>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:230px">对象</th><th style="width:300px">现状</th><th>替换时是否要动</th></tr></thead>
@@ -214,6 +219,29 @@ tbody tr:hover{background:#fafbfc}
         <tr><td>五大引擎参数表</td><td><code>prcp_lcr/nsfr/cet1/eve/nim/roe_param</code></td><td>是 —— 按新账户册逐节点重算</td></tr>
         <tr><td>利率曲线 <code>prcp_rate_curv/point</code></td><td>国债曲线 CN_SOV_CNY 等</td><td>视银行 —— 若币种/曲线源变化则要换</td></tr>
         <tr><td><s>prcp_data_balance</s></td><td><b>空表（0 行，遗留设计）</b></td><td>否 —— 引擎已改读 <code>prcp_data_basic</code>，勿再灌数</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h4>新业务模拟与指标方案基线（2026-11-30 实测）</h4>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:230px">表</th><th style="width:80px">行数</th><th>现状与注意</th></tr></thead>
+      <tbody>
+        <tr><td><code>prcp_sim_scheme</code></td><td class="num">4</td>
+            <td>SIM_LOAN_PERSONAL(57) / SIM_DEPOSIT_CORP(57) / SIM_BOND_INTERBANK(1) / BUDGET_2026_5Y(36)；★<code>config_node_count</code> 记的是账户册全部节点数，<b>不是实际配置数</b></td></tr>
+        <tr><td><code>prcp_sim_node_config</code></td><td class="num">38</td>
+            <td>★实际配置节点仅 38 个，对 57 个账户册节点 → <b>配置覆盖率约 67%</b>，未配节点的新业务默认为 0</td></tr>
+        <tr><td><code>prcp_sim_growth_config</code></td><td class="num">37</td>
+            <td>逐节点增长方式；<code>growth_type</code> 实测 4 种取值（1/3 = 增长率 %，2 = 绝对额 ABS，4 = 混合）</td></tr>
+        <tr><td><code>prcp_sim_rhythm</code></td><td class="num">444</td><td>投放节奏</td></tr>
+        <tr><td><code>prcp_sim_term_ratio</code></td><td class="num">128</td><td>新业务期限比例；★桶口径须与账户册 65 档对齐（见 §3.3.3）</td></tr>
+        <tr><td><code>prcp_sim_run</code> / <code>prcp_sim_result</code></td><td class="num">19 / 49000</td>
+            <td>模拟运行与结果；<code>result</code> 量级远大于其他表，注意查询性能</td></tr>
+        <tr><td><code>prcp_kpi_scheme</code></td><td class="num">2</td>
+            <td>SCH_REG_2026 / 测试方案；★<code>kpi_count</code> <b>恒为 0</b>（从未维护）</td></tr>
+        <tr><td><code>prcp_kpi_definition</code></td><td class="num">14</td>
+            <td>5 个 BS 类（<code>is_scored=0</code>）+ 9 个 REG 类（<code>is_scored=1</code>，全部已配 23 段规则）</td></tr>
       </tbody>
     </table>
     </div>
@@ -252,12 +280,12 @@ tbody tr:hover{background:#fafbfc}
           <td><b>决策变量集合变化</b><br><span style="font-size:11px;color:#8f959e">dynamic/fixed 调整</span></td>
           <td>算法可优化范围</td>
           <td>反算结果、经济价值、摆布方案；<b>citideepalm 决策账户映射 → checkpoint 失效 → 必须重训</b></td>
-          <td>同步引擎决策变量清单 + 前端方案表单；<b>重建 decision_account_ids 顺序映射</b>（见 §3.4.1 / §3.4.7）</td></tr>
+          <td>同步引擎决策变量清单 + 前端方案表单；<b>重建 decision_account_ids 顺序映射</b>（见 §3.3.1 / §3.3.7）</td></tr>
         <tr class="impact-high">
           <td><b>指标取数科目变化</b><br><span style="font-size:11px;color:#8f959e">拆分/合并/改名</span></td>
           <td>指标实现口径</td>
           <td>六张参数表、评分回验、目标达成、驾驶舱 KPI 卡</td>
-          <td>见 §1.2 —— <b>产出「指标→取数节点」清单</b></td></tr>
+          <td>见 §1.3 —— <b>产出「指标→取数节点」清单</b></td></tr>
         <tr class="impact-mid">
           <td><b>期限桶分布变化</b><br><span style="font-size:11px;color:#8f959e">orig/rem 64 桶</span></td>
           <td>现金流时序</td>
@@ -267,12 +295,12 @@ tbody tr:hover{background:#fafbfc}
           <td><b>桶结构变化</b><br><span style="font-size:11px;color:#8f959e">桶数 / 桶位定义</span></td>
           <td>期限桶维度</td>
           <td>citideepalm <code>decision_bucket_layout</code>（<b>65 档，含 25Y</b>）与 PRCP（<b>64 桶，无 25Y</b>）错位；结果回写会静默丢桶</td>
-          <td><b>硬阻塞</b> —— 见 §3.4.3，PRCP 侧加 <code>orig_y25/rem_y25</code> 两列对齐</td></tr>
+          <td><b>硬阻塞</b> —— 见 §3.3.3，PRCP 侧加 <code>orig_y25/rem_y25</code> 两列对齐</td></tr>
         <tr class="impact-high">
           <td><b>推理引擎参数来源变更</b><br><span style="font-size:11px;color:#8f959e">Excel/JSON → PRCP 库</span></td>
           <td>citideepalm 输入侧</td>
           <td>T0 工作簿、账户配置、评分方案、指标参数、科目系数五类输入全部改为读 PRCP 库</td>
-          <td>建数据适配层 + 写回适配层 —— 见 §3.4.4 / §3.4.5</td></tr>
+          <td>建数据适配层 + 写回适配层 —— 见 §3.3.4 / §3.3.5</td></tr>
       </tbody>
     </table>
     </div>
@@ -296,41 +324,81 @@ tbody tr:hover{background:#fafbfc}
       </tbody>
     </table>
     </div>
+
+    <h3 id="s0-5">0.5 业务流程十步与本手册章节对照</h3>
+    <p>年末整理的<b>标准业务流程</b>共十步。下表把每一步的<b>系统落点</b>、<b>本手册对应章节</b>和<b>关键产出</b>对齐 —— 按流程走手册，不会漏步也不会重复。</p>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:44px">步</th><th style="width:180px">流程动作</th><th style="width:230px">系统落点</th><th style="width:80px">本手册</th><th>关键产出</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td><b>创建账户册</b></td><td><code>prcp_coa_scheme</code> / <code>prcp_coa_node</code></td><td>§1.1</td><td>新账户册方案 + <b>新旧节点映射表</b></td></tr>
+        <tr><td class="num">2</td><td><b>创建指标方案</b></td><td><code>prcp_kpi_scheme</code> / <code>prcp_kpi_definition</code></td><td>§1.2</td><td>指标方案 + 指标定义清单（<code>kpi_count</code> 回填）</td></tr>
+        <tr><td class="num">3</td><td><b>梳理指标计算方法</b></td><td><code>prcp_kpi_definition.formula</code> / <code>formula_desc</code></td><td>§1.3</td><td>指标计算方法卡 + <b>指标取数节点清单</b></td></tr>
+        <tr><td class="num">4</td><td><b>梳理指标计量参数</b></td><td><code>prcp_cet1/lcr/nsfr/eve/nim/roe_param</code></td><td>§1.4</td><td>五大引擎系数表（按科目逐条重配）</td></tr>
+        <tr><td class="num">5</td><td><b>准备基础数据表</b></td><td><code>prcp_data_basic</code></td><td>§1.5</td><td>基准日余额 + 期限桶分布 + <code>is_leaf</code></td></tr>
+        <tr><td class="num">6</td><td><b>准备 ESG 数据</b></td><td><code>prcp_esg_scheme</code> / <code>scenario</code> / <code>curve_point</code></td><td>§2.1</td><td>情景包（导出 <code>market.pt</code>）</td></tr>
+        <tr class="impact-high"><td class="num">7</td><td><b>创建新业务模拟方案</b></td><td><code>prcp_sim_scheme</code> / <code>app/routers/sim.py</code></td><td>§2.2</td><td>新业务模拟方案（<code>config_node_count</code> 与配置覆盖率校验）</td></tr>
+        <tr class="impact-high"><td class="num">8</td><td><b>配置每个节点的新业务增长方式</b><br><span style="font-size:11px;color:#8f959e">存量求解 / 模型决策 二选一</span></td>
+            <td><code>prcp_sim_growth_config</code> / <code>prcp_sim_node_config</code><br>模型决策分支 → citideepalm <code>inference/</code></td>
+            <td>§2.3</td>
+            <td><b>逐节点增长方式配置</b>：<code>growth_type</code> + year1~5 + 期限比例 + 节奏<br>★两分支的技术对应见 §2.3.1</td></tr>
+        <tr><td class="num">9</td><td><b>反算方案配置</b></td><td><code>prcp_reverse_scheme</code> / <code>prcp_reverse_target</code> / <code>prcp_reverse_run</code></td><td>§2.5</td><td>反算方案（算法 / 目标 / 约束 / 权重 / 期限）+ 首轮跑通</td></tr>
+        <tr><td class="num">10</td><td><b>测算输出结果</b></td><td><code>prcp_reverse_result</code> / <code>prcp_data_reverse</code> → 驾驶舱</td><td>§4</td><td>结果表 + 驾驶舱 KPI / 分布 / 走势 / 导出</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="note note-b">
+      <b>十步里最容易漏的是第 2 步和第 8 步。</b>
+      <ul style="margin:8px 0 0">
+        <li><b>第 2 步「创建指标方案」</b> —— 现状 <code>prcp_kpi_scheme.kpi_count</code> 恒为 0（没维护），组合方案与指标方案之间靠 <code>prcp_reverse_scheme.kpi_scheme_id</code> 打通。跳过这步，后面「首页动态指标展示」就没有指标来源。</li>
+        <li><b>第 8 步「节点增长方式」</b> —— 有<b>两条互斥路径</b>（存量求解 / 模型决策），同一个节点同一方案只能选一条，选错会导致新业务规模与反算结果整体偏差。</li>
+      </ul>
+    </div>
+
+    <div class="note">
+      <b>两条路径的分工（流程第 8 步分叉）</b><br>
+      <code>逐节点增长方式配置</code> → <b>模式判定</b><br>
+      ├─ <b>存量求解</b>：按 <code>prcp_sim_growth_config</code> 的 <code>growth_type</code> + <code>year1~5</code> 做配置驱动的业务模拟（PRCP 内部完成，不依赖 citideepalm）<br>
+      └─ <b>模型决策</b>：调用 <code>citideepalm</code> 生成新业务（BMD 策略 / MM 神经网络两个 checkpoint），结果回写 PRCP
+    </div>
   </div>
 </div>
 
 <!-- ============ 路线图 ============ -->
 <div class="roadmap" id="rm">
-  <div class="rm-t">🧭 总览 · 六阶段路线图（本次场景：账户册重构 + 新基准日 + 口径联动，建议总工期 6~8 周）　·　<a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--purple);font-weight:600">📋 可勾选工作清单（66 项 · 六大工作流）↗</a></div>
+  <div class="rm-t">🧭 总览 · 业务流程十步（年末整理标准流程，建议总工期 6~8 周）　·　<a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--purple);font-weight:600">📋 可勾选工作清单（66 项 · 六大工作流）↗</a></div>
   <div class="rm-row">
-    <div class="rm-step c1"><div class="num">PHASE 1</div><div class="nm">基础准备</div>
-      <div class="ds">账户册重构 · 节点映射 · 口径取数 · 参数 · 数据</div><div class="wk">≈ 3 周</div></div>
+    <div class="rm-step c1"><div class="num">步骤 1</div><div class="nm">创建账户册</div><div class="ds">新 coa_scheme + 新旧节点映射表</div><div class="wk">§1.1</div></div>
     <div class="rm-arrow">→</div>
-    <div class="rm-step c2"><div class="num">PHASE 2</div><div class="nm">重新运行项目</div>
-      <div class="ds">ESG 情景 → 模型重训 → 反算验证</div><div class="wk">≈ 1 周</div></div>
+    <div class="rm-step c2"><div class="num">步骤 2</div><div class="nm">创建指标方案</div><div class="ds">指标方案 + 指标定义清单</div><div class="wk">§1.2</div></div>
     <div class="rm-arrow">→</div>
-    <div class="rm-step c3"><div class="num">PHASE 3</div><div class="nm">代码改造</div>
-      <div class="ds">引擎算法 · 蚁群落地 · 硬编码清理</div><div class="wk">≈ 1~2 周</div></div>
+    <div class="rm-step c3"><div class="num">步骤 3</div><div class="nm">梳理指标计算方法</div><div class="ds">口径卡 + 取数节点清单</div><div class="wk">§1.3</div></div>
+    <div class="rm-arrow">→</div>
+    <div class="rm-step c4"><div class="num">步骤 4</div><div class="nm">梳理指标计量参数</div><div class="ds">五大引擎系数逐条重配</div><div class="wk">§1.4</div></div>
+    <div class="rm-arrow">→</div>
+    <div class="rm-step c5"><div class="num">步骤 5</div><div class="nm">准备基础数据表</div><div class="ds">基准日余额 + 期限桶 + is_leaf</div><div class="wk">§1.5</div></div>
   </div>
   <div class="rm-row">
-    <div class="rm-step c4"><div class="num">PHASE 4</div><div class="nm">结果展示调整</div>
-      <div class="ds">驾驶舱口径 · 目标 · 评分 · 导出</div><div class="wk">≈ 3 天</div></div>
+    <div class="rm-step c1"><div class="num">步骤 6</div><div class="nm">准备 ESG 数据</div><div class="ds">情景生成 → market.pt</div><div class="wk">§2.1</div></div>
     <div class="rm-arrow">→</div>
-    <div class="rm-step c5"><div class="num">PHASE 5</div><div class="nm">上线切换</div>
-      <div class="ds">灰度验证 · 双跑对比 · 正式切流</div><div class="wk">≈ 3 天</div></div>
+    <div class="rm-step c2"><div class="num">步骤 7</div><div class="nm">创建新业务模拟方案</div><div class="ds">sim_scheme + 节点配置集</div><div class="wk">§2.2</div></div>
     <div class="rm-arrow">→</div>
-    <div class="rm-step c1"><div class="num">PHASE 6</div><div class="nm">收尾归档</div>
-      <div class="ds">旧数据归档 · 文档同步 · 复盘</div><div class="wk">≈ 1 天</div></div>
+    <div class="rm-step c3"><div class="num">步骤 8</div><div class="nm">配置节点增长方式</div><div class="ds">存量求解 / 模型决策 二选一</div><div class="wk">§2.3</div></div>
+    <div class="rm-arrow">→</div>
+    <div class="rm-step c4"><div class="num">步骤 9</div><div class="nm">反算方案配置</div><div class="ds">算法 + 目标 + 约束 + 权重</div><div class="wk">§2.5</div></div>
+    <div class="rm-arrow">→</div>
+    <div class="rm-step c5"><div class="num">步骤 10</div><div class="nm">测算输出结果</div><div class="ds">结果表 → 驾驶舱 → 导出</div><div class="wk">§4</div></div>
   </div>
-  <div class="note note-b" style="margin-bottom:0"><b>并行建议</b>：Phase 1 的<b>新旧节点映射表</b>是后续一切的前置，必须先出；1.2 指标口径与 1.4 数据准备可并行（都等映射表）；Phase 3 的代码改造可提前到 Phase 1 期间启动（先读后改）。<br><b>关键路径</b>：映射表 → 指标取数清单 → 参数迁移 → 数据灌入 → 反算验证 → 切默认。任一环延误，全链路顺延。</div>
+  <div class="note note-b" style="margin-bottom:0"><b>步骤 8 是唯一分叉点</b>：存量求解按配置数据在 PRCP 内部模拟；模型决策调用 citideepalm 生成新业务。建议<b>先用存量求解把链路跑通，再切模型决策做对照</b>。<br><b>关键路径</b>：节点映射表 → 指标取数清单 → 参数迁移 → 基础数据灌入 → ESG 情景 → 节点增长配置 → 反算验证 → 切默认。任一环延误，全链路顺延。<br><b>并行建议</b>：步骤 3/4（口径与参数）在步骤 1 完成后即可并行；步骤 6（ESG）依赖步骤 5 的基准日；代码改造（§3）可提前到步骤 2 期间启动（先读后改）。</div>
 </div>
 
 <!-- ============ 1 ============ -->
 <div class="sec ph1" id="s1">
-  <div class="sec-h"><div class="sec-n">1</div><h2>基础准备</h2><span class="tag tag-b">一切的前置</span></div>
+  <div class="sec-h"><div class="sec-n">1</div><h2>业务准备</h2><span class="tag tag-b">流程 1~5</span></div>
   <div class="sec-b">
 
-    <h3 id="s1-1">1.1 账户册梳理与重构</h3>
+    <h3 id="s1-1">1.1 创建账户册</h3>
     <p>账户册是全链路的骨架：五大引擎参数、基础数据、驾驶舱汇总、反算决策变量全部挂在节点上。
     本次是<b>同一家银行的账户册重构</b>，所以不是从零建，而是在旧册基础上做<b>差异映射</b>。</p>
     <div class="tbl">
@@ -387,7 +455,7 @@ tbody tr:hover{background:#fafbfc}
     </table>
     </div>
     <div class="note"><b>变更类型只有 6 种</b>：不变 / 拆分 / 合并 / 重分类 / 新增 / 取消。
-    每种对应固定的处理套路（见 §1.2.2），照着做就不会漏。</div>
+    每种对应固定的处理套路（见 §1.3.2），照着做就不会漏。</div>
 
     <h4>1.1.2 结构自检 SQL</h4>
     <div class="sql"><span class="c">-- 账户册结构自检（新方案入库后执行，四项应分别为 0 / 总数 / ≥90% / 1.0）</span>
@@ -404,7 +472,46 @@ FROM prcp_coa_node c WHERE c.scheme_id=:new AND c.is_deleted=0;
 FROM prcp_coa_node c WHERE c.scheme_id IN (:old, :new) AND c.is_deleted=0
 GROUP BY c.node_level ORDER BY c.node_level;</div>
 
-    <h3 id="s1-2">1.2 指标逻辑与计量口径梳理（随账户册联动）</h3>
+<h3 id="s1-2">1.2 创建指标方案</h3>
+    <p>指标方案是「指标的容器」：<code>prcp_kpi_scheme</code>（方案）→ <code>prcp_kpi_definition</code>（定义）→ <code>prcp_kpi_score_rule/_segment</code>（评分）。它决定了<b>首页能展示哪些指标</b>、<b>哪些参与评分</b>、以及<b>反算方案的指标口径来源</b>。</p>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:44px">步</th><th style="width:200px">动作</th><th style="width:230px">落点</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>确定指标方案套数</td><td>——</td>
+            <td>监管口径与管理口径是否分套。<b>建议先做一套</b>（<code>SCH_REG_2026</code>），待口径稳定后再拆</td></tr>
+        <tr><td class="num">2</td><td>新建指标方案</td><td><code>prcp_kpi_scheme</code></td>
+            <td><code>scheme_code</code> 命名规范（如 <code>SCH_REG_2026</code>）；<code>status=ACTIVE</code></td></tr>
+        <tr><td class="num">3</td><td>录入 / 迁移指标定义</td><td><code>prcp_kpi_definition</code></td>
+            <td><code>scheme_id</code> 指向指标方案；<code>kpi_code</code> 用 <code>REG_</code> / <code>BS_</code> 前缀区分监管类与资产负债类</td></tr>
+        <tr><td class="num">4</td><td>回填 <code>kpi_count</code></td><td><code>prcp_kpi_scheme.kpi_count</code></td>
+            <td>★<b>现状恒为 0</b>（未维护）。每次定义增删后必须重算，否则无法核对</td></tr>
+        <tr><td class="num">5</td><td>绑定组合方案</td><td><code>prcp_reverse_scheme.kpi_scheme_id</code></td>
+            <td>★这一步打通「组合方案 → 指标方案 → 指标定义」链路，<b>首页动态指标展示的数据来源就靠它</b></td></tr>
+        <tr><td class="num">6</td><td>评分资格与规则配套</td><td><code>prcp_kpi_score_rule</code></td>
+            <td><code>is_scored=1</code> 的定义必须配规则与分段；<code>is_scored=0</code> 表示<b>只计算不评分</b>（如资产/负债余额、贷款利率）</td></tr>
+        <tr><td class="num">7</td><td>一致性校验</td><td>SQL 校验</td>
+            <td>定义数 = <code>kpi_count</code>；<code>is_scored=1</code> 的定义都有 rule</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note">
+      <b>指标定义的 8 个关键字段</b>（决定「算什么 / 从哪算 / 算不评分 / 显不显示」）：
+      <code>is_scored</code>（是否参与评分）· <code>value_source</code>（取数方式，4 种）·
+      <code>source_params</code>（取数参数）· <code>metric_code</code>（引擎指标码）·
+      <code>display_order</code>（展示顺序，决定默认前 N 个）· <code>is_displayable</code> · <code>display_group</code> · <code>color</code>
+    </div>
+    <div class="sql"><span class="c">-- 指标方案一致性校验：kpi_count 应等于实际定义数，missing_rule 应为 0</span>
+<span class="k">SELECT</span> s.scheme_code, s.kpi_count,
+ (SELECT COUNT(*) <span class="k">FROM</span> prcp_kpi_definition d
+   <span class="k">WHERE</span> d.scheme_id=s.id <span class="k">AND</span> d.is_deleted=0)              <span class="k">AS</span> def_count,
+ (SELECT COUNT(*) <span class="k">FROM</span> prcp_kpi_definition d
+   <span class="k">LEFT JOIN</span> prcp_kpi_score_rule r ON r.kpi_id=d.id <span class="k">AND</span> r.is_deleted=0
+   <span class="k">WHERE</span> d.scheme_id=s.id <span class="k">AND</span> d.is_deleted=0
+     <span class="k">AND</span> d.is_scored=1 <span class="k">AND</span> r.id <span class="k">IS NULL</span>) <span class="k">AS</span> missing_rule
+<span class="k">FROM</span> prcp_kpi_scheme s <span class="k">WHERE</span> s.is_deleted=0;</div>
+
+    <h3 id="s1-3">1.3 梳理指标计算方法（随账户册联动）</h3>
     <p>本次场景的关键：<b>指标定义（监管公式）不变，但指标实现的取数科目随账户册变</b>。
     所以产出物不是一段口径描述，而是一张可执行的
     <b>「指标 → 取数节点清单」</b>。</p>
@@ -490,7 +597,7 @@ GROUP BY c.node_level ORDER BY c.node_level;</div>
     </table>
     </div>
 
-    <h3 id="s1-3">1.3 指标计量参数梳理（五大引擎系数）</h3>
+    <h3 id="s1-4">1.4 梳理指标计量参数（五大引擎系数）</h3>
     <p>五大引擎（LCR/NSFR/CET1/EVE/NIM/ROE）的系数是<b>按科目节点</b>配置的 ——
     账户册一变，参数表的行集合就变；口径一变，同一科目的系数也要重标。</p>
     <div class="tbl">
@@ -528,7 +635,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 <span class="c">-- 参数表 scheme_code 指向账户册方案，新旧册各一套，切换后需确认指向</span>
 <span class="k">SELECT</span> scheme_code, COUNT(*) 参数行数 FROM prcp_lcr_param <span class="k">WHERE</span> is_deleted=0 <span class="k">GROUP BY</span> scheme_code;</div>
 
-    <h3 id="s1-4">1.4 底层数据准备（新基准日 + 新账户册）</h3>
+    <h3 id="s1-5">1.5 准备基础数据表（新基准日 + 新账户册）</h3>
     <p>本次是<b>新基准日 + 新账户册</b>双变：数据要按新节点集、在新日期上重灌。
     旧日期数据保留（可回溯、可对比）。</p>
     <div class="tbl">
@@ -559,12 +666,12 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
         <li>灌数前 <b>备份</b>：<code>CREATE TABLE prcp_data_basic_bak_YYYYMMDD AS SELECT * FROM prcp_data_basic;</code></li>
         <li>灌完跑<b>总量对平</b>：Σ(末级余额) 对比新行新基准日总资产/总负债报表，误差 ≤ 0.5% 才放行</li>
         <li><b>按新 data_date 新增，不覆盖旧日期</b>（历史可回溯）</li>
-        <li><code>prcp_data_basic</code> 同时是 <b>citideepalm T0 工作簿的数据源</b> —— 灌完即导出 T0 供对账；若桶数未按 §3.4.3 对齐到 65 档，引擎侧会静默丢桶</li>
+        <li><code>prcp_data_basic</code> 同时是 <b>citideepalm T0 工作簿的数据源</b> —— 灌完即导出 T0 供对账；若桶数未按 §3.3.3 对齐到 65 档，引擎侧会静默丢桶</li>
         <li>节点集变了 → <b>不能只换日期</b>：旧册的节点行在新册可能已不存在，需按新册重新组织</li>
       </ul>
     </div>
 
-    <h3 id="s1-5">1.5 切换准入清单（勾完才能进入 Phase 2）</h3>
+    <h3 id="s1-6">1.6 切换准入清单（勾完才能进入流程第 6 步）</h3>
     <div class="chk">
       <label><input type="checkbox"> <b>新旧账户册差异清单</b>完成（每条差异标注变更类型 + 影响模块）</label>
       <label><input type="checkbox"> <b>新旧节点映射表</b>完成（1:1 / 拆分 / 合并 / 重分类 / 新增 / 取消 六类全覆盖）</label>
@@ -581,16 +688,19 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <label><input type="checkbox"> 目标值 + 约束 + 权重已与业务方确认（口径变了目标要重定）</label>
       <label><input type="checkbox"> <b>新旧口径可比性说明</b>完成（哪些指标不可直接比较、双跑期如何标注断点）</label>
       <label><input type="checkbox"> 五大引擎基准日回验：计算值 vs 行方真实报表 ≤ 容差</label>
+      <label><input type="checkbox"> <b>指标方案已建</b>并回填 <code>kpi_count</code>；组合方案已绑定 <code>kpi_scheme_id</code>（§1.2）</label>
+      <label><input type="checkbox"> <b>新业务模拟方案已建</b>，且 <code>config_node_count</code> 与实际配置节点一致（§2.2）</label>
+      <label><input type="checkbox"> <b>每个节点的增长方式已配置</b>；存量求解 / 模型决策路径已明确且不混用（§2.3）</label>
     </div>
   </div>
 </div>
 
 <!-- ============ 2 ============ -->
 <div class="sec ph2" id="s2">
-  <div class="sec-h"><div class="sec-n">2</div><h2>重新运行项目</h2><span class="tag tag-g">数据就绪后</span></div>
+  <div class="sec-h"><div class="sec-n">2</div><h2>新业务准备与模拟</h2><span class="tag tag-g">流程 6~8</span></div>
   <div class="sec-b">
 
-    <h3 id="s2-1">2.1 ESG 情景生成</h3>
+    <h3 id="s2-1">2.1 准备 ESG 数据</h3>
     <p>利率情景是 EVE 与新业务模拟的输入。<b>新基准日 + 新账户册</b>后，
     初始收益率曲线变了，情景必须重新生成，<b>不能复用旧情景</b>。</p>
     <div class="tbl">
@@ -613,7 +723,134 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
     </div>
     <div class="note"><b>已知缺口</b>：接口文档里 ESG 经济情景生成属 P2-4 未完成项（25 端点）。当前库内 5 套方案/15 情景是既有数据 —— 换册前先确认生成链路可用性，不可用则走脚本离线生成后导入。</div>
 
-    <h3 id="s2-2">2.2 新业务模型重新生成（重训）</h3>
+    <h3 id="s2-2">2.2 创建新业务模拟方案</h3>
+    <p>新业务模拟方案描述「<b>这笔业务怎么长</b>」：覆盖哪些账户册节点、每个节点按什么方式增长、期限怎么分布、投放节奏如何。它与反算方案是<b>上下游关系</b> —— 模拟方案产出的新业务规模，是反算引擎的输入之一。</p>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:44px">步</th><th style="width:200px">动作</th><th style="width:220px">落点</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>确定方案范围</td><td>——</td>
+            <td>是全账户册统一模拟，还是按业务条线分多个方案（贷款 / 存款 / 债券 / 五年预算）</td></tr>
+        <tr><td class="num">2</td><td>新建模拟方案</td><td><code>prcp_sim_scheme</code></td>
+            <td><code>coa_scheme_id</code> 指向<b>新账户册</b>；<code>data_date</code> 为新基准日；<code>description</code> 写清口径</td></tr>
+        <tr><td class="num">3</td><td>确定配置节点集</td><td><code>prcp_sim_node_config</code></td>
+            <td>只配需要模拟的节点（不是全部末级都配）；★<code>config_node_count</code> 应等于<b>实际配置节点数</b></td></tr>
+        <tr><td class="num">4</td><td>配置增长方式</td><td><code>prcp_sim_growth_config</code></td>
+            <td>逐节点设 <code>growth_type</code> + year1~5 + 单位 —— 详见 §2.3</td></tr>
+        <tr><td class="num">5</td><td>配置期限比例与节奏</td><td><code>prcp_sim_term_ratio</code><br><code>prcp_sim_rhythm</code></td>
+            <td>新业务在期限桶上的分布比例、按月/季投放节奏；两者与账户册的 64/65 桶口径要对齐</td></tr>
+        <tr><td class="num">6</td><td>试跑并校验</td><td><code>prcp_sim_run</code> / <code>prcp_sim_result</code></td>
+            <td>跑一次看新业务规模与期限分布是否合理；<b>覆盖率与总量都要核</b></td></tr>
+        <tr><td class="num">7</td><td>绑定到反算方案</td><td><code>prcp_reverse_scheme</code></td>
+            <td>反算方案引用模拟方案；换方案后<b>务必重跑模拟</b>，否则反算用的是旧新业务</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="note warn">
+      <b>现状缺口：配置覆盖率不足。</b> 实测生产库 —— <code>prcp_sim_scheme.config_node_count</code> 记的是 <b>57</b>（等于 ZX_COA 全部节点数），但 <code>prcp_sim_node_config</code> 实际只有 <b>38</b> 行、<code>prcp_sim_growth_config</code> 只有 <b>37</b> 行，即<b>配置覆盖率仅约 65%</b>。未被配置的节点在模拟中按默认处理（新业务为 0），容易造成「部分科目长不出新业务」的业务误判。换方案时务必按<b>末级节点清单</b>逐项核对覆盖率，而不是看 <code>config_node_count</code>。
+    </div>
+    <div class="sql"><span class="c">-- 新业务模拟配置覆盖率：未配置的末级节点应逐条列出来人工确认</span>
+<span class="k">SELECT</span> n.node_code, n.node_name, n.current_balance
+<span class="k">FROM</span> prcp_coa_node n
+<span class="k">LEFT JOIN</span> prcp_sim_node_config c ON c.coa_node_id=n.id <span class="k">AND</span> c.is_deleted=0
+<span class="k">WHERE</span> n.scheme_id=:new_coa <span class="k">AND</span> n.is_deleted=0
+  <span class="k">AND</span> (c.id <span class="k">IS NULL</span> <span class="k">OR</span> c.coa_node_code <span class="k">IS NULL</span>)
+<span class="k">ORDER</span> BY n.node_level, n.sort_order;</div>
+
+    <h3 id="s2-3">2.3 配置每个节点的新业务增长方式</h3>
+    <p>这是<b>流程第 8 步，也是十步里业务含义最重的一步</b>。每个账户册节点的新业务增长有<b>两条互斥路径</b>：</p>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:120px">路径</th><th style="width:220px">技术实现</th><th style="width:200px">配置载体</th><th>适用场景与代价</th></tr></thead>
+      <tbody>
+        <tr><td><b>存量求解</b><br><span style="font-size:11px;color:#8f959e">配置驱动</span></td>
+            <td>PRCP <code>app/routers/sim.py</code> 按配置直接计算新业务规模与期限分布</td>
+            <td><code>prcp_sim_growth_config</code><br><code>prcp_sim_term_ratio</code><br><code>prcp_sim_rhythm</code></td>
+            <td>规则透明、可解释、可手工调参；<b>但表达能力有限</b> —— 增长与利率、规模、资本约束之间没有联动</td></tr>
+        <tr class="impact-high"><td><b>模型决策</b><br><span style="font-size:11px;color:#8f959e">模型驱动</span></td>
+            <td>调用 <code>citideepalm</code>：BMD 策略（逐月期限分配与规模参数）或 MM 神经网络</td>
+            <td>checkpoint（<code>bmd_policy.pt</code> / <code>mm_policy.pt</code>）<br>+ 账户配置 + T0 + 情景包</td>
+            <td>能综合利率、资本、规模约束做最优分配；<b>代价</b>：需重训、需 checkpoint 版本管理、结果可解释性弱、必须做一致性自检</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h4>2.3.1 两条路径与 citideepalm 的对应关系</h4>
+    <p>citideepalm 内部有 BMD 与 MM 两类推理入口，与本流程的两条路径关系如下 —— <b>注意区分「PRCP 的模式判定」与「citideepalm 的策略选择」是两层事</b>：</p>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:150px">层</th><th style="width:200px">选项</th><th style="width:220px">产物</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>PRCP 模式判定</b><br><span style="font-size:11px;color:#8f959e">流程第 8 步</span></td>
+            <td><code>STOCK_SOLVE</code>（存量求解）<br><code>MODEL_DECISION</code>（模型决策）</td>
+            <td><code>prcp_sim_scheme.growth_mode</code><br><span style="tag tag-y">建议新增字段</span></td>
+            <td><b>方案级开关</b>：一个模拟方案只能整体走一条路径，避免同一方案内口径混杂</td></tr>
+        <tr><td><b>citideepalm 策略</b><br><span style="font-size:11px;color:#8f959e">模型决策路径内部</span></td>
+            <td>BMD（<code>run_bmd.py</code>）<br>MM（<code>run_neural.py</code>）</td>
+            <td><code>bmd_policy.pt</code> / <code>mm_policy.pt</code></td>
+            <td><b>checkpoint 级选择</b>：BMD 是逐月期限分配与规模参数（偏策略再配置），MM 是神经网络（纯模型决策）</td></tr>
+        <tr><td>训练链路</td><td>BME → BMC → BMD → MM</td>
+            <td><code>training/runs/&lt;stage&gt;/</code></td>
+            <td>逐级初始化：BMD 从 BMC 最佳策略初始化，MM 从 BMD 初始化 —— <b>换账户册后整条链路要重跑</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h4>2.3.2 存量求解：逐节点配置</h4>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:130px">字段</th><th style="width:150px">含义</th><th>取值与要点</th></tr></thead>
+      <tbody>
+        <tr><td><code>growth_type</code></td><td>增长方式</td>
+            <td>实测 4 种取值：<b>1 = 增长率</b>（单位 %，11 个节点，year1 约 3%~6%）·
+                <b>2 = 绝对额</b>（单位 ABS，10 个节点）·
+                <b>3 = 增长率</b>（8 个节点，year1 约 5%~5.5%）·
+                <b>4 = 混合</b>（8 个节点，% 与 ABS 混用）<br>
+                <b>换方案前必须逐条核对</b>：growth_type 语义变了，year1~5 的含义就变了（同一个数在 % 模式下是增速、在 ABS 模式下是金额）</td></tr>
+        <tr><td><code>year1_value</code> ~ <code>year5_value</code></td><td>5 年增长参数</td>
+            <td>按 <code>growth_type</code> 解释；<code>unit</code> 与 <code>amount_unit</code> 分别标注单位与金额单位</td></tr>
+        <tr><td><code>coa_node_code</code></td><td>作用节点</td>
+            <td>★账户册重构后 <b>node_code 可能变</b> —— 旧配置会静默失效（对不上就跳过）。<b>必须按 §1.1 节点映射表逐条迁移</b></td></tr>
+        <tr><td><code>prcp_sim_term_ratio</code></td><td>期限比例</td>
+            <td>新业务在期限桶上的分布；<b>桶口径必须与账户册一致</b>（见 §3.3 的 65/64 桶问题）</td></tr>
+        <tr><td><code>prcp_sim_rhythm</code></td><td>投放节奏</td>
+            <td>按月/季的投放曲线；与反算的预测期（12/24/36 月）对齐</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h4>2.3.3 模型决策：切到 citideepalm</h4>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:44px">步</th><th style="width:200px">动作</th><th style="width:200px">落点</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>确定模式为模型决策</td><td><code>prcp_sim_scheme.growth_mode</code></td>
+            <td>方案级开关；<b>建议同时保留「存量求解」基线方案做对照</b></td></tr>
+        <tr><td class="num">2</td><td>准备决策账户与桶位</td><td>§1.1 的决策变量标注</td>
+            <td>★决策账户 group ∈ {B,K}，桶位须落在 <b>360 月网格</b>内（engine 硬校验）</td></tr>
+        <tr><td class="num">3</td><td>准备账户配置与 T0</td><td>citideepalm <code>accounts.json</code> / <code>data/t0/</code></td>
+            <td>未来改为从 PRCP 库读 —— 适配层见 §3.3</td></tr>
+        <tr><td class="num">4</td><td>准备情景包</td><td><code>market.pt</code> ← §2.1 的 ESG 情景</td>
+            <td>ESG 数据同时喂给情景生成与推理，两处必须同源</td></tr>
+        <tr><td class="num">5</td><td>准备 checkpoint</td><td><code>training/runs/&lt;run&gt;/</code></td>
+            <td>★账户册重构后 <b>checkpoint 失效 → 必须重训</b>（见 §2.4）；登记版本与训练区间</td></tr>
+        <tr><td class="num">6</td><td>跑推理并回写</td><td><code>prcp_sim_result</code></td>
+            <td>模型生成的新业务规模与期限分布落库；<b>模型请求值与引擎实际执行值分列</b></td></tr>
+        <tr><td class="num">7</td><td>与存量求解对拍</td><td>对比报告</td>
+            <td>同一方案、同一 T0，两条路径各跑一次：规模差异、期限分布差异、目标达成差异 —— <b>差异过大要查清再往下走</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="note note-b">
+      <b>建议的落地顺序</b>：先用<b>存量求解</b>把整条链路跑通（配置透明、问题好定位），再切<b>模型决策</b>做对照与替换。反过来（一上手就接模型）出了偏差很难分清是「口径错」还是「模型错」。
+    </div>
+    <div class="note warn">
+      <b>路径互斥的纪律</b>：同一个模拟方案内<b>不要混用两条路径</b>。若确实要「部分节点配置驱动、部分节点模型驱动」，必须在 <code>prcp_sim_node_config</code> 上加<b>节点级模式标识</b>，并明确两种模式产生的规模如何合并（相加？取模型值？）—— 否则会出现同一节点被计入两次的新业务。
+    </div>
+
+    <h3 id="s2-4">2.4 新业务模型重新生成（重训）</h3>
     <p>模型是<b>基于账户册 + 训练区间数据</b>拟合的，账户册和日期都变了 → <b>必须重训</b>，
     旧模型权重对不上新节点。</p>
     <div class="tbl">
@@ -640,13 +877,13 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 <span class="k">WHERE</span> t.coa_scheme_id=:new_coa AND t.status=<span class="s">'SUCCESS'</span>
   AND t.balance_date_to &lt; :new_base_date AND t.is_deleted=0;</div>
 
-    <h3 id="s2-3">2.3 组合反算验证（先跑通再改造）</h3>
+    <h3 id="s2-5">2.5 反算方案配置与首轮验证（先跑通再改造）</h3>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:44px">步</th><th style="width:210px">动作</th><th>要点</th></tr></thead>
       <tbody>
         <tr><td class="num">1</td><td>新建组合方案</td><td>指向新账户册 + 新模型版本 + 新基准日；先各建一个 DNN / 蚁群 / 非线性方案</td></tr>
-        <tr><td class="num">2</td><td>配置目标约束</td><td>按 §1.2 第 3 步的映射表录入；建议首个方案只用 4 个核心指标跑通</td></tr>
+        <tr><td class="num">2</td><td>配置目标约束</td><td>按 §1.3 第 3 步的映射表录入；建议首个方案只用 4 个核心指标跑通</td></tr>
         <tr><td class="num">3</td><td>跑首轮反算</td><td>用现有引擎（QP 兜底）跑通全链路；日志里会打 WARN「标称算法无专属实现」属预期</td></tr>
         <tr><td class="num">4</td><td>验证写回质量</td><td>
             ① 末级行数 = 末级节点数 × 月数（不能只有 17 行这种半截数据）<br>
@@ -668,7 +905,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 
 <!-- ============ 3 ============ -->
 <div class="sec ph3" id="s3">
-  <div class="sec-h"><div class="sec-n">3</div><h2>代码改造</h2><span class="tag tag-o">账户册重构必做 · 仅换日期可跳过</span><span class="tag tag-c">含 citideepalm 推理引擎集成</span></div>
+  <div class="sec-h"><div class="sec-n">3</div><h2>代码改造</h2><span class="tag tag-o">流程 9 的实现层</span><span class="tag tag-c">含 citideepalm 推理引擎集成</span></div>
   <div class="sec-b">
 
     <h3 id="s3-1">3.1 引擎算法调整</h3>
@@ -710,21 +947,10 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       </tbody>
     </table>
     </div>
-    <div class="note warn"><b>⚠ 实施前必读：算法不写在 PRCP。</b> 产品模型推理引擎的代码在 <code>citideepalm</code> 模块（<code>esg/</code> 情景 · <code>engine/</code> 账本 · <code>training/</code> 训练 · <code>inference/</code> 推理）。本节的「实现 ACOR 求解器」应理解为<b>「在 citideepalm 实现算法，并与 PRCP 对接数据与契约」</b>；PRCP 侧只做<b>数据供给、任务编排、结果回写</b>。若把算法写进 PRCP 的 <code>reverse_calc_engine.py</code>，等于复制两份实现，半年后两边必然分叉。完整的数据流向、接口契约与改造步骤见 <b>§3.4</b>。</div>
+    <div class="note warn"><b>⚠ 实施前必读：算法不写在 PRCP。</b> 产品模型推理引擎的代码在 <code>citideepalm</code> 模块（<code>esg/</code> 情景 · <code>engine/</code> 账本 · <code>training/</code> 训练 · <code>inference/</code> 推理）。本节的「实现 ACOR 求解器」应理解为<b>「在 citideepalm 实现算法，并与 PRCP 对接数据与契约」</b>；PRCP 侧只做<b>数据供给、任务编排、结果回写</b>。若把算法写进 PRCP 的 <code>reverse_calc_engine.py</code>，等于复制两份实现，半年后两边必然分叉。完整的数据流向、接口契约与改造步骤见 <b>§3.3</b>。</div>
     <div class="note note-b"><b>同样欠账的还有</b>：DNN_NEURAL_NETWORK（真神经网络）与 NONLINEAR_SOLVER（真非线性求解）。建议按 ACOR → DNN → NLS 顺序排期，或先在方案表单把未实现项标注「演示算法」，管理预期。<br><b>注意</b>：账户册重构后若仍用兜底 QP，新旧两册的算法行为差异会混入结果对比 —— 双跑期务必记录「本次实际使用的求解器」。</div>
 
-    <h3 id="s3-3">3.3 代码级检查点（改造完成后逐项过）</h3>
-    <div class="chk">
-      <label><input type="checkbox"> _classify / _classify_node 两处分类口径一致（单测对拍）</label>
-      <label><input type="checkbox"> 无按中文科目名匹配的残留（全局搜"对公""零售""国债"等关键字）</label>
-      <label><input type="checkbox"> 贷款利率节点清单改为可配置</label>
-      <label><input type="checkbox"> ALGO_IMPL 覆盖新方案全部标称算法，无静默兜底</label>
-      <label><input type="checkbox"> 引擎写回含 is_leaf / category，末级行数 = 末级节点 × 月数</label>
-      <label><input type="checkbox"> 数据完整性护栏在（全 0 拒算），旧数据不被覆盖</label>
-      <label><input type="checkbox"> Python 语法检查 + 前端 tsc 通过 + 部署脚本走 release.sh</label>
-    </div>
-
-    <h3 id="s3-4">3.4 模型推理引擎集成改造（citideepalm）</h3>
+    <h3 id="s3-3">3.3 模型推理引擎集成改造（citideepalm）</h3>
     <p>前三节讲的都是 PRCP 自己的引擎改造。但有一件事必须先说清楚：<b>产品模型推理引擎的代码不在 PRCP 仓库里</b> —— 它在 <code>citideepalm</code> 模块。PRCP 承担的是<b>应用层</b>：组合方案、账户册、基础数据、评分方案与指标参数、反算任务编排、结果展示与驾驶舱。两者的边界决定了本次替换的工作量分布，也决定了「蚁群算法到底要改在哪里」。</p>
 
     <div class="note note-b">
@@ -988,8 +1214,8 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <thead><tr><th style="width:44px">步</th><th style="width:60px">对应阶段</th><th style="width:210px">动作</th><th>要点</th></tr></thead>
       <tbody>
         <tr><td class="num">1</td><td><span class="tag tag-b">P1</span></td><td>新账户册入 PRCP 库</td><td>新 <code>prcp_coa_scheme</code>，节点/末级/编码前缀按 §1.1 规则；<b>不动 citideepalm 任何文件</b></td></tr>
-        <tr><td class="num">2</td><td><span class="tag tag-b">P1</span></td><td>灌基准日基础数据</td><td><code>prcp_data_basic</code> 新 data_date；<b>桶数须先按 §3.4.3 对齐到 65 档</b>（PRCP 现状 64 桶，缺 25Y）</td></tr>
-        <tr><td class="num">3</td><td><span class="tag tag-b">P1</span></td><td>重配引擎系数与指标参数</td><td>按新 node_code 重配 cet1/rwa/lcr/nsfr 系数与调整因子（§1.3）</td></tr>
+        <tr><td class="num">2</td><td><span class="tag tag-b">P1</span></td><td>灌基准日基础数据</td><td><code>prcp_data_basic</code> 新 data_date；<b>桶数须先按 §3.3.3 对齐到 65 档</b>（PRCP 现状 64 桶，缺 25Y）</td></tr>
+        <tr><td class="num">3</td><td><span class="tag tag-b">P1</span></td><td>重配引擎系数与指标参数</td><td>按新 node_code 重配 cet1/rwa/lcr/nsfr 系数与调整因子（§1.4）</td></tr>
         <tr><td class="num">4</td><td><span class="tag tag-b">P2</span></td><td>重生成 ESG 情景</td><td>新曲线 → 新的 <code>market.pt</code>，版本与旧包并存</td></tr>
         <tr><td class="num">5</td><td><span class="tag tag-b">P2</span></td><td><b>重训模型</b></td><td>账户布局变了 → checkpoint 作废 → 按新账户重训 BMD/MM，产出新 checkpoint 并登记版本</td></tr>
         <tr><td class="num">6</td><td><span class="tag tag-o">P3</span></td><td>改造适配层</td><td>五类读取器 + 写回适配层 + 桶数/账户数/网格一致性自检</td></tr>
@@ -1013,13 +1239,26 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <label><input type="checkbox"> 单账户扰动测试通过（只有被扰动账户的结果变化）</label>
       <label><input type="checkbox"> checkpoint / market.pt / T0 的<b>版本对应关系</b>已登记在案（可复现）</label>
       <label><input type="checkbox"> 引擎 horizon 与 checkpoint 训练 horizon 一致（未冒用配置）</label>
+
+<h3 id="s3-4">3.4 代码级检查点（改造完成后逐项过）</h3>
+    <div class="chk">
+      <label><input type="checkbox"> _classify / _classify_node 两处分类口径一致（单测对拍）</label>
+      <label><input type="checkbox"> 无按中文科目名匹配的残留（全局搜"对公""零售""国债"等关键字）</label>
+      <label><input type="checkbox"> 贷款利率节点清单改为可配置</label>
+      <label><input type="checkbox"> ALGO_IMPL 覆盖新方案全部标称算法，无静默兜底</label>
+      <label><input type="checkbox"> 引擎写回含 is_leaf / category，末级行数 = 末级节点 × 月数</label>
+      <label><input type="checkbox"> 数据完整性护栏在（全 0 拒算），旧数据不被覆盖</label>
+      <label><input type="checkbox"> Python 语法检查 + 前端 tsc 通过 + 部署脚本走 release.sh</label>
+    </div>
     </div>
   </div>
 </div>
 
 <!-- ============ 4 ============ -->
 <div class="sec ph4" id="s4">
-  <div class="sec-h"><div class="sec-n">4</div><h2>结果展示调整</h2><span class="tag tag-p">轻量收尾</span></div>
+
+
+  <div class="sec-h"><div class="sec-n">4</div><h2>测算输出与结果展示</h2><span class="tag tag-p">流程 10</span></div>
   <div class="sec-b">
     <div class="tbl">
     <table>
@@ -1096,7 +1335,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <thead><tr><th style="width:90px">时点</th><th style="width:240px">动作</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td>T-1 日</td><td>全量备份 9 张核心表</td><td>含 bak 后缀表 + mysqldump 全库一份异地存放</td></tr>
-        <tr><td>T 上午</td><td>数据终检</td><td>§1.5 准入清单全部勾完 + 双跑差异报告无红灯</td></tr>
+        <tr><td>T 上午</td><td>数据终检</td><td>§1.6 准入清单全部勾完 + 双跑差异报告无红灯</td></tr>
         <tr><td>T 下午</td><td>切默认</td><td>options 默认方案改新方案（配置或代码热更）；门户入口检查</td></tr>
         <tr><td>T 傍晚</td><td>冒烟 + 截图</td><td>Python 版 + Java 版（若保留）全页面过一遍，截图归档</td></tr>
         <tr><td>T+1</td><td>旧方案归档</td><td>旧 reverse_scheme/esg_scheme 置 INACTIVE（不删），从下拉隐藏</td></tr>
@@ -1130,19 +1369,22 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <tbody>
         <tr><td class="num">1</td><td><b>新旧账户册差异清单</b>（每条差异：变更类型 + 影响模块）</td><td>§1.1</td></tr>
         <tr><td class="num">2</td><td><b>新旧节点映射表</b>（六类变更全覆盖）</td><td>§1.1.1</td></tr>
-        <tr><td class="num">3</td><td><b>指标取数节点清单</b>（指标 → 新取数节点 + 口径角色）</td><td>§1.2.1</td></tr>
-        <tr><td class="num">4</td><td>新旧口径可比性说明（不可直接比较的指标清单 + 断点标注规则）</td><td>§1.2.3</td></tr>
-        <tr><td class="num">5</td><td>五大引擎系数配置表 + 基准日回验报告（计算值 vs 行方报表）</td><td>§1.3</td></tr>
-        <tr><td class="num">6</td><td>数据灌入对平报告（总量误差 ≤0.5%）</td><td>§1.4</td></tr>
+        <tr><td class="num">3</td><td><b>指标取数节点清单</b>（指标 → 新取数节点 + 口径角色）</td><td>§1.3.1</td></tr>
+        <tr><td class="num">4</td><td>新旧口径可比性说明（不可直接比较的指标清单 + 断点标注规则）</td><td>§1.3.3</td></tr>
+        <tr><td class="num">5</td><td>五大引擎系数配置表 + 基准日回验报告（计算值 vs 行方报表）</td><td>§1.4</td></tr>
+        <tr><td class="num">6</td><td>数据灌入对平报告（总量误差 ≤0.5%）</td><td>§1.5</td></tr>
         <tr><td class="num">7</td><td>ESG 情景生成记录 + 新旧情景差异说明</td><td>§2.1</td></tr>
-        <tr><td class="num">8</td><td>模型重训报告（三模型 metrics 新旧对比 + 版本号）</td><td>§2.2</td></tr>
+        <tr><td class="num">8</td><td>模型重训报告（三模型 metrics 新旧对比 + 版本号）</td><td>§2.4</td></tr>
         <tr><td class="num">9</td><td>双跑差异报告（新旧方案 KPI/余额对比截图，含口径断点标注）</td><td>§5.2</td></tr>
         <tr><td class="num">10</td><td>代码改造清单（分类规则/去硬编码/蚁群落地）</td><td>§3</td></tr>
         <tr><td class="num">11</td><td>验收基线截图包 + 验收单（签收口径成文）</td><td>§4 / §5.10</td></tr>
         <tr><td class="num">12</td><td>备份与回退预案（含执行脚本）</td><td>§6</td></tr>
-        <tr><td class="num">13</td><td><b>citideepalm 数据适配层设计与实现</b>（五类读取器 + 一致性自检 + 文件/DB 双通道开关）</td><td>§3.4.4</td></tr>
-        <tr><td class="num">14</td><td><b>推理结果回写映射表 + 桶数一致性校验脚本</b>（65 档对齐、幂等重跑、模型请求 vs 实际执行分列）</td><td>§3.4.3 / §3.4.5</td></tr>
-        <tr><td class="num">15</td><td><b>模型 checkpoint / market.pt / T0 三者版本对应台账</b>（可复现每个 run 的产出）</td><td>§3.4.2 / §3.4.7</td></tr>
+        <tr><td class="num">13</td><td><b>citideepalm 数据适配层设计与实现</b>（五类读取器 + 一致性自检 + 文件/DB 双通道开关）</td><td>§3.3.4</td></tr>
+        <tr><td class="num">14</td><td><b>推理结果回写映射表 + 桶数一致性校验脚本</b>（65 档对齐、幂等重跑、模型请求 vs 实际执行分列）</td><td>§3.3.3 / §3.3.5</td></tr>
+        <tr><td class="num">15</td><td><b>模型 checkpoint / market.pt / T0 三者版本对应台账</b>（可复现每个 run 的产出）</td><td>§3.3.2 / §3.3.7</td></tr>
+        <tr><td class="num">16</td><td><b>指标方案与指标定义清单</b>（含 kpi_count 回填记录、is_scored 评审结论）</td><td>§1.2</td></tr>
+        <tr><td class="num">17</td><td><b>新业务模拟方案包</b>（方案 + 逐节点增长配置 + 期限比例 + 节奏 + 配置覆盖率清单）</td><td>§2.2 / §2.3</td></tr>
+        <tr><td class="num">18</td><td><b>存量求解 / 模型决策 双路径对拍报告</b>（规模差异、期限分布差异、目标达成差异）</td><td>§2.3.3</td></tr>
       </tbody>
     </table>
     </div>
@@ -1155,10 +1397,13 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 </div>
 
 <div class="foot">
-  PRCP 账户册重构替换 · 操作手册 v1.2<br>
-  6 阶段 · 42 检查点 · 10 项补充 · 含影响面传导链、citideepalm 推理引擎集成与回退预案<br>
+  PRCP 账户册重构替换 · 操作手册 v2.0<br>
+  业务流程十步 · 42 检查点 · 10 项补充 · 含影响面传导链、citideepalm 推理引擎集成与回退预案<br>
   场景：同一家银行 · 账户册重构 + 新基准日 + 指标计量口径联动<br>
-  基线数据取自生产库实测 · citideepalm 侧取自本地仓库 2026-11-30 实测 · 更新 2026-11-30
+  章节按年末整理标准流程十步重排：1 创建账户册 → 2 创建指标方案 → 3 梳理指标计算方法 →<br>
+  4 梳理指标计量参数 → 5 准备基础数据表 → 6 准备 ESG 数据 → 7 创建新业务模拟方案 →<br>
+  8 配置节点新业务增长方式（存量求解 / 模型决策）→ 9 反算方案配置 → 10 测算输出结果<br>
+  基线数据取自生产库实测 · citideepalm 侧取自本地仓库实测 · 更新 2026-11-30
 </div>
 
 </div>
