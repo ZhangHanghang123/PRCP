@@ -20,7 +20,7 @@
 *{box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
   background:var(--bg);color:var(--txt);line-height:1.6;font-size:14px;margin:0;padding:0 0 60px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
 .hd{background:var(--card);border-radius:12px;padding:24px 30px;margin:20px 0 14px;border:1px solid var(--line)}
 h1{font-size:22px;margin:0 0 6px;font-weight:650}
 .sub{color:var(--txt2);font-size:13px;margin-bottom:14px}
@@ -28,13 +28,11 @@ h1{font-size:22px;margin:0 0 6px;font-weight:650}
 .chip{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);color:var(--txt2);background:#fafbfc}
 .chip b{color:var(--txt)}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;font-weight:500;line-height:1.7}
-.t-p1{background:var(--blue-bg);color:var(--blue)}
-.t-p2{background:var(--purple-bg);color:var(--purple)}
-.t-p3{background:var(--orange-bg);color:var(--orange)}
-.t-p4{background:var(--green-bg);color:var(--green)}
-.t-p5{background:var(--cyan-bg);color:var(--cyan)}
+.t-a{background:var(--blue-bg);color:var(--blue)}
+.t-b{background:var(--green-bg);color:var(--green)}
+.t-c{background:var(--orange-bg);color:var(--orange)}
+.t-d{background:var(--purple-bg);color:var(--purple)}
 .t-blk{background:var(--red-bg);color:var(--red)}
-.t-done{background:var(--gray-bg);color:var(--txt3)}
 .bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
   border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-bottom:14px;
   display:flex;align-items:center;gap:18px;flex-wrap:wrap;box-shadow:0 1px 6px rgba(0,0,0,.04)}
@@ -90,6 +88,10 @@ h1{font-size:22px;margin:0 0 6px;font-weight:650}
 .note b{color:var(--txt)}
 .note.warn{border-left-color:var(--red)}
 .note.warn b{color:var(--red)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.flow .f{font-size:11.5px;padding:3px 9px;border-radius:15px;background:#fff;border:1px solid var(--line);color:var(--txt2)}
+.flow .f b{color:var(--txt);font-family:var(--mono)}
+.flow .ar{color:var(--txt3);font-size:10px}
 .foot{text-align:center;color:var(--txt3);font-size:11.5px;margin-top:22px;line-height:1.8}
 @media print{.bar,.gh .arw{display:none}.grp{break-inside:avoid}.it{break-inside:avoid}}
 </style>
@@ -101,12 +103,13 @@ h1{font-size:22px;margin:0 0 6px;font-weight:650}
     <h1>PRCP 业务方案替换 · 工作清单</h1>
     <div class="sub">
       场景：<b>同一家银行</b> · 账户册重构 + 新基准日 + 指标计量口径联动 · 推理引擎集成 citideepalm<br>
-      配套文档：<a href="PRCP业务方案替换操作手册.html" style="color:var(--blue)">《PRCP 账户册重构替换操作手册 v1.2》</a> —— 本清单即手册的迁移方案工作项视图
+      配套文档：<a href="PRCP业务方案替换操作手册.html" style="color:var(--blue)">《PRCP 账户册重构替换操作手册 v2.0》</a> —— 本清单按<b>年末整理标准流程十步</b>编排
     </div>
+    <div class="flow" id="flow"></div>
     <div class="chips">
       <span class="chip">总工作项 <b id="c-total">0</b></span>
-      <span class="chip">工作流 <b>6</b> 个</span>
-      <span class="chip">关键路径 <b>映射表 → 取数清单 → 参数迁移 → 数据灌入 → 反算验证 → 切默认</b></span>
+      <span class="chip">工作流 <b>7</b> 个</span>
+      <span class="chip">关键路径 <b>节点映射表 → 指标取数清单 → 参数迁移 → 基础数据 → ESG → 节点增长配置 → 反算验证 → 切默认</b></span>
       <span class="chip">建议工期 <b>6~8 周</b></span>
     </div>
   </div>
@@ -143,127 +146,158 @@ h1{font-size:22px;margin:0 0 6px;font-weight:650}
   </div>
 
   <div class="foot">
-    PRCP 业务方案替换 · 工作清单 v1.0<br>
-    工作项依据《PRCP 账户册重构替换操作手册 v1.2》§0.3 传导链 / §1~§7 章节 / §3.4 citideepalm 集成 · 生成 2026-11-30
+    PRCP 业务方案替换 · 工作清单 v2.0<br>
+    工作项依据《PRCP 账户册重构替换操作手册 v2.0》十步流程 / §0.3 传导链 / §1~§7 章节 / §3.3 citideepalm 集成 · 更新 2026-11-30
   </div>
 </div>
 
 <script>
+const FLOW = [
+  { n:1,  t:'创建账户册' },        { n:2,  t:'创建指标方案' },
+  { n:3,  t:'梳理指标计算方法' },  { n:4,  t:'梳理指标计量参数' },
+  { n:5,  t:'准备基础数据表' },    { n:6,  t:'准备 ESG 数据' },
+  { n:7,  t:'创建新业务模拟方案' }, { n:8,  t:'配置节点新业务增长方式' },
+  { n:9,  t:'反算方案配置' },      { n:10, t:'测算输出结果' },
+];
+
 const GROUPS = [
-  { id:'biz',    ic:'①', col:'#165dff', ti:'业务梳理',            de:'账户册 / 指标口径 / 引擎参数 —— 一切工作的前置产出' },
-  { id:'data',   ic:'②', col:'#0fc6c2', ti:'数据与参数准备',      de:'新账户册入库、基准日数据灌入、六张参数表重配' },
-  { id:'engine', ic:'③', col:'#7d3ff5', ti:'引擎开发 · citideepalm', de:'数据适配层 / 结果回写层 / 蚁群算法落地' },
-  { id:'app',    ic:'④', col:'#ff8f1f', ti:'应用开发 · PRCP',     de:'分类口径 / 引擎适配 / 指标统一治理 / 动态展示' },
-  { id:'qa',     ic:'⑤', col:'#00a870', ti:'测试与验证',          de:'结构自检 / 数值对拍 / 扰动测试 / 性能压测' },
-  { id:'ops',    ic:'⑥', col:'#8f959e', ti:'上线切换与运维',      de:'备份归档 / 双跑并行 / T 日流程 / 回退演练' },
+  { id:'biz',    ic:'①', col:'#165dff', ti:'业务梳理与定义',   de:'流程 1~4 · 账户册 / 指标方案 / 计算方法 / 计量参数' },
+  { id:'data',   ic:'②', col:'#0fc6c2', ti:'数据准备',        de:'流程 5~6 · 基础数据表 + ESG 数据' },
+  { id:'sim',    ic:'③', col:'#ff8f1f', ti:'新业务模拟',       de:'流程 7~8 · 模拟方案 + 逐节点增长方式（双路径）' },
+  { id:'engine', ic:'④', col:'#7d3ff5', ti:'引擎开发 · citideepalm', de:'流程 8 模型决策路径 · 适配层 / 回写层 / 蚁群落地' },
+  { id:'app',    ic:'⑤', col:'#165dff', ti:'应用开发 · PRCP',  de:'流程 9 · 分类口径 / 引擎适配 / 指标治理 / 动态展示' },
+  { id:'qa',     ic:'⑥', col:'#00a870', ti:'测试与验证',       de:'结构自检 / 覆盖率 / 数值对拍 / 扰动测试 / 压测' },
+  { id:'ops',    ic:'⑦', col:'#8f959e', ti:'上线切换与运维',   de:'备份归档 / 双跑并行 / T 日流程 / 回退演练' },
 ];
 
 const ITEMS = [
-  // ── ① 业务梳理 ──
-  { g:'biz', p:'P1', id:'B-01', n:'确定新账户册科目体系与层级', d:'权威源三选一：总账科目表 / 监管报表 G01·G32 / FTP 口径表；确定层级数与末级划分' },
-  { g:'biz', p:'P1', id:'B-02', n:'确认编码前缀约定', d:'沿用 S01=资产 S02=负债 S03=权益 S04=表外，还是另立；不沿用则触发 A-01 代码改造', blk:1 },
-  { g:'biz', p:'P1', id:'B-03', n:'标注决策变量', d:'哪些末级科目参与优化（dynamic）、哪些固定（fixed）；当前 12 个决策账户' },
-  { g:'biz', p:'P1', id:'B-04', n:'编制新旧账户册节点映射表', d:'6 类变更：不变 / 拆分 / 合并 / 重分类 / 新增 / 取消；★后续一切工作的桥梁', blk:1 },
-  { g:'biz', p:'P1', id:'B-05', n:'编制指标取数节点清单', d:'指标 × 口径角色 × 旧节点 → 新节点；右列每个节点必须能在新册找到', blk:1 },
-  { g:'biz', p:'P1', id:'B-06', n:'判断新旧口径可比性', d:'口径实质变化的指标不可直接比较，双跑期须标注断点，否则把口径断点误判为结果劣化' },
-  { g:'biz', p:'P1', id:'B-07', n:'编写指标口径卡', d:'分子/分母取哪些科目、时点值还是均值、单位（小数 or 百分数）；单位口径全表统一' },
-  { g:'biz', p:'P1', id:'B-08', n:'对齐目标值与约束方向', d:'每指标目标 + GE/LE 方向 + 权重 + 生效期；与评分分段表量纲一致' },
-  { g:'biz', p:'P1', id:'B-09', n:'按新监管环境重定评分红线与段位', d:'23 段制：监管红线 → 危险 → 预警 → 安全 → 过优；新行监管环境不同，边界要重定' },
-  { g:'biz', p:'P1', id:'B-10', n:'梳理五大引擎系数来源与重算范围', d:'LCR 折算率 / NSFR ASF·RSF / CET1 风险权重 / EVE 久期 / NIM·ROE 利率；注明哪些可沿用、哪些必须重标' },
-  { g:'biz', p:'P1', id:'B-11', n:'确认 citideepalm 决策账户清单', d:'engine 中 group ∈ {B,K,R,S,O}；B/K 组共 12 个（B3+K9）必须绑定决策桶', blk:1 },
-  { g:'biz', p:'P1', id:'B-12', n:'确认期限桶定义', d:'citideepalm 65 档（1M…60M + 10Y/15Y/20Y/25Y/30Y）vs PRCP 64 桶；差异处理方案见 C-07', blk:1 },
+  // ── ① 业务梳理与定义（流程 1~4）──
+  { g:'biz', p:1, id:'B-01', n:'确定新账户册科目体系与层级', d:'权威源三选一：总账科目表 / 监管报表 G01·G32 / FTP 口径表；确定层级数与末级划分' },
+  { g:'biz', p:1, id:'B-02', n:'确认编码前缀约定', d:'沿用 S01=资产 S02=负债 S03=权益 S04=表外，还是另立；不沿用则触发 A-01 代码改造', blk:1 },
+  { g:'biz', p:1, id:'B-03', n:'标注决策变量', d:'哪些末级科目参与优化（dynamic）、哪些固定（fixed）；当前 12 个决策账户' },
+  { g:'biz', p:1, id:'B-04', n:'编制新旧账户册节点映射表', d:'6 类变更：不变 / 拆分 / 合并 / 重分类 / 新增 / 取消；★后续一切工作的桥梁', blk:1 },
+  { g:'biz', p:2, id:'B-05', n:'确定指标方案套数', d:'监管口径与管理口径是否分套；建议先做一套（SCH_REG_2026），口径稳定后再拆' },
+  { g:'biz', p:2, id:'B-06', n:'新建指标方案并回填 kpi_count', d:'prcp_kpi_scheme；★现状 kpi_count 恒为 0（从未维护），定义增删后必须重算', blk:1 },
+  { g:'biz', p:2, id:'B-07', n:'录入 / 迁移指标定义', d:'prcp_kpi_definition.scheme_id 指向新指标方案；kpi_code 用 REG_ / BS_ 前缀区分监管类与资产负债类' },
+  { g:'biz', p:2, id:'B-08', n:'绑定组合方案到指标方案', d:'prcp_reverse_scheme.kpi_scheme_id；★打通「组合方案 → 指标方案 → 指标定义」链路，首页动态指标展示靠它', blk:1 },
+  { g:'biz', p:3, id:'B-09', n:'编写指标计算方法卡', d:'分子/分母取哪些科目、时点值还是均值、单位（小数 or 百分数）；单位口径全表统一' },
+  { g:'biz', p:3, id:'B-10', n:'编制指标取数节点清单', d:'指标 × 口径角色 × 旧节点 → 新节点；右列每个节点必须能在新册找到，找不到 = 该指标取不到数', blk:1 },
+  { g:'biz', p:3, id:'B-11', n:'判断新旧口径可比性', d:'口径实质变化的指标不可直接比较，双跑期须标注断点，否则把口径断点误判为结果劣化' },
+  { g:'biz', p:3, id:'B-12', n:'对齐目标值与约束方向', d:'每指标目标 + GE/LE 方向 + 权重 + 生效期；与评分分段表量纲一致' },
+  { g:'biz', p:3, id:'B-13', n:'按新监管环境重定评分红线与段位', d:'23 段制：监管红线 → 危险 → 预警 → 安全 → 过优；新行监管环境不同，边界要重定' },
+  { g:'biz', p:4, id:'B-14', n:'梳理五大引擎系数来源与重算范围', d:'LCR 折算率 / NSFR ASF·RSF / CET1 风险权重 / EVE 久期 / NIM·ROE 利率；注明哪些可沿用、哪些必须重标' },
+  { g:'biz', p:8, id:'B-15', n:'确认 citideepalm 决策账户清单', d:'engine 中 group ∈ {B,K,R,S,O}；B/K 组共 12 个（B3+K9）必须绑定决策桶', blk:1 },
+  { g:'biz', p:8, id:'B-16', n:'确认期限桶定义', d:'citideepalm 65 档（1M…60M + 10Y/15Y/20Y/25Y/30Y）vs PRCP 64 桶；差异处理见 D-03', blk:1 },
 
-  // ── ② 数据与参数准备 ──
-  { g:'data', p:'P1', id:'D-01', n:'新建 coa_scheme + coa_node', d:'新建方案（如 ZX_COA_2026）设 ACTIVE；不要在旧册上原地改' },
-  { g:'data', p:'P1', id:'D-02', n:'灌 prcp_data_basic 基准日数据', d:'每末级科目一行：current_balance（父节点留 0）+ orig_m1..m60 / rem_m1..m60；is_leaf 必须标对' },
-  { g:'data', p:'P1', id:'D-03', n:'PRCP 加 orig_y25 / rem_y25 两列', d:'★对齐 citideepalm 65 档；缺 25Y 会静默丢桶。加列前评估 MySQL 行格式影响' },
-  { g:'data', p:'P1', id:'D-04', n:'重配 cet1 / lcr / nsfr / eve 参数', d:'按新 node_code 全量重配；合并或重分类的科目系数不可沿用旧值' },
-  { g:'data', p:'P1', id:'D-05', n:'迁指标调整因子', d:'indicator_config.json 的 6 个因子 → prcp_kpi_definition（owner_equity / lcr / nsfr / car_rwa / car_num / eve）' },
-  { g:'data', p:'P1', id:'D-06', n:'迁评分权重', d:'rule_score_weights.json（LCR/NSFR/EVE/CAR 各 0.25）→ prcp_kpi_score_rule；注意与 500 分制换算' },
-  { g:'data', p:'P1', id:'D-07', n:'利率曲线新基准日点位', d:'prcp_rate_curv / prcp_rate_point；沿用 CN_SOV_CNY 只需追加点位，换币种则新建曲线方案' },
-  { g:'data', p:'P1', id:'D-08', n:'灌 KPI 基期值', d:'prcp_kpi_value 新基准日真实指标值，用于 T0 基线与评分回验' },
-  { g:'data', p:'P1', id:'D-09', n:'存量数据备份', d:'CREATE TABLE xxx_bak_YYYYMMDD AS SELECT * FROM xxx；覆盖 basic / reverse / result / coefficient' },
-  { g:'data', p:'P1', id:'D-10', n:'总量对平', d:'Σ(末级余额) 对比行方总资产/总负债报表，误差 ≤ 0.5% 才放行' },
-  { g:'data', p:'P1', id:'D-11', n:'导出 T0 工作簿并对账', d:'由 prcp_data_basic 生成 citideepalm T0 Excel；与基础数据逐账户核对' },
+  // ── ② 数据准备（流程 5~6）──
+  { g:'data', p:5, id:'D-01', n:'新建 coa_scheme + coa_node', d:'新建方案（如 ZX_COA_2026）设 ACTIVE；不要在旧册上原地改' },
+  { g:'data', p:5, id:'D-02', n:'灌 prcp_data_basic 基准日数据', d:'每末级科目一行：current_balance（父节点留 0）+ orig_m1..m60 / rem_m1..m60；is_leaf 必须标对' },
+  { g:'data', p:5, id:'D-03', n:'PRCP 加 orig_y25 / rem_y25 两列', d:'★对齐 citideepalm 65 档；缺 25Y 会静默丢桶。加列前评估 MySQL 行格式影响', blk:1 },
+  { g:'data', p:5, id:'D-04', n:'重配 cet1 / lcr / nsfr / eve 参数', d:'按新 node_code 全量重配；合并或重分类的科目系数不可沿用旧值' },
+  { g:'data', p:5, id:'D-05', n:'迁指标调整因子', d:'indicator_config.json 的 6 个因子 → prcp_kpi_definition（owner_equity / lcr / nsfr / car_rwa / car_num / eve）' },
+  { g:'data', p:5, id:'D-06', n:'迁评分权重', d:'rule_score_weights.json（LCR/NSFR/EVE/CAR 各 0.25）→ prcp_kpi_score_rule；注意与 500 分制换算' },
+  { g:'data', p:5, id:'D-07', n:'利率曲线新基准日点位', d:'prcp_rate_curv / prcp_rate_point；沿用 CN_SOV_CNY 只需追加点位，换币种则新建曲线方案' },
+  { g:'data', p:5, id:'D-08', n:'灌 KPI 基期值', d:'prcp_kpi_value 新基准日真实指标值，用于 T0 基线与评分回验' },
+  { g:'data', p:5, id:'D-09', n:'存量数据备份', d:'CREATE TABLE xxx_bak_YYYYMMDD AS SELECT * FROM xxx；覆盖 basic / reverse / result / coefficient / sim_*' },
+  { g:'data', p:5, id:'D-10', n:'总量对平', d:'Σ(末级余额) 对比行方总资产/总负债报表，误差 ≤ 0.5% 才放行' },
+  { g:'data', p:5, id:'D-11', n:'导出 T0 工作簿并对账', d:'由 prcp_data_basic 生成 citideepalm T0 Excel；与基础数据逐账户核对' },
+  { g:'data', p:6, id:'D-12', n:'配置 ESG 方案', d:'prcp_esg_scheme：初始收益率曲线（随新基准日）、HJM 因子数 5、情景数 50、步数、随机种子（可复现）' },
+  { g:'data', p:6, id:'D-13', n:'生成情景并导出 market.pt', d:'prcp_esg_run → scenario → curve_point；★ESG 数据同时喂情景生成与推理，两处必须同源' },
 
-  // ── ③ 引擎开发 · citideepalm ──
-  { g:'engine', p:'P3', id:'C-01', n:'建数据适配层骨架', d:'新增 prcp_db/ 子包；职责单一：只做「PRCP 行 → citideepalm 入参对象」，不含算法逻辑' },
-  { g:'engine', p:'P3', id:'C-02', n:'账户配置读取器', d:'prcp_coa_node → accounts.json 结构；paper_role、business_growth_rate 需在 PRCP 侧补属性列' },
-  { g:'engine', p:'P3', id:'C-03', n:'T0 读取器', d:'prcp_data_basic → 引擎 T0（本金/利率/期限桶 → 现金流矩阵）；只取末级节点' },
-  { g:'engine', p:'P3', id:'C-04', n:'评分读取器 + 量纲换算', d:'prcp_kpi_score_rule / _segment → 引擎评分；★500 分制 ↔ 0.25 权重制必须显式换算，否则差 100 倍' },
-  { g:'engine', p:'P3', id:'C-05', n:'指标参数读取器', d:'prcp_kpi_definition 因子 + prcp_*_param 科目系数 → engine_params_real / indicator_config' },
-  { g:'engine', p:'P3', id:'C-06', n:'反算基本信息读取器', d:'prcp_reverse_scheme / run / target → horizon、operating_cost、派息率、准备金率、目标约束' },
-  { g:'engine', p:'P3', id:'C-07', n:'一致性自检（启动即校验）', d:'★桶数 65 / 账户数 / 决策账户顺序 / 360 网格 —— 任一不符立即抛错，不允许降级', blk:1 },
-  { g:'engine', p:'P3', id:'C-08', n:'建结果写回适配层', d:'writer.py；与读适配层分离：读管「怎么进来」，写管「怎么落库」' },
-  { g:'engine', p:'P3', id:'C-09', n:'post 结果写回 prcp_data_reverse', d:'current_balance + principal_01~65 → orig/rem 桶（★按 layout 对齐，不能按列序硬套）+ interest_amount' },
-  { g:'engine', p:'P3', id:'C-10', n:'期末结算结果写回', d:'final_balance_sheet.csv → date_offset = H，与月度数据同表不同 offset' },
-  { g:'engine', p:'P3', id:'C-11', n:'指标值写回 prcp_reverse_result', d:'post 的现金/资产/负债/权益 → current_value；对比基期写 adjusted_value / delta_value' },
-  { g:'engine', p:'P3', id:'C-12', n:'模型请求 vs 引擎实际执行分列', d:'★接口契约明确要求分别记录；需新增 prcp_reverse_run_action 表，合并会掩盖偏差' },
-  { g:'engine', p:'P3', id:'C-13', n:'运行摘要写回', d:'summary.csv 的策略/checkpoint/情景/月份 → prcp_reverse_run.metrics（JSON），保证可复现' },
-  { g:'engine', p:'P3', id:'C-14', n:'幂等写入与整 run 回滚', d:'按 run_id + offset + node_code 清理后重写；重跑不产生重复数据' },
-  { g:'engine', p:'P3', id:'C-15', n:'文件 / DB 双通道开关', d:'保留 --config / --t0 / --market 参数，以开关切换，便于逐步联调与回退；Excel 降级为导出物' },
-  { g:'engine', p:'P3', id:'C-16', n:'ACOR 蚁群算法落地', d:'粗筛（m=20,k=5,max_iter=15）+ DE（np=30,max_iter=10）+ SLSQP 精修；接入轮次编排与收敛曲线输出', blk:1 },
+  // ── ③ 新业务模拟（流程 7~8）──
+  { g:'sim', p:7, id:'S-01', n:'确定模拟方案范围', d:'全账户册统一模拟，还是按业务条线分方案（贷款 / 存款 / 债券 / 五年预算）；现状 4 个方案' },
+  { g:'sim', p:7, id:'S-02', n:'新建 prcp_sim_scheme', d:'coa_scheme_id 指向新账户册；data_date 为新基准日；description 写清口径' },
+  { g:'sim', p:7, id:'S-03', n:'确定配置节点集', d:'prcp_sim_node_config；只配需要模拟的节点（不是全部末级都配）' },
+  { g:'sim', p:7, id:'S-04', n:'★核对配置覆盖率', d:'config_node_count 记的是账户册全部节点数（57），实际 node_config 仅 38 行 → 覆盖率约 67%；未配节点新业务默认为 0', blk:1 },
+  { g:'sim', p:8, id:'S-05', n:'逐节点配置 growth_type + year1~5', d:'prcp_sim_growth_config；按节点逐条配，含 unit / amount_unit' },
+  { g:'sim', p:8, id:'S-06', n:'★核对 growth_type 语义', d:'实测 4 种：1/3 = 增长率 %、2 = 绝对额 ABS、4 = 混合；语义变了同一个数的含义就变（增速 vs 金额）' },
+  { g:'sim', p:8, id:'S-07', n:'配置新业务期限比例', d:'prcp_sim_term_ratio；★桶口径必须与账户册 65 档对齐' },
+  { g:'sim', p:8, id:'S-08', n:'配置投放节奏', d:'prcp_sim_rhythm；按月/季投放曲线，与反算预测期（12/24/36 月）对齐' },
+  { g:'sim', p:8, id:'S-09', n:'选定增长模式：存量求解 / 模型决策', d:'方案级开关（建议 prcp_sim_scheme 加 growth_mode）；★同一方案内不要混用两条路径', blk:1 },
+  { g:'sim', p:8, id:'S-10', n:'模型决策分支：备齐推理前置', d:'决策账户 + 360 网格桶位 + 账户配置 + T0 + market.pt + checkpoint；账户册重构后 checkpoint 须重训' },
+  { g:'sim', p:8, id:'S-11', n:'双路径对拍', d:'同一方案同一 T0，存量求解与模型决策各跑一次：规模差异 / 期限分布差异 / 目标达成差异；差异过大要查清' },
 
-  // ── ④ 应用开发 · PRCP ──
-  { g:'app', p:'P3', id:'A-01', n:'分类规则两处同步', d:'reverse_dashboard._classify 与 reverse_calc_engine._classify_node 口径必须一致（单测对拍）' },
-  { g:'app', p:'P3', id:'A-02', n:'清除按中文科目名匹配的硬编码', d:'全局搜「对公」「零售」「国债」等关键字，改为按 node_code 匹配' },
-  { g:'app', p:'P3', id:'A-03', n:'贷款利率节点清单改为可配置', d:'当前硬编码 S01010101~05 前缀，改为配置项' },
-  { g:'app', p:'P3', id:'A-04', n:'ALGO_IMPL 覆盖全部标称算法', d:'消除静默兜底（标称 ANT_COLONY 实跑 QP）；未实现者显式 WARN' },
-  { g:'app', p:'P3', id:'A-05', n:'引擎写回补 is_leaf / category', d:'缺这两列会导致末级判定全 False、余额走势大类汇总全 0' },
-  { g:'app', p:'P3', id:'A-06', n:'数据完整性护栏', d:'余额与现金流全 0 时抛异常拒绝求解，防止产出全 0 结果覆盖已有正确数据' },
-  { g:'app', p:'P3', id:'A-07', n:'指标定义扩展与资产负债类指标定义', d:'kpi_definition 扩 8 字段（is_scored / value_source / source_params / metric_code / display_order …）+ 新增 5 个 BS 类指标' },
-  { g:'app', p:'P3', id:'A-08', n:'快照按定义动态组装', d:'抽 _sum_by_category / _weighted_rate_by_prefix / _calc_metric_by_source；★必须复用原算法，数值对拍误差须为 0' },
-  { g:'app', p:'P4', id:'A-09', n:'指标管理页配套', d:'指标定义列表加「取数方式 / 参与评分开关 / 可展示 / 顺序」列 + 试算预览按钮' },
-  { g:'app', p:'P4', id:'A-10', n:'驾驶舱 KPI 齿轮多选面板', d:'标题行右侧齿轮 → Popover 多选（分组/值预览/不评分标识）；localStorage 按 scheme_code 独立持久化' },
-  { g:'app', p:'P4', id:'A-11', n:'默认 run 选择改为「数据最完整」', d:'不再取最新 SUCCESS；避免任一异常 run 让首页变空。/runs 接口增加 result_rows' },
-  { g:'app', p:'P4', id:'A-12', n:'结果展示八项调整', d:'默认方案 / KPI 卡 / 评分 / 目标达成 / 导出 / 文案 / 空态 / 引擎结果回写后的展示校验' },
+  // ── ④ 引擎开发 · citideepalm ──
+  { g:'engine', p:8, id:'C-01', n:'建数据适配层骨架', d:'新增 prcp_db/ 子包；职责单一：只做「PRCP 行 → citideepalm 入参对象」，不含算法逻辑' },
+  { g:'engine', p:8, id:'C-02', n:'账户配置读取器', d:'prcp_coa_node → accounts.json 结构；paper_role、business_growth_rate 需在 PRCP 侧补属性列' },
+  { g:'engine', p:8, id:'C-03', n:'T0 读取器', d:'prcp_data_basic → 引擎 T0（本金/利率/期限桶 → 现金流矩阵）；只取末级节点' },
+  { g:'engine', p:8, id:'C-04', n:'评分读取器 + 量纲换算', d:'prcp_kpi_score_rule / _segment → 引擎评分；★500 分制 ↔ 0.25 权重制必须显式换算，否则差 100 倍' },
+  { g:'engine', p:8, id:'C-05', n:'指标参数读取器', d:'prcp_kpi_definition 因子 + prcp_*_param 科目系数 → engine_params_real / indicator_config' },
+  { g:'engine', p:8, id:'C-06', n:'反算基本信息读取器', d:'prcp_reverse_scheme / run / target → horizon、operating_cost、派息率、准备金率、目标约束' },
+  { g:'engine', p:8, id:'C-07', n:'一致性自检（启动即校验）', d:'★桶数 65 / 账户数 / 决策账户顺序 / 360 网格 —— 任一不符立即抛错，不允许降级', blk:1 },
+  { g:'engine', p:8, id:'C-08', n:'建结果写回适配层', d:'writer.py；与读适配层分离：读管「怎么进来」，写管「怎么落库」' },
+  { g:'engine', p:8, id:'C-09', n:'post 结果写回 prcp_data_reverse', d:'current_balance + principal_01~65 → orig/rem 桶（★按 layout 对齐，不能按列序硬套）+ interest_amount' },
+  { g:'engine', p:8, id:'C-10', n:'期末结算结果写回', d:'final_balance_sheet.csv → date_offset = H，与月度数据同表不同 offset' },
+  { g:'engine', p:8, id:'C-11', n:'指标值写回 prcp_reverse_result', d:'post 的现金/资产/负债/权益 → current_value；对比基期写 adjusted_value / delta_value' },
+  { g:'engine', p:8, id:'C-12', n:'模型请求 vs 引擎实际执行分列', d:'★接口契约明确要求分别记录；需新增 prcp_reverse_run_action 表，合并会掩盖偏差' },
+  { g:'engine', p:8, id:'C-13', n:'运行摘要写回', d:'summary.csv 的策略/checkpoint/情景/月份 → prcp_reverse_run.metrics（JSON），保证可复现' },
+  { g:'engine', p:8, id:'C-14', n:'幂等写入与整 run 回滚', d:'按 run_id + offset + node_code 清理后重写；重跑不产生重复数据' },
+  { g:'engine', p:8, id:'C-15', n:'文件 / DB 双通道开关', d:'保留 --config / --t0 / --market 参数，以开关切换，便于逐步联调与回退；Excel 降级为导出物' },
+  { g:'engine', p:8, id:'C-16', n:'ACOR 蚁群算法落地', d:'粗筛（m=20,k=5,max_iter=15）+ DE（np=30,max_iter=10）+ SLSQP 精修；接入轮次编排与收敛曲线输出', blk:1 },
 
-  // ── ⑤ 测试与验证 ──
-  { g:'qa', p:'P1', id:'Q-01', n:'账户册结构自检', d:'孤儿节点 = 0、末级占比 ≥90%、编码覆盖率 = 1.0、新旧规模对比' },
-  { g:'qa', p:'P1', id:'Q-02', n:'参数覆盖率校验', d:'每个有余额的末级科目在六张参数表都有系数，返回 0 行' },
-  { g:'qa', p:'P3', id:'Q-03', n:'改造前后数值对拍', d:'★误差必须为 0；覆盖 KPI、余额、评分、反算、导出五类' },
-  { g:'qa', p:'P3', id:'Q-04', n:'单账户扰动测试', d:'★只改一个账户余额，确认只有该账户结果变化 —— 检测 decision_account_ids 顺序错位（不报错但数全错）' },
-  { g:'qa', p:'P3', id:'Q-05', n:'端到端 36 月跑通与双引擎对拍', d:'citideepalm 推理结果 vs PRCP 原生引擎结果对比；horizon 必须与 checkpoint 训练一致' },
-  { g:'qa', p:'P4', id:'Q-06', n:'性能压测', d:'节点数 × 轮数 × 情景数；记录三条耗时红线，超阈值需降 max_iter 或抽样节点' },
-  { g:'qa', p:'P5', id:'Q-07', n:'回归清单核对', d:'手册 42 项检查点逐条过，签字确认' },
+  // ── ⑤ 应用开发 · PRCP ──
+  { g:'app', p:9, id:'A-01', n:'分类规则两处同步', d:'reverse_dashboard._classify 与 reverse_calc_engine._classify_node 口径必须一致（单测对拍）' },
+  { g:'app', p:9, id:'A-02', n:'清除按中文科目名匹配的硬编码', d:'全局搜「对公」「零售」「国债」等关键字，改为按 node_code 匹配' },
+  { g:'app', p:9, id:'A-03', n:'贷款利率节点清单改为可配置', d:'当前硬编码 S01010101~05 前缀，改为配置项' },
+  { g:'app', p:9, id:'A-04', n:'ALGO_IMPL 覆盖全部标称算法', d:'消除静默兜底（标称 ANT_COLONY 实跑 QP）；未实现者显式 WARN' },
+  { g:'app', p:9, id:'A-05', n:'引擎写回补 is_leaf / category', d:'缺这两列会导致末级判定全 False、余额走势大类汇总全 0' },
+  { g:'app', p:9, id:'A-06', n:'数据完整性护栏', d:'余额与现金流全 0 时抛异常拒绝求解，防止产出全 0 结果覆盖已有正确数据' },
+  { g:'app', p:9, id:'A-07', n:'指标定义扩展与资产负债类指标定义', d:'kpi_definition 扩 8 字段（is_scored / value_source / source_params / metric_code / display_order …）+ 新增 5 个 BS 类指标' },
+  { g:'app', p:9, id:'A-08', n:'快照按定义动态组装', d:'抽 _sum_by_category / _weighted_rate_by_prefix / _calc_metric_by_source；★必须复用原算法，数值对拍误差须为 0' },
+  { g:'app', p:10, id:'A-09', n:'指标管理页配套', d:'指标定义列表加「取数方式 / 参与评分开关 / 可展示 / 顺序」列 + 试算预览按钮' },
+  { g:'app', p:10, id:'A-10', n:'驾驶舱 KPI 齿轮多选面板', d:'标题行右侧齿轮 → Popover 多选（分组/值预览/不评分标识）；localStorage 按 scheme_code 独立持久化' },
+  { g:'app', p:10, id:'A-11', n:'默认 run 选择改为「数据最完整」', d:'不再取最新 SUCCESS；避免任一异常 run 让首页变空。/runs 接口增加 result_rows' },
+  { g:'app', p:10, id:'A-12', n:'结果展示八项调整', d:'默认方案 / KPI 卡 / 评分 / 目标达成 / 导出 / 文案 / 空态 / 引擎结果回写后的展示校验' },
 
-  // ── ⑥ 上线切换与运维 ──
-  { g:'ops', p:'P1', id:'O-01', n:'备份归档策略落地', d:'明确备份范围、保留期、归档介质与责任人' },
-  { g:'ops', p:'P2', id:'O-02', n:'双跑并行期', d:'新旧方案并存 2~4 周（不同 scheme_code），每日对比 KPI/余额，记录口径断点' },
-  { g:'ops', p:'P1', id:'O-03', n:'Java 版同库联动确认', d:'prcp-java 与 Python 版共用数据库；两套都冒烟，或明确冻结 Java 版入口' },
-  { g:'ops', p:'P1', id:'O-04', n:'门户跨模块依赖确认', d:'CURV 曲线等跨模块依赖是否受新数据影响' },
-  { g:'ops', p:'P5', id:'O-05', n:'权限与演示账号核对', d:'admin/admin123、demo/demo123 等在新环境下仍可用' },
-  { g:'ops', p:'P5', id:'O-06', n:'切换日 T 日流程执行', d:'按手册 §6.1 逐步执行并记录' },
-  { g:'ops', p:'P5', id:'O-07', n:'回退预案演练', d:'★15 分钟内可执行；依赖「新建并存」设计（旧方案/旧数据/旧模型版本全程保留，只切默认）' },
-  { g:'ops', p:'P5', id:'O-08', n:'验收单签收', d:'验收口径成文（总量对平 ≤0.5%、引擎回验 ≤ 容差），避免扯皮' },
+  // ── ⑥ 测试与验证 ──
+  { g:'qa', p:1, id:'Q-01', n:'账户册结构自检', d:'孤儿节点 = 0、末级占比 ≥90%、编码覆盖率 = 1.0、新旧规模对比' },
+  { g:'qa', p:5, id:'Q-02', n:'参数覆盖率校验', d:'每个有余额的末级科目在六张参数表都有系数，返回 0 行' },
+  { g:'qa', p:2, id:'Q-03', n:'指标方案一致性校验', d:'定义数 = kpi_count；is_scored=1 的定义都有 score_rule（missing_rule = 0）' },
+  { g:'qa', p:7, id:'Q-04', n:'新业务模拟配置覆盖率校验', d:'★列出未配置节点清单逐条人工确认；总新业务规模与业务计划对账', blk:1 },
+  { g:'qa', p:9, id:'Q-05', n:'改造前后数值对拍', d:'★误差必须为 0；覆盖 KPI、余额、评分、反算、导出五类' },
+  { g:'qa', p:9, id:'Q-06', n:'单账户扰动测试', d:'★只改一个账户余额，确认只有该账户结果变化 —— 检测 decision_account_ids 顺序错位（不报错但数全错）' },
+  { g:'qa', p:9, id:'Q-07', n:'端到端 36 月跑通与双引擎对拍', d:'citideepalm 推理结果 vs PRCP 原生引擎结果对比；horizon 必须与 checkpoint 训练一致' },
+  { g:'qa', p:10, id:'Q-08', n:'性能压测 + 回归清单核对', d:'节点数 × 轮数 × 情景数；手册 45 项检查点逐条过并签字' },
+
+  // ── ⑦ 上线切换与运维 ──
+  { g:'ops', p:1, id:'O-01', n:'备份归档策略落地', d:'明确备份范围、保留期、归档介质与责任人' },
+  { g:'ops', p:9, id:'O-02', n:'双跑并行期', d:'新旧方案并存 2~4 周（不同 scheme_code），每日对比 KPI/余额，记录口径断点' },
+  { g:'ops', p:1, id:'O-03', n:'Java 版同库联动确认', d:'prcp-java 与 Python 版共用数据库；两套都冒烟，或明确冻结 Java 版入口' },
+  { g:'ops', p:1, id:'O-04', n:'门户跨模块依赖确认', d:'CURV 曲线等跨模块依赖是否受新数据影响' },
+  { g:'ops', p:10, id:'O-05', n:'权限与演示账号核对', d:'admin/admin123、demo/demo123 等在新环境下仍可用' },
+  { g:'ops', p:10, id:'O-06', n:'切换日 T 日流程执行', d:'按手册 §6.1 逐步执行并记录' },
+  { g:'ops', p:10, id:'O-07', n:'回退预案演练', d:'★15 分钟内可执行；依赖「新建并存」设计（旧方案/旧数据/旧模型版本全程保留，只切默认）' },
+  { g:'ops', p:10, id:'O-08', n:'验收单签收', d:'验收口径成文（总量对平 ≤0.5%、引擎回验 ≤ 容差），避免扯皮' },
 ];
 
-const PHS = [
+const SEGS = [
   { k:'all', t:'全部' },
-  { k:'P1', t:'P1 基础准备' },
-  { k:'P2', t:'P2 重新运行' },
-  { k:'P3', t:'P3 代码改造' },
-  { k:'P4', t:'P4 结果展示' },
-  { k:'P5', t:'P5 上线切换' },
+  { k:'1-4',  t:'步骤 1~4 定义' },
+  { k:'5-6',  t:'步骤 5~6 数据' },
+  { k:'7-8',  t:'步骤 7~8 新业务' },
+  { k:'9-10', t:'步骤 9~10 执行' },
 ];
+const SEGCLS = { '1-4':'t-a', '5-6':'t-b', '7-8':'t-c', '9-10':'t-d' };
 
-const KEY = 'prcp_migration_worklist_v1';
-let state = {};        // id -> 'done' | 'doing'
+const KEY = 'prcp_migration_worklist_v2';
+let state = {};
 let filter = 'all';
 let collapsed = {};
 
-function load(){
-  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ state = {}; }
+function segOf(p){
+  if (p <= 4) return '1-4';
+  if (p <= 6) return '5-6';
+  if (p <= 8) return '7-8';
+  return '9-10';
 }
+function load(){ try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ state = {}; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
-
-function phaseOf(id){ return (ITEMS.find(x=>x.id===id)||{}).p; }
 
 function render(){
   const list = document.getElementById('list');
   const groups = GROUPS.map(g => ({
     ...g,
-    items: ITEMS.filter(i => i.g===g.id && (filter==='all' || i.p===filter))
+    items: ITEMS.filter(i => i.g===g.id && (filter==='all' || segOf(i.p)===filter))
   })).filter(g => g.items.length);
 
   list.innerHTML = groups.map(g => {
@@ -293,15 +327,12 @@ function row(it){
     <span class="bd"><span class="nm">${it.n}</span><span class="dl">${it.d}</span></span>
     <span class="tg">
       ${it.blk?'<span class="tag t-blk">阻塞</span>':''}
-      <span class="tag t-${it.p.toLowerCase()}">${it.p}</span>
+      <span class="tag ${SEGCLS[segOf(it.p)]}">步骤 ${it.p}</span>
     </span>
   </label>`;
 }
 
-function tog(id, checked){
-  state[id] = checked ? 'done' : 'todo';
-  save(); render();
-}
+function tog(id, checked){ state[id] = checked ? 'done' : 'todo'; save(); render(); }
 function tg(g){ collapsed[g] = !collapsed[g]; render(); }
 function expandAll(open){ GROUPS.forEach(g=>collapsed[g.id] = !open); render(); }
 function resetAll(){ state = {}; save(); render(); }
@@ -322,14 +353,17 @@ function updateStats(){
 
 function toMd(){
   const lines = ['# PRCP 业务方案替换 · 工作清单', '',
-    `> 进度：${ITEMS.filter(i=>state[i.id]==='done').length}/${ITEMS.length}　生成时间：${new Date().toLocaleString('zh-CN')}`, ''];
+    `> 进度：${ITEMS.filter(i=>state[i.id]==='done').length}/${ITEMS.length}　生成时间：${new Date().toLocaleString('zh-CN')}`, '',
+    '## 业务流程十步', ''];
+  FLOW.forEach((f,i)=>{ lines.push(`${i+1}. **${f.t}**`); });
+  lines.push('');
   GROUPS.forEach(g=>{
     lines.push(`## ${g.ic} ${g.ti}`, '', `> ${g.de}`, '');
-    lines.push('| | 编号 | 工作项 | 阶段 | 状态 | 交付物 / 要点 |');
+    lines.push('| | 编号 | 工作项 | 流程步骤 | 状态 | 交付物 / 要点 |');
     lines.push('|---|---|---|---|---|---|');
     ITEMS.filter(i=>i.g===g.id).forEach(i=>{
       const st = state[i.id]==='done' ? '✅ 已完成' : (state[i.id]==='doing' ? '🔄 进行中' : '⬜ 待开始');
-      lines.push(`| ${state[i.id]==='done'?'x':' '} | ${i.id} | ${i.n} | ${i.p} | ${st} | ${i.d} |`);
+      lines.push(`| ${state[i.id]==='done'?'x':' '} | ${i.id} | ${i.n} | 步骤 ${i.p} | ${st} | ${i.d} |`);
     });
     lines.push('');
   });
@@ -348,9 +382,12 @@ function copyMd(){
   else alert('当前浏览器不支持自动复制，请用「导出 Markdown」');
 }
 
-// 阶段筛选
-document.getElementById('phase-seg').innerHTML = PHS.map(p=>
-  `<button class="${filter===p.k?'on':''}" onclick="setF('${p.k}')">${p.t}</button>`).join('');
+document.getElementById('flow').innerHTML = FLOW.map((f,i)=>{
+  return `${i?'<span class="ar">→</span>':''}<span class="f" title="流程第 ${f.n} 步"><b>${f.n}</b> ${f.t}</span>`;
+}).join('');
+
+document.getElementById('phase-seg').innerHTML = SEGS.map(sg=>
+  `<button class="${filter===sg.k?'on':''}" onclick="setF('${sg.k}')">${sg.t}</button>`).join('');
 function setF(k){ filter=k; render(); }
 
 load(); render();
