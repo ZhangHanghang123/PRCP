@@ -98,6 +98,7 @@ tbody tr:hover{background:#fafbfc}
 <div class="wrap">
 <div class="nav">
   <div class="nav-t">目录</div>
+  <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="background:var(--purple-bg);color:var(--purple);font-weight:600;margin:2px 0 10px">📋 工作清单（66 项）↗</a>
   <a href="#s0" class="on">0 场景定义与现状基线</a>
   <a href="#rm">总览 · 六阶段路线图</a>
   <a href="#s1">1 基础准备</a>
@@ -129,7 +130,8 @@ tbody tr:hover{background:#fafbfc}
     <span class="tag tag-b">6 阶段</span>
     <span class="tag tag-c">含账户册变更传导链</span>
     <span class="tag tag-b">含 citideepalm 推理引擎集成</span>
-    <span class="tag tag-g">28 项检查点</span>
+    <span class="tag tag-g">42 项检查点</span>
+    <a href="PRCP业务方案替换_工作清单.html" target="_blank" class="tag tag-p" style="text-decoration:none">📋 工作清单 66 项 ↗</a>
     <span class="tag tag-o">含回退方案</span>
     <span class="tag tag-p">基于生产库实测</span>
   </div>
@@ -137,8 +139,8 @@ tbody tr:hover{background:#fafbfc}
     <div>产品 <b>PRCP 组合反算平台</b></div>
     <div>当前基线 <b>ZX_COA · 57 节点 · 2025-12-31</b></div>
     <div>目标 <b>ZX_COA_2026 · 新基准日</b></div>
-    <div>版本 <b>v1.0</b></div>
-    <div>日期 <b>2026-11-23</b></div>
+    <div>版本 <b>v1.2</b></div>
+    <div>更新 <b>2026-11-30</b></div>
   </div>
 </div>
 
@@ -299,7 +301,7 @@ tbody tr:hover{background:#fafbfc}
 
 <!-- ============ 路线图 ============ -->
 <div class="roadmap" id="rm">
-  <div class="rm-t">🧭 总览 · 六阶段路线图（本次场景：账户册重构 + 新基准日 + 口径联动，建议总工期 6~8 周）</div>
+  <div class="rm-t">🧭 总览 · 六阶段路线图（本次场景：账户册重构 + 新基准日 + 口径联动，建议总工期 6~8 周）　·　<a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--purple);font-weight:600">📋 可勾选工作清单（66 项 · 六大工作流）↗</a></div>
   <div class="rm-row">
     <div class="rm-step c1"><div class="num">PHASE 1</div><div class="nm">基础准备</div>
       <div class="ds">账户册重构 · 节点映射 · 口径取数 · 参数 · 数据</div><div class="wk">≈ 3 周</div></div>
@@ -1120,6 +1122,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 <!-- ============ 7 ============ -->
 <div class="sec ph0" id="s7">
   <div class="sec-h"><div class="sec-n">7</div><h2>交付物清单</h2></div>
+    <div class="note note-b"><b>配套工作清单</b>：本章的交付物与全流程检查点已整理为可勾选的工作项清单 （<b>66 项 / 6 个工作流</b>：业务梳理 · 数据与参数准备 · 引擎开发 citideepalm · 应用开发 PRCP · 测试与验证 · 上线切换）。见 <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--blue)">《PRCP 业务方案替换 · 工作清单》↗</a>（支持按阶段筛选、进度统计、导出 Markdown）。</div>
   <div class="sec-b">
     <div class="tbl">
     <table>
