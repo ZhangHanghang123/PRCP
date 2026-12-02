@@ -98,7 +98,7 @@ tbody tr:hover{background:#fafbfc}
 <div class="wrap">
 <div class="nav">
   <div class="nav-t">目录</div>
-  <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="background:var(--purple-bg);color:var(--purple);font-weight:600;margin:2px 0 10px">📋 工作清单（66 项）↗</a>
+  <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="background:var(--purple-bg);color:var(--purple);font-weight:600;margin:2px 0 10px">📋 工作清单（85 项）↗</a>
   <a href="#s0" class="on">0 场景定义与现状基线</a>
   <a href="#s0-5" class="l2">0.5 业务流程十步对照</a>
   <a href="#rm">总览 · 业务流程十步</a>
@@ -136,7 +136,7 @@ tbody tr:hover{background:#fafbfc}
     <span class="tag tag-b">含新业务模拟与双路径</span>
     <span class="tag tag-b">含 citideepalm 推理引擎集成</span>
     <span class="tag tag-g">42 项检查点</span>
-    <a href="PRCP业务方案替换_工作清单.html" target="_blank" class="tag tag-p" style="text-decoration:none">📋 工作清单 66 项 ↗</a>
+    <a href="PRCP业务方案替换_工作清单.html" target="_blank" class="tag tag-p" style="text-decoration:none">📋 工作清单 85 项 ↗</a>
     <span class="tag tag-o">含回退方案</span>
     <span class="tag tag-p">基于生产库实测</span>
   </div>
@@ -287,15 +287,15 @@ tbody tr:hover{background:#fafbfc}
           <td>六张参数表、评分回验、目标达成、驾驶舱 KPI 卡</td>
           <td>见 §1.3 —— <b>产出「指标→取数节点」清单</b></td></tr>
         <tr class="impact-mid">
-          <td><b>期限桶分布变化</b><br><span style="font-size:11px;color:#8f959e">orig/rem 64 桶</span></td>
+          <td><b>期限桶分布变化</b><br><span style="font-size:11px;color:#8f959e">orig/rem 65 档</span></td>
           <td>现金流时序</td>
           <td>EVE 折现、NSFR 稳定性、LCR 优化期</td>
           <td>随新基准日重新灌入</td></tr>
-        <tr class="impact-high">
+        <tr class="impact-mid">
           <td><b>桶结构变化</b><br><span style="font-size:11px;color:#8f959e">桶数 / 桶位定义</span></td>
           <td>期限桶维度</td>
-          <td>citideepalm <code>decision_bucket_layout</code>（<b>65 档，含 25Y</b>）与 PRCP（<b>64 桶，无 25Y</b>）错位；结果回写会静默丢桶</td>
-          <td><b>硬阻塞</b> —— 见 §3.3.3，PRCP 侧加 <code>orig_y25/rem_y25</code> 两列对齐</td></tr>
+          <td>PRCP 桶口径须与 citideepalm <code>decision_bucket_layout</code>（<b>65 档，含 25Y</b>）一致；否则结果回写会丢桶</td>
+          <td><b>已决策：PRCP 统一改为 65 档</b> —— 见 §3.3.3，<code>prcp_data_basic</code> / <code>prcp_data_reverse</code> 各加 <code>orig_y25/rem_y25</code> 两列</td></tr>
         <tr class="impact-high">
           <td><b>推理引擎参数来源变更</b><br><span style="font-size:11px;color:#8f959e">Excel/JSON → PRCP 库</span></td>
           <td>citideepalm 输入侧</td>
@@ -367,7 +367,7 @@ tbody tr:hover{background:#fafbfc}
 
 <!-- ============ 路线图 ============ -->
 <div class="roadmap" id="rm">
-  <div class="rm-t">🧭 总览 · 业务流程十步（年末整理标准流程，建议总工期 6~8 周）　·　<a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--purple);font-weight:600">📋 可勾选工作清单（66 项 · 六大工作流）↗</a></div>
+  <div class="rm-t">🧭 总览 · 业务流程十步（年末整理标准流程，建议总工期 6~8 周）　·　<a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--purple);font-weight:600">📋 可勾选工作清单（85 项 · 七大工作流）↗</a></div>
   <div class="rm-row">
     <div class="rm-step c1"><div class="num">步骤 1</div><div class="nm">创建账户册</div><div class="ds">新 coa_scheme + 新旧节点映射表</div><div class="wk">§1.1</div></div>
     <div class="rm-arrow">→</div>
@@ -516,7 +516,7 @@ GROUP BY c.node_level ORDER BY c.node_level;</div>
     所以产出物不是一段口径描述，而是一张可执行的
     <b>「指标 → 取数节点清单」</b>。</p>
 
-    <h4>1.2.1 产出物：指标取数节点清单</h4>
+    <h4>1.3.1 产出物：指标取数节点清单</h4>
     <div class="tbl">
     <table>
       <thead><tr>
@@ -549,7 +549,7 @@ GROUP BY c.node_level ORDER BY c.node_level;</div>
     <div class="note ok"><b>这张表怎么用</b>：一行 = 一个取数点。右列的每个节点都必须能在新账户册里找到；
     找不到的，说明该指标在新体系下<b>取不到数</b> → 要么改口径，要么标 missing（不参与评分）。</div>
 
-    <h4>1.2.2 六种账户册变更 → 指标口径处理套路</h4>
+    <h4>1.3.2 六种账户册变更 → 指标口径处理套路</h4>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:100px">变更类型</th><th style="width:230px">对指标的影响</th><th>处理套路</th></tr></thead>
@@ -572,7 +572,7 @@ GROUP BY c.node_level ORDER BY c.node_level;</div>
     </table>
     </div>
 
-    <h4>1.2.3 其余指标要素（口径卡其余部分）</h4>
+    <h4>1.3.3 其余指标要素（口径卡其余部分）</h4>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:44px">步</th><th style="width:200px">动作</th><th style="width:260px">落点</th><th>要点</th></tr></thead>
@@ -666,7 +666,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
         <li>灌数前 <b>备份</b>：<code>CREATE TABLE prcp_data_basic_bak_YYYYMMDD AS SELECT * FROM prcp_data_basic;</code></li>
         <li>灌完跑<b>总量对平</b>：Σ(末级余额) 对比新行新基准日总资产/总负债报表，误差 ≤ 0.5% 才放行</li>
         <li><b>按新 data_date 新增，不覆盖旧日期</b>（历史可回溯）</li>
-        <li><code>prcp_data_basic</code> 同时是 <b>citideepalm T0 工作簿的数据源</b> —— 灌完即导出 T0 供对账；若桶数未按 §3.3.3 对齐到 65 档，引擎侧会静默丢桶</li>
+        <li><code>prcp_data_basic</code> 同时是 <b>citideepalm T0 工作簿的数据源</b> —— 灌完即导出 T0 供对账；桶数按 §3.3.3 <b>已统一到 65 档（含 25Y）</b>，导出前先核对桶数一致</li>
         <li>节点集变了 → <b>不能只换日期</b>：旧册的节点行在新册可能已不存在，需按新册重新组织</li>
       </ul>
     </div>
@@ -681,7 +681,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <label><input type="checkbox"> <b>指标取数节点清单</b>完成（每指标 → 新取数节点，无悬空引用）</label>
       <label><input type="checkbox"> 六张引擎参数表按新册灌齐，覆盖率校验 0 缺口</label>
       <label><input type="checkbox"> 合并/重分类科目的系数已<b>重新标定</b>（非沿用旧值）</label>
-      <label><input type="checkbox"> 新基准日基础数据灌入（余额 + 64 桶），is_leaf 标记正确</label>
+      <label><input type="checkbox"> 新基准日基础数据灌入（余额 + <b>65 档</b>，含 25Y），is_leaf 标记正确</label>
       <label><input type="checkbox"> 总量与行方新基准日报表对平（误差 ≤ 0.5%）</label>
       <label><input type="checkbox"> 利率曲线已追加新日期点位</label>
       <label><input type="checkbox"> 新基准日 KPI 实际值已按<b>新口径</b>重算入库</label>
@@ -813,7 +813,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
         <tr><td><code>coa_node_code</code></td><td>作用节点</td>
             <td>★账户册重构后 <b>node_code 可能变</b> —— 旧配置会静默失效（对不上就跳过）。<b>必须按 §1.1 节点映射表逐条迁移</b></td></tr>
         <tr><td><code>prcp_sim_term_ratio</code></td><td>期限比例</td>
-            <td>新业务在期限桶上的分布；<b>桶口径必须与账户册一致</b>（见 §3.3 的 65/64 桶问题）</td></tr>
+            <td>新业务在期限桶上的分布；<b>桶口径必须与账户册 65 档一致</b>（见 §3.3.3）</td></tr>
         <tr><td><code>prcp_sim_rhythm</code></td><td>投放节奏</td>
             <td>按月/季的投放曲线；与反算的预测期（12/24/36 月）对齐</td></tr>
       </tbody>
@@ -962,7 +962,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       </ol>
     </div>
 
-    <h4>3.4.1 两层职责边界与数据流向</h4>
+    <h4>3.3.1 两层职责边界与数据流向</h4>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:110px">层</th><th style="width:150px">仓库位置</th><th style="width:230px">职责</th><th>本次替换是否变化</th></tr></thead>
@@ -1000,7 +1000,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <b>职责红线</b>：<b>算法实现、checkpoint、训练流程一律不落在 PRCP 仓库</b>。PRCP 只提供数据、发起推理请求、接收结果。若把蚁群算法写进 PRCP 的 <code>reverse_calc_engine.py</code>，等于复制两份实现，半年后两边必然分叉。§3.2 应按「接口对接」重写，而不是「在 PRCP 里补一个算法」。
     </div>
 
-    <h4>3.4.2 参数与结果的现状落点（实测清单）</h4>
+    <h4>3.3.2 参数与结果的现状落点（实测清单）</h4>
     <p>citideepalm 当前<b>所有输入参数都在文件里、结果也只出文件</b>。下表是逐文件核实的结果，也是「Excel/JSON → PRCP 数据库」改造的工单来源。</p>
 
     <div class="tbl">
@@ -1070,45 +1070,50 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       </ul>
     </div>
 
-    <h4>3.4.3 ⚠️ 硬阻塞：期限桶 65 档 vs PRCP 64 桶</h4>
-    <p>这是本次集成<b>最容易被忽略、也最难返工</b>的一处结构错位，实测两边的桶定义如下：</p>
+    <h4>3.3.3 期限桶 65 档对齐改造</h4>
+    <p>citideepalm 使用 <b>65 档</b>期限桶，PRCP 现状是 <b>64 桶</b>（差一个 25Y 桶）。
+    <b>已决定：PRCP 侧统一改为 65 档</b>，与 citideepalm 对齐。本节给出改造范围、实施要点与验收口径。</p>
     <div class="tbl">
     <table>
-      <thead><tr><th style="width:130px">项</th><th style="width:280px">citideepalm</th><th>PRCP</th></tr></thead>
+      <thead><tr><th style="width:120px">项</th><th style="width:250px">citideepalm</th><th style="width:210px">PRCP 现状</th><th>PRCP 改造后</th></tr></thead>
       <tbody>
-        <tr class="impact-high"><td>桶数</td><td><b>65 档</b>（<code>decision_bucket_layout.labels</code>）</td><td><b>64 桶</b>（<code>prcp_data_reverse</code>）</td></tr>
-        <tr><td>桶定义</td><td><code>1M…60M</code>（60）+ <code>10Y 15Y 20Y <b>25Y</b> 30Y</code>（5）</td><td><code>m1…m60</code>（60）+ <code>y10 y15 y20 y30</code>（4）</td></tr>
-        <tr class="impact-high"><td>差异</td><td colspan="2"><b>PRCP 侧没有 25Y 列</b> —— citideepalm 的 25Y 桶数据<b>无处落库</b>，会被静默丢弃</td></tr>
-        <tr><td>网格约束</td><td>决策桶位必须落在 <code>grid_months = 360</code> 的网格内（engine 硬校验，越界直接 ValueError）</td><td>无对应约束</td></tr>
-        <tr><td>决策账户</td><td>group ∈ {B, K, R, S, O}；<b>B / K 组必须绑定决策桶</b>（当前 12 个 = B3 + K9，其余 23 个自动推演）</td><td>决策变量标注在节点备注里（PRCP 侧 12 个）</td></tr>
+        <tr class="impact-mid"><td>桶数</td><td><b>65 档</b>（<code>decision_bucket_layout.labels</code>）</td><td><b>64 桶</b>（<code>prcp_data_reverse</code>）</td><td><b>65 档</b> ✓</td></tr>
+        <tr><td>桶定义</td><td><code>1M…60M</code>（60）+ <code>10Y 15Y 20Y <b>25Y</b> 30Y</code>（5）</td>
+            <td><code>m1…m60</code>（60）+ <code>y10 y15 y20 y30</code>（4）</td>
+            <td>与 citideepalm <b>完全一致</b>（<code>m1…m60</code> + <code>y10 y15 y20 <b>y25</b> y30</code>）</td></tr>
+        <tr><td>落库列</td><td>——</td><td>缺 <code>orig_y25</code> / <code>rem_y25</code> 两列</td>
+            <td><b>新增两列</b>（<code>prcp_data_basic</code> / <code>prcp_data_reverse</code> 各一对）</td></tr>
+        <tr><td>网格约束</td><td>决策桶位必须落在 <code>grid_months = 360</code> 的网格内（engine 硬校验，越界直接 ValueError）</td><td>无对应约束</td><td>同左</td></tr>
+        <tr><td>决策账户</td><td>group ∈ {B, K, R, S, O}；<b>B / K 组必须绑定决策桶</b>（当前 12 个 = B3 + K9，其余 23 个自动推演）</td><td>决策变量标注在节点备注里（PRCP 侧 12 个）</td><td>同左</td></tr>
       </tbody>
     </table>
     </div>
 
     <div class="tbl">
     <table>
-      <thead><tr><th style="width:44px">方案</th><th style="width:210px">做法</th><th style="width:90px">成本</th><th>代价与判断</th></tr></thead>
+      <thead><tr><th style="width:44px">#</th><th style="width:230px">改造落点</th><th>动作与要点</th></tr></thead>
       <tbody>
-        <tr class="impact-mid"><td class="num">A</td><td><b>PRCP 加 25Y 桶</b>：<code>prcp_data_basic</code> / <code>prcp_data_reverse</code> 各加 <code>orig_y25</code> / <code>rem_y25</code> 两列</td><td>低（DDL + 写入层）</td>
-            <td>桶定义对齐 65 档，<b>推荐</b>。注意这两张表列数已达 57 / 156，加列前评估 MySQL 行格式影响</td></tr>
-        <tr class="impact-mid"><td class="num">B</td><td>citideepalm 去掉 25Y 桶</td><td>高</td>
-            <td>改了 <code>decision_bucket_layout</code> 即改模型输入维度 → <b>checkpoint 全部作废、必须重训</b>，且与已训练模型不兼容</td></tr>
-        <tr class="impact-mid"><td class="num">C</td><td>把 25Y 并入 30Y（改 long_bucket_allocation）</td><td>中</td>
-            <td>同样改变桶结构 → 触发重训；且改变了经济含义（25Y 与 30Y 久期不同），<b>不建议</b></td></tr>
+        <tr><td class="num">1</td><td><code>prcp_data_basic</code></td>
+            <td>加 <code>orig_y25</code> / <code>rem_y25</code> 两列（现 57 列）；基础数据灌数时按 65 档填值</td></tr>
+        <tr><td class="num">2</td><td><code>prcp_data_reverse</code></td>
+            <td>加 <code>orig_y25</code> / <code>rem_y25</code> 两列（现 156 列）；★加列前评估 MySQL 行格式影响</td></tr>
+        <tr><td class="num">3</td><td>引擎写回层</td>
+            <td>桶位按 <code>decision_bucket_layout</code> <b>标签对齐写入</b>，不能按列序硬套</td></tr>
+        <tr><td class="num">4</td><td><code>prcp_sim_term_ratio</code></td>
+            <td>新业务期限比例的桶口径同步到 65 档（现 128 行）</td></tr>
+        <tr><td class="num">5</td><td>前端 / 导出</td>
+            <td>涉及桶列展示与导出的地方同步 65 档口径</td></tr>
+        <tr><td class="num">6</td><td>校验脚本</td>
+            <td>纳入常规回归（见下方 SQL），确保两边桶数始终一致</td></tr>
       </tbody>
     </table>
     </div>
 
     <div class="note note-b">
-      <b>建议：走方案 A。</b> 同时把「桶定义」这件事从代码常量提升为<b>双方共用的版本化配置</b>（例如在 PRCP 侧建 <code>prcp_bucket_layout</code> 表，citideepalm 启动时从 PRCP 读），从根上消除两边各写一份、悄悄错位的问题。
+      <b>已定：走「PRCP 加到 65 档」。</b> 同时建议把「桶定义」这件事从代码常量提升为<b>双方共用的版本化配置</b>（例如在 PRCP 侧建 <code>prcp_bucket_layout</code> 表，citideepalm 启动时从 PRCP 读），从根上消除两边各写一份、悄悄错位的问题。<br>
+      <b>另两个方向已排除</b>：① citideepalm 去掉 25Y 桶 —— 改了 <code>decision_bucket_layout</code> 即改模型输入维度，<b>checkpoint 全部作废、必须重训</b>；② 把 25Y 并入 30Y（改 <code>long_bucket_allocation</code>）—— 同样触发重训，且改变了经济含义（25Y 与 30Y 久期不同）。
     </div>
-    <div class="sql"><span class="c">-- 桶数一致性自检：两边必须都返回 65，否则结果回写会丢桶</span>
-<span class="k">SELECT</span> <span class="k">COUNT</span>(*) <span class="k">AS</span> prcp_buckets
-<span class="k">FROM</span> information_schema.columns
-<span class="k">WHERE</span> table_schema=<span class="s">'prcp_db'</span> <span class="k">AND</span> table_name=<span class="s">'prcp_data_reverse'</span>
-  <span class="k">AND</span> (column_name <span class="k">LIKE</span> <span class="s">'orig_m%'</span> <span class="k">OR</span> column_name <span class="k">LIKE</span> <span class="s">'orig_y%'</span>);</div>
-
-    <h4>3.4.4 输入侧改造：PRCP → citideepalm（五类数据）</h4>
+    <h4>3.3.4 输入侧改造：PRCP → citideepalm（五类数据）</h4>
     <p>用户提出的五类数据（基础数据、账户册数据、评分方案、指标参数、反算基本信息）逐一落到下面的映射关系。<b>读取方式全部改为从 PRCP 库直读，Excel 与 JSON 仅保留为导出物与人工备份，不再作为运行时输入。</b></p>
     <div class="tbl">
     <table>
@@ -1155,7 +1160,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
     </table>
     </div>
 
-    <h4>3.4.5 输出侧改造：citideepalm → PRCP（结果写回）</h4>
+    <h4>3.3.5 输出侧改造：citideepalm → PRCP（结果写回）</h4>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:44px">步</th><th style="width:200px">动作</th><th style="width:220px">落点</th><th>要点</th></tr></thead>
@@ -1182,7 +1187,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <b>不要把 citideepalm 的结果直接覆盖到 prcp_data_basic。</b> 基础数据是「基准日输入」，反算结果是「推演输出」，两者语义不同。当前 PRCP 引擎写 <code>prcp_data_reverse</code> 是正确做法，保持不变。
     </div>
 
-    <h4>3.4.6 集成接口契约（改造后）</h4>
+    <h4>3.3.6 集成接口契约（改造后）</h4>
     <p>citideepalm 侧的 <code>inference/INFERENCE_INTERFACE.md</code> 已给出推理契约，改造为 DB 读取后该契约<b>不变</b>，只是参数来源从文件变为适配层产出。关键约定：</p>
     <div class="tbl">
     <table>
@@ -1208,13 +1213,13 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
       <b>「动作错位但不报错」是最危险的失败模式。</b> 账户册重构后若 <code>decision_account_ids</code> 顺序未同步，checkpoint 的第 2 维会与新账户错配 —— 引擎照常跑完、照常出数，只是数全是错的。<b>必须在联调时做「单账户扰动测试」</b>：只改一个账户的余额，确认只有该账户的结果变化。
     </div>
 
-    <h4>3.4.7 换方案时 citideepalm 侧的执行顺序</h4>
+    <h4>3.3.7 换方案时 citideepalm 侧的执行顺序</h4>
     <div class="tbl">
     <table>
       <thead><tr><th style="width:44px">步</th><th style="width:60px">对应阶段</th><th style="width:210px">动作</th><th>要点</th></tr></thead>
       <tbody>
         <tr><td class="num">1</td><td><span class="tag tag-b">P1</span></td><td>新账户册入 PRCP 库</td><td>新 <code>prcp_coa_scheme</code>，节点/末级/编码前缀按 §1.1 规则；<b>不动 citideepalm 任何文件</b></td></tr>
-        <tr><td class="num">2</td><td><span class="tag tag-b">P1</span></td><td>灌基准日基础数据</td><td><code>prcp_data_basic</code> 新 data_date；<b>桶数须先按 §3.3.3 对齐到 65 档</b>（PRCP 现状 64 桶，缺 25Y）</td></tr>
+        <tr><td class="num">2</td><td><span class="tag tag-b">P1</span></td><td>灌基准日基础数据</td><td><code>prcp_data_basic</code> 新 data_date；桶数按 §3.3.3 <b>已统一到 65 档</b>（含 25Y）</td></tr>
         <tr><td class="num">3</td><td><span class="tag tag-b">P1</span></td><td>重配引擎系数与指标参数</td><td>按新 node_code 重配 cet1/rwa/lcr/nsfr 系数与调整因子（§1.4）</td></tr>
         <tr><td class="num">4</td><td><span class="tag tag-b">P2</span></td><td>重生成 ESG 情景</td><td>新曲线 → 新的 <code>market.pt</code>，版本与旧包并存</td></tr>
         <tr><td class="num">5</td><td><span class="tag tag-b">P2</span></td><td><b>重训模型</b></td><td>账户布局变了 → checkpoint 作废 → 按新账户重训 BMD/MM，产出新 checkpoint 并登记版本</td></tr>
@@ -1225,7 +1230,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
     </table>
     </div>
 
-    <h4>3.4.8 代码级检查点（改造完成后逐项过）</h4>
+    <h4>3.3.8 代码级检查点（改造完成后逐项过）</h4>
     <div class="chk">
       <label><input type="checkbox"> 桶数一致：PRCP 65 桶（含 25Y）== citideepalm <code>decision_bucket_layout.labels</code> 长度</label>
       <label><input type="checkbox"> 决策账户数与顺序：<code>decision_account_ids</code> 与新账户册决策变量标注一一对应</label>
@@ -1361,7 +1366,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 <!-- ============ 7 ============ -->
 <div class="sec ph0" id="s7">
   <div class="sec-h"><div class="sec-n">7</div><h2>交付物清单</h2></div>
-    <div class="note note-b"><b>配套工作清单</b>：本章的交付物与全流程检查点已整理为可勾选的工作项清单 （<b>66 项 / 6 个工作流</b>：业务梳理 · 数据与参数准备 · 引擎开发 citideepalm · 应用开发 PRCP · 测试与验证 · 上线切换）。见 <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--blue)">《PRCP 业务方案替换 · 工作清单》↗</a>（支持按阶段筛选、进度统计、导出 Markdown）。</div>
+    <div class="note note-b"><b>配套工作清单</b>：本章的交付物与全流程检查点已整理为可勾选的工作项清单 （<b>85 项 / 7 个工作流</b>：业务梳理与定义 · 数据准备 · 新业务模拟 · 引擎开发 citideepalm · 应用开发 PRCP · 测试与验证 · 上线切换）。见 <a href="PRCP业务方案替换_工作清单.html" target="_blank" style="color:var(--blue)">《PRCP 业务方案替换 · 工作清单》↗</a>（支持按阶段筛选、进度统计、导出 Markdown）。</div>
   <div class="sec-b">
     <div class="tbl">
     <table>
@@ -1398,7 +1403,7 @@ WHERE n.scheme_id=:coa AND n.is_leaf=1 AND n.is_deleted=0
 
 <div class="foot">
   PRCP 账户册重构替换 · 操作手册 v2.0<br>
-  业务流程十步 · 42 检查点 · 10 项补充 · 含影响面传导链、citideepalm 推理引擎集成与回退预案<br>
+  业务流程十步 · 45 检查点 · 10 项补充 · 含影响面传导链、citideepalm 推理引擎集成与回退预案<br>
   场景：同一家银行 · 账户册重构 + 新基准日 + 指标计量口径联动<br>
   章节按年末整理标准流程十步重排：1 创建账户册 → 2 创建指标方案 → 3 梳理指标计算方法 →<br>
   4 梳理指标计量参数 → 5 准备基础数据表 → 6 准备 ESG 数据 → 7 创建新业务模拟方案 →<br>

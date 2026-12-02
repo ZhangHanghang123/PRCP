@@ -187,12 +187,12 @@ const ITEMS = [
   { g:'biz', p:3, id:'B-13', n:'按新监管环境重定评分红线与段位', d:'23 段制：监管红线 → 危险 → 预警 → 安全 → 过优；新行监管环境不同，边界要重定' },
   { g:'biz', p:4, id:'B-14', n:'梳理五大引擎系数来源与重算范围', d:'LCR 折算率 / NSFR ASF·RSF / CET1 风险权重 / EVE 久期 / NIM·ROE 利率；注明哪些可沿用、哪些必须重标' },
   { g:'biz', p:8, id:'B-15', n:'确认 citideepalm 决策账户清单', d:'engine 中 group ∈ {B,K,R,S,O}；B/K 组共 12 个（B3+K9）必须绑定决策桶', blk:1 },
-  { g:'biz', p:8, id:'B-16', n:'确认期限桶定义', d:'citideepalm 65 档（1M…60M + 10Y/15Y/20Y/25Y/30Y）vs PRCP 64 桶；差异处理见 D-03', blk:1 },
+  { g:'biz', p:8, id:'B-16', n:'确认期限桶定义', d:'统一为 65 档（1M…60M + 10Y/15Y/20Y/25Y/30Y）；PRCP 现状 64 桶，改造范围见 D-03', blk:1 },
 
   // ── ② 数据准备（流程 5~6）──
   { g:'data', p:5, id:'D-01', n:'新建 coa_scheme + coa_node', d:'新建方案（如 ZX_COA_2026）设 ACTIVE；不要在旧册上原地改' },
   { g:'data', p:5, id:'D-02', n:'灌 prcp_data_basic 基准日数据', d:'每末级科目一行：current_balance（父节点留 0）+ orig_m1..m60 / rem_m1..m60；is_leaf 必须标对' },
-  { g:'data', p:5, id:'D-03', n:'PRCP 加 orig_y25 / rem_y25 两列', d:'★对齐 citideepalm 65 档；缺 25Y 会静默丢桶。加列前评估 MySQL 行格式影响', blk:1 },
+  { g:'data', p:5, id:'D-03', n:'PRCP 加 orig_y25 / rem_y25 两列（改 65 档）', d:'★已决策：PRCP 统一改为 65 档。prcp_data_basic（现 57 列）与 prcp_data_reverse（现 156 列）各加两列；加列前评估 MySQL 行格式影响', blk:1 },
   { g:'data', p:5, id:'D-04', n:'重配 cet1 / lcr / nsfr / eve 参数', d:'按新 node_code 全量重配；合并或重分类的科目系数不可沿用旧值' },
   { g:'data', p:5, id:'D-05', n:'迁指标调整因子', d:'indicator_config.json 的 6 个因子 → prcp_kpi_definition（owner_equity / lcr / nsfr / car_rwa / car_num / eve）' },
   { g:'data', p:5, id:'D-06', n:'迁评分权重', d:'rule_score_weights.json（LCR/NSFR/EVE/CAR 各 0.25）→ prcp_kpi_score_rule；注意与 500 分制换算' },
@@ -211,7 +211,7 @@ const ITEMS = [
   { g:'sim', p:7, id:'S-04', n:'★核对配置覆盖率', d:'config_node_count 记的是账户册全部节点数（57），实际 node_config 仅 38 行 → 覆盖率约 67%；未配节点新业务默认为 0', blk:1 },
   { g:'sim', p:8, id:'S-05', n:'逐节点配置 growth_type + year1~5', d:'prcp_sim_growth_config；按节点逐条配，含 unit / amount_unit' },
   { g:'sim', p:8, id:'S-06', n:'★核对 growth_type 语义', d:'实测 4 种：1/3 = 增长率 %、2 = 绝对额 ABS、4 = 混合；语义变了同一个数的含义就变（增速 vs 金额）' },
-  { g:'sim', p:8, id:'S-07', n:'配置新业务期限比例', d:'prcp_sim_term_ratio；★桶口径必须与账户册 65 档对齐' },
+  { g:'sim', p:8, id:'S-07', n:'配置新业务期限比例', d:'prcp_sim_term_ratio（128 行）；★桶口径必须与账户册 65 档一致（改造后含 25Y）' },
   { g:'sim', p:8, id:'S-08', n:'配置投放节奏', d:'prcp_sim_rhythm；按月/季投放曲线，与反算预测期（12/24/36 月）对齐' },
   { g:'sim', p:8, id:'S-09', n:'选定增长模式：存量求解 / 模型决策', d:'方案级开关（建议 prcp_sim_scheme 加 growth_mode）；★同一方案内不要混用两条路径', blk:1 },
   { g:'sim', p:8, id:'S-10', n:'模型决策分支：备齐推理前置', d:'决策账户 + 360 网格桶位 + 账户配置 + T0 + market.pt + checkpoint；账户册重构后 checkpoint 须重训' },
@@ -258,6 +258,7 @@ const ITEMS = [
   { g:'qa', p:9, id:'Q-06', n:'单账户扰动测试', d:'★只改一个账户余额，确认只有该账户结果变化 —— 检测 decision_account_ids 顺序错位（不报错但数全错）' },
   { g:'qa', p:9, id:'Q-07', n:'端到端 36 月跑通与双引擎对拍', d:'citideepalm 推理结果 vs PRCP 原生引擎结果对比；horizon 必须与 checkpoint 训练一致' },
   { g:'qa', p:10, id:'Q-08', n:'性能压测 + 回归清单核对', d:'节点数 × 轮数 × 情景数；手册 45 项检查点逐条过并签字' },
+  { g:'qa', p:5, id:'Q-09', n:'期限桶 65 档一致性校验', d:'★PRCP 两张表桶数 = 65 == citideepalm decision_bucket_layout.labels 长度；确认 25Y 桶有值且未被截断', blk:1 },
 
   // ── ⑦ 上线切换与运维 ──
   { g:'ops', p:1, id:'O-01', n:'备份归档策略落地', d:'明确备份范围、保留期、归档介质与责任人' },
