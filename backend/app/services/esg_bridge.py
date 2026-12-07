@@ -40,17 +40,41 @@ REQUIRED_META = {"currency": "CNY", "units": "annual_decimal_yield"}
 
 
 # ============================================================
-# ① 导出：Svensson → 16 期限 CSV
+# ① 导出：Svensson → 16 期限 CSV（或 CNYBOND 直读中债 CSV）
 # ============================================================
+# citideepalm 仓库自带的中债国债即期曲线 CSV（真实 CNY 数据）
+CNYBOND_CSV = REPO / "esg/data/CNY/chinabond_spot_20000101_20251231.csv"
+
+
 def export_history_csv(db: Session, source: str = "ECB",
                        start_date: str = "2015-01-01", end_date: str = "2030-12-31",
                        out_csv: Optional[Path] = None) -> Path:
-    """把 PRCP 曲线库里的 Svensson 参数还原成 citideepalm 16 期限历史 CSV
+    """导出 citideepalm 16 期限历史 CSV
 
     CSV 契约（prcp_esg.curves.load_history）：
         columns: date, tenor_months, spot_percent  （百分比，不除 100）
         期限必须覆盖 1..600（load_history 拒绝外推）
+
+    source=CNYBOND：直接按日期区间裁剪 citideepalm 仓库自带的中债 CSV（真实数据），
+    其余 source：把 PRCP 曲线库里的 Svensson 参数还原成 16 期限 CSV。
     """
+    WORK.mkdir(parents=True, exist_ok=True)
+    out = out_csv or (WORK / f"cny_history_{uuid.uuid4().hex[:8]}.csv")
+
+    if source == "CNYBOND":
+        import pandas as pd
+        if not CNYBOND_CSV.exists():
+            raise FileNotFoundError(
+                f"中债曲线 CSV 不存在：{CNYBOND_CSV}（需先放入 citideepalm 仓库）")
+        df = pd.read_csv(CNYBOND_CSV, parse_dates=["date"])
+        df = df[(df["date"] >= start_date) & (df["date"] <= end_date)]
+        if len(df) < 30:
+            raise ValueError(
+                f"中债曲线区间数据不足（{len(df)} 行）：{start_date} ~ {end_date}")
+        df = df.sort_values(["date", "tenor_months"]).reset_index(drop=True)
+        df.to_csv(out, index=False)
+        return out
+
     rows = db.execute(text("""
         SELECT curve_date, theta0, theta1, theta2, theta3, lambda1, lambda2
         FROM prcp_esg_curve_point
@@ -75,8 +99,6 @@ def export_history_csv(db: Session, source: str = "ECB",
     df["date"] = pd.to_datetime(df["date"])
     df = df.sort_values(["date", "tenor_months"]).reset_index(drop=True)
 
-    WORK.mkdir(parents=True, exist_ok=True)
-    out = out_csv or (WORK / f"cny_history_{uuid.uuid4().hex[:8]}.csv")
     df.to_csv(out, index=False)
     return out
 

@@ -30,7 +30,7 @@ router = APIRouter(tags=["esg-bridge"])
 
 class GenerateIn(BaseModel):
     scheme_id: Optional[int] = None
-    source: str = Field("ECB", pattern="^(ECB|FRB|CUSTOM|BANK)$")
+    source: str = Field("ECB", pattern="^(ECB|FRB|CUSTOM|BANK|CNYBOND)$")
     start_date: str = "2015-01-01"
     end_date: str = "2030-12-31"
     scenario_count: int = Field(50, ge=1, le=5000)

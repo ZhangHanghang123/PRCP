@@ -212,8 +212,8 @@ const EsgBridge: React.FC = () => {
             <Space>
               <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>刷新</Button>
               <Button type="primary" icon={<LinkOutlined />} onClick={() => {
-                form.setFieldsValue({ source: 'ECB', scenario_count: 50, seed: 42,
-                  start_date: '2015-01-01', end_date: '2030-12-31' })
+                form.setFieldsValue({ source: 'CNYBOND', scenario_count: 50, seed: 20261012,
+                  start_date: '2015-01-04', end_date: '2025-12-31' })
                 setGenOpen(true)
               }}>生成情景包</Button>
             </Space>
@@ -221,7 +221,7 @@ const EsgBridge: React.FC = () => {
         </Row>
       </Card>
 
-      <Card size="small" title={<Space><ApiOutlined />桥接链路：PRCP 曲线库 → 16 期限 CSV → citideepalm HJM 生成 → market.pt 落库 → 推理 → 结果解析</Space>}
+      <Card size="small" title={<Space><ApiOutlined />桥接链路：真实中债曲线 / PRCP 曲线库 → 16 期限 CSV → citideepalm HJM 生成 → market.pt 落库 → BMD/neural 推理 → 结果解析</Space>}
         style={{ marginBottom: 12 }}>
         <Tabs items={[
           { key: 'pkgs', label: `情景包 (${packages.length})`, children: (
@@ -244,10 +244,16 @@ const EsgBridge: React.FC = () => {
         okText="生成（约 2~10 秒）" width={520}>
         <Form form={form} labelCol={{ span: 7 }} wrapperCol={{ span: 14 }} size="small">
           <Form.Item label="曲线数据源" name="source" rules={[{ required: true }]}
-            extra="从曲线管理页维护的 Svensson 参数取数（16 期限还原）">
-            <Select options={['ECB', 'FRB', 'CUSTOM', 'BANK'].map((v) => ({ value: v, label: v }))} />
+            extra="CNYBOND = 真实中债国债即期曲线（推荐）；其余从曲线管理页 Svensson 参数取数">
+            <Select options={[
+              { value: 'CNYBOND', label: 'CNYBOND · 真实中债曲线（推荐）' },
+              ...['ECB', 'FRB', 'CUSTOM', 'BANK'].map((v) => ({ value: v, label: v })),
+            ]} />
           </Form.Item>
-          <Form.Item label="起始日期" name="start_date"><Input /></Form.Item>
+          <Form.Item label="起始日期" name="start_date"
+            extra="CNYBOND 有效区间 2015-01-04 ~ 2025-12-31">
+            <Input />
+          </Form.Item>
           <Form.Item label="结束日期" name="end_date"><Input /></Form.Item>
           <Form.Item label="情景数" name="scenario_count" rules={[{ required: true }]}>
             <InputNumber min={1} max={5000} style={{ width: '100%' }} />
