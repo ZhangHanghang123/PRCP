@@ -32,29 +32,13 @@ export interface EsgRun {
   id: number
   scheme_id: number
   scheme_code?: string
-  run_type: 'PCA_FIT' | 'HJM_GENERATE' | 'SCENARIO_GENERATE' | 'CDA_GENERATE'
+  run_type: 'CDA_GENERATE' | 'PCA_FIT' | 'HJM_GENERATE' | 'SCENARIO_GENERATE'
   status: 'SUCCESS' | 'FAILED' | 'RUNNING'
   params?: any
   output?: any
   file_path?: string
   duration_ms?: number
   error_message?: string
-  created_at?: string
-}
-
-export interface EsgScenario {
-  id: number
-  scheme_id: number
-  scenario_code: string
-  scenario_type: string
-  file_path: string
-  n_scenarios: number
-  n_steps: number
-  n_maturities: number
-  seed?: number
-  maturities_months?: number[]
-  file_size_bytes?: number
-  description?: string
   created_at?: string
 }
 
@@ -105,17 +89,9 @@ export const esgApi = {
       new_scheme_name: newName,
     }).then((r) => r.data),
 
-  // citideepalm 一键生成（取代原三步）
+  // citideepalm 一键生成（唯一执行链）
   generateCda: (id: number, params: { scenario_count?: number; seed?: number } = {}) =>
     http.post(`/esg/schemes/${id}/generate-cda`, params, { timeout: 600000 }).then((r) => r.data),
-
-  // 兼容旧三步入口（后端已转调 generate-cda）
-  fitPca: (id: number, n_factors?: number) =>
-    http.post(`/esg/schemes/${id}/fit-pca`, n_factors ? { n_factors } : {}, { timeout: 600000 }).then((r) => r.data),
-  generateHjm: (id: number, params: { n_scenarios?: number; n_steps?: number; seed?: number } = {}) =>
-    http.post(`/esg/schemes/${id}/generate-hjm`, params, { timeout: 600000 }).then((r) => r.data),
-  generateScenario: (id: number) =>
-    http.post(`/esg/schemes/${id}/generate`, {}, { timeout: 600000 }).then((r) => r.data),
   runAll: (id: number) =>
     http.post(`/esg/schemes/${id}/run-all`, {}, { timeout: 600000 }).then((r) => r.data),
 
@@ -126,20 +102,9 @@ export const esgApi = {
     http.get('/esg/runs', { params }).then((r) => r.data),
   getRun: (runId: number) => http.get(`/esg/runs/${runId}`).then((r) => r.data),
 
-  // 情景集
-  listScenarios: (params: { scheme_id?: number; page?: number; page_size?: number } = {}) =>
-    http.get('/esg/scenarios', { params }).then((r) => r.data),
-  getScenario: (scenarioCode: string) =>
-    http.get(`/esg/scenarios/${scenarioCode}`).then((r) => r.data),
-  downloadScenarioUrl: (scenarioCode: string) =>
-    `/prcp/api/esg/scenarios/${scenarioCode}/download`,
-
   // 一键案例
   runOneClickCase: (data_source?: string) =>
     http.post('/esg/case/run', data_source ? { data_source } : {}).then((r) => r.data),
-
-  // 缓存诊断
-  cacheInfo: () => http.get('/esg/cache-info').then((r) => r.data),
 }
 
 // ============== Svensson 曲线 API ==============
@@ -178,9 +143,6 @@ export const ESG_STATUS_OPTIONS = [
 
 export const ESG_RUN_TYPE_OPTIONS = [
   { value: 'CDA_GENERATE', label: 'citideepalm 生成', color: 'geekblue' },
-  { value: 'PCA_FIT', label: 'PCA 拟合（旧）', color: 'blue' },
-  { value: 'HJM_GENERATE', label: 'HJM 建模（旧）', color: 'cyan' },
-  { value: 'SCENARIO_GENERATE', label: '情景集生成（旧）', color: 'purple' },
 ]
 
 export const ESG_RUN_STATUS_OPTIONS = [

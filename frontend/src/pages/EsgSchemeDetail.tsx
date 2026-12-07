@@ -121,15 +121,6 @@ const EsgSchemeDetail: React.FC = () => {
         if (row.run_type === 'CDA_GENERATE') {
           return `${v.package_code} / ${v.n_scenarios}S × ${v.horizon_months}M / 1M=${(v.y1m_mean * 100).toFixed(2)}%`
         }
-        if (row.run_type === 'PCA_FIT') {
-          return `累计方差 ${(v.cumulative_variance_3f_pct * 100).toFixed(2)}% / 样本 ${v.n_samples}（旧链）`
-        }
-        if (row.run_type === 'HJM_GENERATE') {
-          return `paths=${v.paths_shape}（旧链）`
-        }
-        if (row.run_type === 'SCENARIO_GENERATE') {
-          return `scenario=${v.scenario_code}（旧链）`
-        }
         return '-'
       },
     },

@@ -1,4 +1,4 @@
-"""PRCP ESG 场景工厂 — 后端 API Router（22 endpoint）
+"""PRCP ESG 场景工厂 — 后端 API Router（citideepalm 执行链）
 
 设计：
     - 单 router 文件（PRCP 现有约定）
@@ -8,9 +8,8 @@
 
 核心功能：
     - 方案管理：CRUD + Clone + 状态切换
-    - 三步执行：fit-pca + generate-hjm + generate-scenario + run-all
-    - 情景集：列表 + 详情 + 下载 .npz
-    - 运行历史：方案级 + 全局
+    - citideepalm 生成：generate-cda + run-all（曲线库 → CSV → 引擎 → .pt 桥接包）
+    - 运行历史：方案级 + 全局（run_type=CDA_GENERATE）
     - Svensson 曲线：CRUD + 单日还原
     - 一键演示：run-one-click-case
 
@@ -20,12 +19,8 @@
 """
 import json
 import logging
-import os
 import time
-import uuid
-from typing import Optional, List, Dict, Any
-
-import numpy as np
+from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -37,25 +32,11 @@ from app.auth import get_current_user
 from app.services import esg_bridge
 from app.services.esg import (
     SvenssonYieldCurve,
-    YieldCurveGenerator,
     DEFAULT_MATURITIES_MONTHS,
 )
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/esg", tags=["ESG 场景工厂"])
-
-
-# ===================== 配置 =====================
-
-def _get_case_dir() -> str:
-    """HJM .npz 输出目录（可由 PRCP_CASE_DIR 环境变量覆盖）"""
-    case_dir = os.environ.get("PRCP_CASE_DIR", "/var/lib/prcp/esg_cases")
-    os.makedirs(case_dir, exist_ok=True)
-    return case_dir
-
-
-# per-scheme YieldCurveGenerator 缓存（避免 selector 跨方案丢失 PCA 拟合结果）
-_STORE: Dict[int, YieldCurveGenerator] = {}
 
 
 # ===================== Pydantic Schemas =====================
@@ -163,31 +144,6 @@ def _load_scheme(db: Session, scheme_id: int) -> dict:
         if d.get(k):
             d[k] = d[k].isoformat() if hasattr(d[k], "isoformat") else str(d[k])
     return d
-
-
-def _load_curve_points(db: Session, scheme: dict) -> List[dict]:
-    """从 prcp_esg_curve_point 加载某方案的 Svensson 参数点列表"""
-    where = ["source = :c"]
-    params = {"c": scheme["data_source"]}
-    if scheme.get("start_date"):
-        where.append("curve_date >= :sd")
-        params["sd"] = scheme["start_date"]
-    if scheme.get("end_date"):
-        where.append("curve_date <= :ed")
-        params["ed"] = scheme["end_date"]
-    rows = db.execute(text(f"""
-        SELECT curve_date, theta0, theta1, theta2, theta3, lambda1, lambda2
-        FROM prcp_esg_curve_point
-        WHERE is_deleted=0 AND {' AND '.join(where)}
-        ORDER BY curve_date ASC
-    """), params).fetchall()
-    return [
-        {"curve_date": r[0].isoformat() if hasattr(r[0], "isoformat") else str(r[0]),
-         "theta0": float(r[1]), "theta1": float(r[2]),
-         "theta2": float(r[3]), "theta3": float(r[4]),
-         "lambda1": float(r[5]), "lambda2": float(r[6])}
-        for r in rows
-    ]
 
 
 def _add_run_count(d: dict, db: Session) -> dict:
@@ -336,8 +292,6 @@ async def update_scheme(scheme_id: int, p: EsgSchemeUpdate, db: Session = Depend
         WHERE id=:i AND is_deleted=0
     """), {**updates, "u": uid, "i": scheme_id})
     db.commit()
-    # PRCP 优化：更新方案时清缓存（防止 PCA/HJM 用旧配置）
-    _STORE.pop(scheme_id, None)
     return {"ok": True}
 
 
@@ -349,9 +303,8 @@ async def delete_scheme(scheme_id: int, db: Session = Depends(get_db), user=Depe
         WHERE id=:i AND is_deleted=0
     """), {"u": uid, "i": scheme_id}).rowcount
     if r == 0:
-        raise HTTPException(404, "scheme 不存在")
+        raise HTTPException(404, "方案不存在")
     db.commit()
-    _STORE.pop(scheme_id, None)
     return {"ok": True}
 
 
@@ -450,35 +403,11 @@ def _run_cda_for_scheme(db: Session, scheme: dict, scenario_count: Optional[int]
 async def scheme_generate_cda(scheme_id: int, body: EsgCdaRunIn,
                               db: Session = Depends(get_db),
                               user=Depends(get_current_user)):
-    """citideepalm 一键生成（取代原 PCA + HJM + Scenario 三步）"""
+    """citideepalm 一键生成（唯一执行链）：曲线库 → CSV → citideepalm → .pt 桥接包"""
     uid = _uid(user)
     scheme = _load_scheme(db, scheme_id)
     r = _run_cda_for_scheme(db, scheme, body.scenario_count, body.seed, uid)
     return r
-
-
-@router.post("/schemes/{scheme_id}/fit-pca")
-async def scheme_fit_pca(scheme_id: int, body: EsgCdaRunIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """兼容保留：转调 citideepalm 一键生成（PCA 在 citideepalm 引擎内部完成）"""
-    uid = _uid(user)
-    scheme = _load_scheme(db, scheme_id)
-    return await scheme_generate_cda(scheme_id, body, db, user)
-
-
-@router.post("/schemes/{scheme_id}/generate-hjm")
-async def scheme_generate_hjm(scheme_id: int, body: EsgCdaRunIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """兼容保留：转调 citideepalm 一键生成（HJM 在 citideepalm 引擎内部完成）"""
-    scheme = _load_scheme(db, scheme_id)
-    return await scheme_generate_cda(scheme_id, body, db, user)
-
-
-@router.post("/schemes/{scheme_id}/generate")
-async def scheme_generate_scenarios(scheme_id: int, body: dict = None, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """兼容保留：转调 citideepalm 一键生成（情景包即最终产物）"""
-    body = body or {}
-    sc = body.get("scenario_count")
-    seed = body.get("seed")
-    return await scheme_generate_cda(scheme_id, EsgCdaRunIn(scenario_count=sc, seed=seed), db, user)
 
 
 @router.post("/schemes/{scheme_id}/run-all")
@@ -588,155 +517,6 @@ def _row_to_run(r) -> dict:
         "error_message": r[9],
         "created_at": r[10].isoformat() if r[10] else None,
     }
-
-
-# ===================== 情景集 =====================
-
-@router.get("/scenarios")
-async def list_scenarios(scheme_id: Optional[int] = None,
-                          page: int = Query(1, ge=1),
-                          page_size: int = Query(20, ge=1, le=100),
-                          db: Session = Depends(get_db),
-                          user=Depends(get_current_user)):
-    where = ["is_deleted=0"]
-    params: dict = {"lim": page_size, "off": (page - 1) * page_size}
-    if scheme_id:
-        where.append("scheme_id=:s")
-        params["s"] = scheme_id
-    rows = db.execute(text(f"""
-        SELECT id, scheme_id, scenario_code, last_run_id, scenario_type, file_path, n_scenarios,
-               n_steps, n_maturities, seed, maturities_json, file_size_bytes,
-               description, created_at,
-               paths_blob IS NOT NULL AND LENGTH(paths_blob) > 0 AS has_blob,
-               n_zeros, n_negatives
-        FROM prcp_esg_scenario
-        WHERE {' AND '.join(where)}
-        ORDER BY id DESC
-        LIMIT :lim OFFSET :off
-    """), params).fetchall()
-    total = db.execute(text(f"SELECT COUNT(*) FROM prcp_esg_scenario WHERE {' AND '.join(where)}"),
-                       params).scalar() or 0
-    items = []
-    for r in rows:
-        items.append({
-            "id": r[0], "scheme_id": r[1], "scenario_code": r[2], "last_run_id": r[3],
-            "scenario_type": r[4], "file_path": r[5],
-            "n_scenarios": r[6], "n_steps": r[7], "n_maturities": r[8],
-            "seed": r[9], "maturities_months": json.loads(r[10]) if r[10] else None,
-            "file_size_bytes": r[11], "description": r[12],
-            "created_at": r[13].isoformat() if r[13] else None,
-            # B+D v2 字段
-            "has_blob": bool(r[14]),  # paths_blob 是否非空
-            "n_zeros": r[15] or 0,
-            "n_negatives": r[16] or 0,
-        })
-    return {"items": items, "total": int(total), "page": page, "page_size": page_size}
-
-
-@router.get("/scenarios/{scenario_code}")
-async def get_scenario(scenario_code: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    row = db.execute(text("""
-        SELECT id, scheme_id, scenario_code, last_run_id, scenario_type, file_path, n_scenarios,
-               n_steps, n_maturities, seed, maturities_json, file_size_bytes,
-               description, created_at,
-               paths_blob IS NOT NULL AND LENGTH(paths_blob) > 0 AS has_blob,
-               n_zeros, n_negatives
-        FROM prcp_esg_scenario WHERE scenario_code=:sc AND is_deleted=0
-    """), {"sc": scenario_code}).first()
-    if not row:
-        raise HTTPException(404, f"scenario {scenario_code} 不存在")
-    return {
-        "id": row[0], "scheme_id": row[1], "scenario_code": row[2], "last_run_id": row[3],
-        "scenario_type": row[4], "file_path": row[5],
-        "n_scenarios": row[6], "n_steps": row[7], "n_maturities": row[8],
-        "seed": row[9], "maturities_months": json.loads(row[10]) if row[10] else None,
-        "file_size_bytes": row[11], "description": row[12],
-        "created_at": row[13].isoformat() if row[13] else None,
-        # B+D v2 字段
-        "has_blob": bool(row[14]),
-        "n_zeros": row[15] or 0,
-        "n_negatives": row[16] or 0,
-    }
-
-
-@router.get("/scenarios/{scenario_code}/stats")
-async def get_scenario_stats(scenario_code: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """获取预计算的派生统计（前端展示免算）
-
-    返回：
-      - p10/p50/p90: (n_steps, n_maturities) 二维数组
-      - final_mean/final_std/final_min/final_max: (n_maturities,) 一维数组
-      - vol_per_maturity: (n_maturities,) 一维数组
-      - n_zeros/n_negatives: 异常计数
-    """
-    row = db.execute(text("""
-        SELECT n_scenarios, n_steps, n_maturities, seed, maturities_json,
-               p10_json, p50_json, p90_json,
-               final_mean_json, final_std_json, final_min_json, final_max_json,
-               vol_per_maturity_json, n_zeros, n_negatives
-        FROM prcp_esg_scenario
-        WHERE scenario_code=:sc AND is_deleted=0
-    """), {"sc": scenario_code}).first()
-    if not row:
-        raise HTTPException(404, f"scenario {scenario_code} 不存在")
-    if row[5] is None:
-        raise HTTPException(409, f"scenario {scenario_code} 没有预计算统计（旧数据请先迁移）")
-    return {
-        "scenario_code": scenario_code,
-        "n_scenarios": row[0], "n_steps": row[1], "n_maturities": row[2],
-        "seed": row[3], "maturities_months": json.loads(row[4]) if row[4] else None,
-        "p10": json.loads(row[5]),
-        "p50": json.loads(row[6]),
-        "p90": json.loads(row[7]),
-        "final_mean": json.loads(row[8]),
-        "final_std": json.loads(row[9]),
-        "final_min": json.loads(row[10]),
-        "final_max": json.loads(row[11]),
-        "vol_per_maturity": json.loads(row[12]),
-        "n_zeros": row[13] or 0,
-        "n_negatives": row[14] or 0,
-    }
-
-
-@router.get("/scenarios/{scenario_code}/download")
-async def download_scenario(scenario_code: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """下载 .npz 文件
-    B+D 方案：优先从 paths_blob 读取，缺失则回退到 file_path
-    """
-    from fastapi.responses import Response
-    row = db.execute(text("""
-        SELECT paths_blob, file_path, scenario_code FROM prcp_esg_scenario
-        WHERE scenario_code=:sc AND is_deleted=0
-    """), {"sc": scenario_code}).first()
-    if not row:
-        raise HTTPException(404, f"scenario {scenario_code} 不存在")
-    paths_blob, file_path, sc_code = row[0], row[1], row[2]
-
-    # 优先从 blob 读取
-    if paths_blob is not None and len(paths_blob) > 0:
-        return Response(
-            content=paths_blob,
-            media_type="application/octet-stream",
-            headers={
-                "Content-Disposition": f'attachment; filename="scenario_{sc_code}.npz"',
-                "Content-Length": str(len(paths_blob)),
-            },
-        )
-
-    # 兼容旧场景（仅有 file_path）：从磁盘读取
-    if file_path and os.path.exists(file_path):
-        with open(file_path, "rb") as f:
-            data = f.read()
-        return Response(
-            content=data,
-            media_type="application/octet-stream",
-            headers={
-                "Content-Disposition": f'attachment; filename="scenario_{sc_code}.npz"',
-                "Content-Length": str(len(data)),
-            },
-        )
-
-    raise HTTPException(404, f"scenario {sc_code} 数据源不可用（blob 和 file_path 都为空）")
 
 
 # ===================== 一键演示 =====================
@@ -966,16 +746,3 @@ async def svensson_rates_endpoint(curve_date: str,
             "rates_decimal": (yields / 100.0).tolist(),
         })
     return {"items": results}
-
-
-# ===================== 缓存诊断（运维用）=====================
-
-@router.get("/cache-info")
-async def cache_info(user=Depends(get_current_user)):
-    """返回 _Store 缓存诊断（运维用；执行链已切 citideepalm，缓存恒空）"""
-    return {
-        "engine": "citideepalm",
-        "cached_schemes": list(_STORE.keys()),
-        "total_cached": len(_STORE),
-        "note": "原 PCA/HJM 内存缓存已随三步执行退役，仅保留字段兼容",
-    }
