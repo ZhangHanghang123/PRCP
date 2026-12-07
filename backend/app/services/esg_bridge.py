@@ -238,7 +238,17 @@ def import_market_pt(db: Session, pt_path: Path, scheme_id: Optional[int],
 # ⑤ 解析：推理输出 CSV → prcp_esg_bridge_month / _final
 # ============================================================
 def import_inference_output(db: Session, result_id: int, output_dir: Path) -> Dict:
-    """解析 citideepalm 推理输出目录，写月度明细与期末摘要；返回统计"""
+    """解析 citideepalm 推理输出目录，写月度明细与期末摘要；返回统计
+
+    实际 CSV 契约（inference/common.py write_month / final_balance_sheet）：
+      months/month_NNN/post.csv:
+        month, account_code, balance, p_i, principal_01..65, interest_01..65
+        （账户含 35 末级 + cash + 权益 S030000000000，共 37 行/月）
+      final_balance_sheet.csv（长格式）:
+        scenario_index, month, account_code, field, bucket_index, value_CNY
+        （__balance_sheet__ 行存 cash/assets/liabilities/equity 汇总；
+         账户行 field=balance/… 带 bucket 展开行）
+    """
     import pandas as pd
     months_dir = output_dir / "months"
     if not months_dir.exists():
@@ -251,24 +261,19 @@ def import_inference_output(db: Session, result_id: int, output_dir: Path) -> Di
         if not post_csv.exists():
             continue
         df = pd.read_csv(post_csv)
-        # 列契约：month, account_id/account_code, current_balance, principal_01..65, interest_01..65
+        int_cols = [c for c in df.columns if c.startswith("interest_")]
         rows = []
         for _, r in df.iterrows():
-            bal = _num(r.get("current_balance"))
+            bal = _num(r.get("balance"))
             p01 = _num(r.get("principal_01"))
-            p65 = None
-            for k in ("principal_65", "principal_30Y"):
-                if k in df.columns and _num(r.get(k)) is not None:
-                    p65 = _num(r.get(k))
-                    break
+            p65 = _num(r.get("principal_65"))
             interest = None
-            int_cols = [c for c in df.columns if c.startswith("interest_")]
             if int_cols:
                 interest = sum(_num(r.get(c)) or 0.0 for c in int_cols)
             rows.append({
                 "result_id": result_id, "month_no": month_no,
-                "account_code": str(r.get("account_id") or r.get("account_code") or "?"),
-                "account_id": str(r.get("account_code") or "") or None,
+                "account_code": str(r.get("account_code") or "?"),
+                "account_id": None,
                 "balance": bal, "principal_p01": p01, "principal_p65": p65,
                 "interest_m": interest,
             })
@@ -282,29 +287,49 @@ def import_inference_output(db: Session, result_id: int, output_dir: Path) -> Di
             """), rows)
             n_month_rows += len(rows)
 
-    # 期末摘要
+    # 期末摘要（长格式 → 账户级汇总 + 资产负债表汇总行）
     n_final_rows = 0
     fbs = output_dir / "final_balance_sheet.csv"
     if fbs.exists():
         df = pd.read_csv(fbs)
-        rows = []
-        for _, r in df.iterrows():
-            int_cols = [c for c in df.columns if c.startswith("interest_")]
-            prin_cols = [c for c in df.columns if c.startswith("principal_")]
-            rows.append({
-                "result_id": result_id,
-                "account_code": str(r.get("account_id") or r.get("account_code") or "?"),
-                "balance": _num(r.get("current_balance")) or _num(r.get("balance")),
-                "principal_total": (sum(_num(r.get(c)) or 0.0 for c in prin_cols) or None) if prin_cols else None,
-                "interest_total": (sum(_num(r.get(c)) or 0.0 for c in int_cols) or None) if int_cols else None,
-            })
-        if rows:
+        # 1) 资产负债表汇总（field 以 _CNY 结尾且 account_code=__balance_sheet__）
+        summary_fields = ("cash", "assets", "liabilities", "equity",
+                          "assets_p_i", "liabilities_p_i", "equity_p_i")
+        for field in summary_fields:
+            row = df[(df["account_code"] == "__balance_sheet__") &
+                     (df["field"] == field + "_CNY")]
+            if len(row):
+                db.execute(text("""
+                    INSERT INTO prcp_esg_bridge_final
+                    (result_id, account_code, balance, principal_total, interest_total)
+                    VALUES (:rid, :code, :bal, NULL, NULL)
+                """), {"rid": result_id, "code": f"__{field}__",
+                       "bal": _num(row.iloc[0]["value_CNY"])})
+                n_final_rows += 1
+        # 2) 账户级余额（field=balance / balance_CNY）
+        acct = df[(df["account_code"] != "__balance_sheet__")]
+        for code, grp in acct.groupby("account_code"):
+            bal_rows = grp[grp["field"].isin(("balance", "balance_CNY"))]
+            balance = _num(bal_rows.iloc[0]["value_CNY"]) if len(bal_rows) else None
+            principal_total = None
+            prin_rows = grp[grp["field"].isin(
+                ("remaining_principal_65", "principal", "principal_CNY",
+                 "remaining_principal_360", "remaining_principal_360_CNY"))]
+            if len(prin_rows):
+                principal_total = _num(prin_rows.iloc[0]["value_CNY"])
+            interest_total = None
+            int_rows = grp[grp["field"].isin(
+                ("remaining_interest_65", "remaining_interest_360",
+                 "remaining_interest_360_CNY", "p_i", "p_i_CNY"))]
+            if len(int_rows):
+                interest_total = _num(int_rows.iloc[0]["value_CNY"])
             db.execute(text("""
                 INSERT INTO prcp_esg_bridge_final
                 (result_id, account_code, balance, principal_total, interest_total)
-                VALUES (:result_id, :account_code, :balance, :principal_total, :interest_total)
-            """), rows)
-            n_final_rows = len(rows)
+                VALUES (:rid, :code, :bal, :prin, :intr)
+            """), {"rid": result_id, "code": str(code), "bal": balance,
+                   "prin": principal_total, "intr": interest_total})
+            n_final_rows += 1
 
     db.commit()
     return {"month_rows": n_month_rows, "final_rows": n_final_rows}
