@@ -1,27 +1,24 @@
-/** PRCP ESG 场景工厂 · 方案详情页（3 步执行）
- *
+/** PRCP ESG 场景工厂 · 方案详情页（citideepalm 执行链）
+
  * 入口：/esg/detail/:scheme_id
- * 功能：3 步执行按钮（PCA / HJM / Scenario）+ 一键三步 + 运行历史 Tab
+ * 功能：citideepalm 一键生成（取代原 PCA/HJM/Scenario 三步）+ 桥接包列表 + 运行历史
  */
 import React, { useEffect, useState } from 'react'
 import {
   Card, Tabs, Button, Space, Tag, Alert, Row, Col, Statistic,
-  Spin, Empty, Table, message, Descriptions, Progress,
+  Spin, Empty, Table, message, Tooltip,
 } from 'antd'
 import {
-  ArrowLeftOutlined, RocketOutlined, ThunderboltOutlined,
-  LineChartOutlined, ClusterOutlined, DownloadOutlined,
-  ReloadOutlined, HistoryOutlined,
+  ArrowLeftOutlined, RocketOutlined, ReloadOutlined, HistoryOutlined,
+  ClusterOutlined, DatabaseOutlined, LinkOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
-  esgApi, ESG_RUN_TYPE_OPTIONS, ESG_STATUS_OPTIONS, ESG_RUN_STATUS_OPTIONS,
-  EsgScheme, EsgRun, EsgScenario,
+  esgApi, esgBridgeApi,
+  ESG_STATUS_OPTIONS, ESG_RUN_TYPE_OPTIONS, ESG_RUN_STATUS_OPTIONS,
+  EsgScheme, EsgRun, EsgBridgePackage,
 } from '../api/esg'
-import PcaResultPanel from '../components/esg/PcaResultPanel'
-import HjmResultPanel from '../components/esg/HjmResultPanel'
-import ScenarioResultPanel from '../components/esg/ScenarioResultPanel'
 
 const EsgSchemeDetail: React.FC = () => {
   const { scheme_id } = useParams()
@@ -30,14 +27,9 @@ const EsgSchemeDetail: React.FC = () => {
 
   const [scheme, setScheme] = useState<EsgScheme | null>(null)
   const [runs, setRuns] = useState<EsgRun[]>([])
+  const [packages, setPackages] = useState<EsgBridgePackage[]>([])
   const [loading, setLoading] = useState(false)
-  const [actionLoading, setActionLoading] = useState<string | null>(null)
-  const [scenarios, setScenarios] = useState<EsgScenario[]>([])
-
-  // 各步最后一次运行结果（用于 Panel 展示）
-  const [lastPcaRun, setLastPcaRun] = useState<EsgRun | null>(null)
-  const [lastHjmRun, setLastHjmRun] = useState<EsgRun | null>(null)
-  const [lastScenarioRun, setLastScenarioRun] = useState<EsgRun | null>(null)
+  const [actionLoading, setActionLoading] = useState(false)
 
   const loadScheme = async () => {
     if (!schemeId) return
@@ -56,97 +48,52 @@ const EsgSchemeDetail: React.FC = () => {
     if (!schemeId) return
     try {
       const r = await esgApi.listSchemeRuns(schemeId)
-      const items: EsgRun[] = r.items || []
-      setRuns(items)
-      // 找最后一次各类型
-      const lastPca = items.find((x) => x.run_type === 'PCA_FIT')
-      const lastHjm = items.find((x) => x.run_type === 'HJM_GENERATE')
-      const lastSc = items.find((x) => x.run_type === 'SCENARIO_GENERATE')
-      setLastPcaRun(lastPca || null)
-      setLastHjmRun(lastHjm || null)
-      setLastScenarioRun(lastSc || null)
-    } catch {
-      /* 静默 */
-    }
-  }
-
-  const loadScenarios = async () => {
-    if (!schemeId) return
-    try {
-      const r = await esgApi.listScenarios({ scheme_id: schemeId })
-      setScenarios(r.items || [])
+      setRuns(r.items || [])
     } catch { /* 静默 */ }
   }
 
-  useEffect(() => { loadScheme(); loadRuns(); loadScenarios() }, [schemeId])
+  const loadPackages = async () => {
+    if (!schemeId) return
+    try {
+      const r = await esgBridgeApi.listPackages({ scheme_id: schemeId, limit: 100 })
+      setPackages(r.items || [])
+    } catch { /* 静默 */ }
+  }
+
+  useEffect(() => { loadScheme(); loadRuns(); loadPackages() }, [schemeId])
 
   // ============== 操作 ==============
 
-  const handleFitPca = async () => {
-    setActionLoading('pca')
+  const handleGenerateCda = async (params: { scenario_count?: number; seed?: number } = {}) => {
+    setActionLoading(true)
     try {
-      const r = await esgApi.fitPca(schemeId)
-      message.success(`PCA 拟合完成 run#${r.run_id}，3 因子累计方差 ${(r.summary.cumulative_variance_3f_pct * 100).toFixed(2)}%`)
-      await loadRuns()
+      const r = await esgApi.generateCda(schemeId, params)
+      message.success(
+        `生成成功：${r.package_code}（${r.n_scenarios} 情景 × ${r.horizon_months} 月，` +
+        `1M 均值 ${(r.y1m_mean * 100).toFixed(2)}% / 30Y 均值 ${(r.y30y_mean * 100).toFixed(2)}%）`
+      )
+      await Promise.all([loadRuns(), loadPackages()])
     } catch (e: any) {
-      message.error(e?.response?.data?.detail || 'PCA 拟合失败')
+      message.error(e?.response?.data?.detail || 'citideepalm 生成失败')
     } finally {
-      setActionLoading(null)
-    }
-  }
-
-  const handleGenerateHjm = async () => {
-    setActionLoading('hjm')
-    try {
-      const r = await esgApi.generateHjm(schemeId, {})
-      message.success(`HJM 路径生成完成 run#${r.run_id}，${r.summary.paths_shape}`)
-      await loadRuns()
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || 'HJM 生成失败')
-    } finally {
-      setActionLoading(null)
-    }
-  }
-
-  const handleGenerateScenario = async () => {
-    setActionLoading('scenario')
-    try {
-      const r = await esgApi.generateScenario(schemeId)
-      message.success(`情景集生成完成 run#${r.run_id} scenario=${r.scenario_code}`)
-      await loadRuns()
-      await loadScenarios()
-    } catch (e: any) {
-      message.error(e?.response?.data?.detail || '情景集生成失败')
-    } finally {
-      setActionLoading(null)
+      setActionLoading(false)
     }
   }
 
   const handleRunAll = async () => {
-    setActionLoading('all')
+    setActionLoading(true)
     try {
       const r = await esgApi.runAll(schemeId)
-      message.success(
-        `一键三步完成：pca=${r.pca_run_id} hjm=${r.hjm_run_id} scenario=${r.scenario_code}`
-      )
-      await loadRuns()
-      await loadScenarios()
+      message.success(`一键生成完成：${r.package_code}`)
+      await Promise.all([loadRuns(), loadPackages()])
     } catch (e: any) {
-      message.error(e?.response?.data?.detail || '一键三步失败')
+      message.error(e?.response?.data?.detail || '一键生成失败')
     } finally {
-      setActionLoading(null)
+      setActionLoading(false)
     }
   }
 
-  const handleDownload = (sc: EsgScenario) => {
-    const url = esgApi.downloadScenarioUrl(sc.scenario_code)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `scenario_${sc.scenario_code}.npz`
-    document.body.appendChild(a); a.click(); document.body.removeChild(a)
-  }
-
-  // ============== 运行历史表 ==============
+  // ============== 表格列 ==============
 
   const runColumns: ColumnsType<EsgRun> = [
     { title: '#', dataIndex: 'id', width: 60 },
@@ -171,17 +118,52 @@ const EsgSchemeDetail: React.FC = () => {
     { title: '结果摘要', dataIndex: 'output',
       render: (v: any, row: EsgRun) => {
         if (!v) return '-'
+        if (row.run_type === 'CDA_GENERATE') {
+          return `${v.package_code} / ${v.n_scenarios}S × ${v.horizon_months}M / 1M=${(v.y1m_mean * 100).toFixed(2)}%`
+        }
         if (row.run_type === 'PCA_FIT') {
-          return `累计方差 ${(v.cumulative_variance_3f_pct * 100).toFixed(2)}% / 样本 ${v.n_samples}`
+          return `累计方差 ${(v.cumulative_variance_3f_pct * 100).toFixed(2)}% / 样本 ${v.n_samples}（旧链）`
         }
         if (row.run_type === 'HJM_GENERATE') {
-          return `paths=${v.paths_shape} / min=${v.paths_min?.toFixed(2)}% / max=${v.paths_max?.toFixed(2)}%`
+          return `paths=${v.paths_shape}（旧链）`
         }
         if (row.run_type === 'SCENARIO_GENERATE') {
-          return `scenario=${v.scenario_code} / size=${v.file_size_bytes} bytes`
+          return `scenario=${v.scenario_code}（旧链）`
         }
         return '-'
       },
+    },
+  ]
+
+  const pkgColumns: ColumnsType<EsgBridgePackage> = [
+    { title: '#', dataIndex: 'package_id', width: 60 },
+    { title: '包编码', dataIndex: 'package_code', width: 180,
+      render: (v: string) => <code style={{ fontSize: 12 }}>{v}</code> },
+    { title: '状态', dataIndex: 'status', width: 90,
+      render: (v: string, row: EsgBridgePackage) => (
+        <Tooltip title={row.error_message}>
+          <Tag color={v === 'SUCCESS' ? 'green' : v === 'FAILED' ? 'red' : 'blue'}>{v}</Tag>
+        </Tooltip>
+      ) },
+    { title: '情景×月', width: 110,
+      render: (_: any, row: EsgBridgePackage) => `${row.n_scenarios ?? '-'} × ${row.horizon_months ?? '-'}` },
+    { title: '因子', dataIndex: 'n_factors', width: 70 },
+    { title: 'seed', dataIndex: 'seed', width: 70 },
+    { title: '1M 均值', dataIndex: 'y1m_mean', width: 100,
+      render: (v?: number) => v != null ? `${(v * 100).toFixed(2)}%` : '-' },
+    { title: '30Y 均值', dataIndex: 'y30y_mean', width: 100,
+      render: (v?: number) => v != null ? `${(v * 100).toFixed(2)}%` : '-' },
+    { title: '大小', dataIndex: 'file_bytes', width: 100,
+      render: (v?: number) => v ? `${(v / 1024).toFixed(1)} KB` : '-' },
+    { title: '耗时', dataIndex: 'duration_ms', width: 80,
+      render: (v?: number) => v ? `${v}ms` : '-' },
+    { title: '时间', dataIndex: 'created_at', width: 160,
+      render: (v?: string) => v ? v.replace('T', ' ').slice(0, 19) : '-' },
+    { title: '操作', width: 100,
+      render: (_: any, row: EsgBridgePackage) => (
+        <Button size="small" icon={<LinkOutlined />}
+                onClick={() => navigate('/esg/bridge')}>推理</Button>
+      ),
     },
   ]
 
@@ -198,9 +180,7 @@ const EsgSchemeDetail: React.FC = () => {
   }
 
   const statusColor = ESG_STATUS_OPTIONS.find((x) => x.value === scheme.status)?.color || 'default'
-  const canPca = true
-  const canHjm = !!lastPcaRun
-  const canScenario = !!lastHjmRun
+  const lastPkg = packages.find((p) => p.status === 'SUCCESS')
 
   return (
     <div className="page-container">
@@ -210,7 +190,7 @@ const EsgSchemeDetail: React.FC = () => {
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/esg')}>
             返回方案列表
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => { loadScheme(); loadRuns(); loadScenarios() }}>
+          <Button icon={<ReloadOutlined />} onClick={() => { loadScheme(); loadRuns(); loadPackages() }}>
             刷新
           </Button>
         </Space>
@@ -225,15 +205,15 @@ const EsgSchemeDetail: React.FC = () => {
           }
           description={
             <Row gutter={16} style={{ marginTop: 8 }}>
-              <Col span={4}><Statistic title="数据源" value={scheme.data_source} valueStyle={{ fontSize: 14 }} /></Col>
-              <Col span={6}>
+              <Col span={5}><Statistic title="数据源" value={scheme.data_source} valueStyle={{ fontSize: 14 }} /></Col>
+              <Col span={7}>
                 <Statistic title="起止日期" valueStyle={{ fontSize: 14 }}
                   value={scheme.start_date && scheme.end_date ? `${scheme.start_date} ~ ${scheme.end_date}` : '未设'} />
               </Col>
-              <Col span={4}><Statistic title="因子数" value={scheme.n_factors} valueStyle={{ fontSize: 14 }} /></Col>
-              <Col span={4}><Statistic title="情景数" value={scheme.n_scenarios} valueStyle={{ fontSize: 14 }} /></Col>
-              <Col span={4}><Statistic title="步数" value={scheme.n_steps} suffix="月" valueStyle={{ fontSize: 14 }} /></Col>
-              <Col span={2}><Statistic title="运行数" value={runs.length} valueStyle={{ fontSize: 14 }} /></Col>
+              <Col span={4}><Statistic title="生成情景数" value={scheme.n_scenarios} valueStyle={{ fontSize: 14 }} /></Col>
+              <Col span={3}><Statistic title="seed" value={scheme.seed} valueStyle={{ fontSize: 14 }} /></Col>
+              <Col span={3}><Statistic title="运行数" value={runs.length} valueStyle={{ fontSize: 14 }} /></Col>
+              <Col span={2}><Statistic title="桥接包" value={packages.length} valueStyle={{ fontSize: 14 }} /></Col>
             </Row>
           }
           type="info"
@@ -241,70 +221,64 @@ const EsgSchemeDetail: React.FC = () => {
         {scheme.description && <div style={{ marginTop: 8, color: '#666' }}>📝 {scheme.description}</div>}
       </Card>
 
-      {/* 3 步执行卡片 */}
-      <Row gutter={12}>
-        <Col span={8}>
-          <Card size="small" title={<Space><ClusterOutlined />1️⃣ PCA 拟合</Space>}>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <Button type="primary" icon={<ThunderboltOutlined />}
-                      onClick={handleFitPca} loading={actionLoading === 'pca'} block>
-                跑 PCA（{scheme.n_factors} 因子）
-              </Button>
-              {lastPcaRun && (
-                <PcaResultPanel input={lastPcaRun.output || {}} compact />
-              )}
-            </Space>
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card size="small" title={<Space><LineChartOutlined />2️⃣ HJM 建模</Space>}>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <Button type="primary" icon={<RocketOutlined />}
-                      onClick={handleGenerateHjm} loading={actionLoading === 'hjm'}
-                      disabled={!canHjm} block>
-                生成 HJM（{scheme.n_scenarios} × {scheme.n_steps} × {scheme.maturities_months?.length || 13}）
-              </Button>
-              {!canHjm && <Alert message="请先跑 PCA" type="warning" showIcon />}
-              {lastHjmRun && (
-                <HjmResultPanel input={lastHjmRun.output || {}} compact />
-              )}
-            </Space>
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card size="small" title={<Space><DownloadOutlined />3️⃣ 情景集</Space>}>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <Button type="primary" icon={<RocketOutlined />}
-                      onClick={handleGenerateScenario} loading={actionLoading === 'scenario'}
-                      disabled={!canScenario} block>
-                生成情景集（.npz）
-              </Button>
-              {!canScenario && <Alert message="请先生成 HJM" type="warning" showIcon />}
-              {lastScenarioRun && (
-                <ScenarioResultPanel run={lastScenarioRun} compact />
-              )}
-            </Space>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* 一键三步 */}
-      <Card size="small" style={{ marginTop: 12 }} title="🚀 一键三步（演示）">
-        <Space>
-          <Button type="primary" size="large" icon={<RocketOutlined />}
-                  onClick={handleRunAll} loading={actionLoading === 'all'}>
-            🚀 一步跑完 PCA + HJM + 情景集
-          </Button>
-          <span style={{ color: '#999' }}>
-            默认使用方案配置的因子数/情景数/步数（{scheme.n_factors}F / {scheme.n_scenarios}S / {scheme.n_steps}T）
-          </span>
-        </Space>
+      {/* citideepalm 一键生成卡片 */}
+      <Card size="small" style={{ marginBottom: 12 }}
+        title={<Space><ClusterOutlined />citideepalm 情景生成（唯一执行链）</Space>}
+        extra={
+          <Space>
+            <Button type="primary" icon={<RocketOutlined />}
+                    loading={actionLoading} onClick={handleRunAll}>
+              一键生成
+            </Button>
+            <Button icon={<RocketOutlined />}
+                    loading={actionLoading}
+                    onClick={() => handleGenerateCda({})}>
+              默认参数生成
+            </Button>
+          </Space>
+        }
+      >
+        <Alert
+          type="info" showIcon style={{ marginBottom: 12 }}
+          message="执行链说明"
+          description="本方案执行已切换为 citideepalm 引擎：曲线库（Svensson 参数）→ 16 期限历史 CSV → HJM+PCA（5 因子，引擎内部完成）→ market.pt 桥接包。因子数/期限网格/期数由 citideepalm config 决定，方案中同名参数不再生效。"
+        />
+        {lastPkg && (
+          <Row gutter={16}>
+            <Col span={6}>
+              <Statistic title="最新桥接包" value={lastPkg.package_code} valueStyle={{ fontSize: 13 }} />
+            </Col>
+            <Col span={4}><Statistic title="情景数" value={lastPkg.n_scenarios} /></Col>
+            <Col span={4}><Statistic title="月数" value={lastPkg.horizon_months} suffix="月" /></Col>
+            <Col span={4}>
+              <Statistic title="1M 均值" value={lastPkg.y1m_mean != null ? (lastPkg.y1m_mean * 100).toFixed(2) : '-'} suffix="%" />
+            </Col>
+            <Col span={6}>
+              <Statistic title="30Y 均值" value={lastPkg.y30y_mean != null ? (lastPkg.y30y_mean * 100).toFixed(2) : '-'} suffix="%" />
+            </Col>
+          </Row>
+        )}
       </Card>
 
-      {/* Tabs: 本方案运行历史 + 情景集列表 */}
-      <Card size="small" style={{ marginTop: 12 }}>
+      {/* Tabs: 桥接包列表 + 运行历史 */}
+      <Card size="small">
         <Tabs
           items={[
+            {
+              key: 'packages',
+              label: <Space><DatabaseOutlined />桥接包 ({packages.length})</Space>,
+              children: (
+                <Table
+                  rowKey="package_id"
+                  dataSource={packages}
+                  columns={pkgColumns}
+                  size="small"
+                  pagination={{ pageSize: 10 }}
+                  scroll={{ x: 1100 }}
+                  locale={{ emptyText: <Empty description="暂无桥接包，点击「一键生成」" /> }}
+                />
+              ),
+            },
             {
               key: 'runs',
               label: <Space><HistoryOutlined />运行历史 ({runs.length})</Space>,
@@ -317,37 +291,6 @@ const EsgSchemeDetail: React.FC = () => {
                   pagination={{ pageSize: 10 }}
                   scroll={{ x: 800 }}
                   locale={{ emptyText: <Empty description="暂无运行记录" /> }}
-                />
-              ),
-            },
-            {
-              key: 'scenarios',
-              label: <Space><DownloadOutlined />情景集 ({scenarios.length})</Space>,
-              children: (
-                <Table
-                  rowKey="id"
-                  dataSource={scenarios}
-                  size="small"
-                  pagination={{ pageSize: 10 }}
-                  columns={[
-                    { title: '#', dataIndex: 'id', width: 60 },
-                    { title: 'Scenario Code', dataIndex: 'scenario_code', width: 180,
-                      render: (v: string) => <code style={{ fontSize: 12 }}>{v}</code> },
-                    { title: '情景数', dataIndex: 'n_scenarios', width: 100 },
-                    { title: '步数', dataIndex: 'n_steps', width: 100 },
-                    { title: '期限数', dataIndex: 'n_maturities', width: 100 },
-                    { title: '大小', dataIndex: 'file_size_bytes', width: 110,
-                      render: (v?: number) => v ? `${(v/1024).toFixed(1)} KB` : '-' },
-                    { title: '时间', dataIndex: 'created_at', width: 160,
-                      render: (v?: string) => v ? v.replace('T', ' ').slice(0, 19) : '-' },
-                    { title: '下载', width: 100,
-                      render: (_: any, row: EsgScenario) => (
-                        <Button size="small" icon={<DownloadOutlined />}
-                                onClick={() => handleDownload(row)}>下载 .npz</Button>
-                      ),
-                    },
-                  ]}
-                  locale={{ emptyText: <Empty description="暂无情景集" /> }}
                 />
               ),
             },

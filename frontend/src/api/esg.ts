@@ -32,7 +32,7 @@ export interface EsgRun {
   id: number
   scheme_id: number
   scheme_code?: string
-  run_type: 'PCA_FIT' | 'HJM_GENERATE' | 'SCENARIO_GENERATE'
+  run_type: 'PCA_FIT' | 'HJM_GENERATE' | 'SCENARIO_GENERATE' | 'CDA_GENERATE'
   status: 'SUCCESS' | 'FAILED' | 'RUNNING'
   params?: any
   output?: any
@@ -105,15 +105,19 @@ export const esgApi = {
       new_scheme_name: newName,
     }).then((r) => r.data),
 
-  // 三步执行
+  // citideepalm 一键生成（取代原三步）
+  generateCda: (id: number, params: { scenario_count?: number; seed?: number } = {}) =>
+    http.post(`/esg/schemes/${id}/generate-cda`, params, { timeout: 600000 }).then((r) => r.data),
+
+  // 兼容旧三步入口（后端已转调 generate-cda）
   fitPca: (id: number, n_factors?: number) =>
-    http.post(`/esg/schemes/${id}/fit-pca`, n_factors ? { n_factors } : {}).then((r) => r.data),
+    http.post(`/esg/schemes/${id}/fit-pca`, n_factors ? { n_factors } : {}, { timeout: 600000 }).then((r) => r.data),
   generateHjm: (id: number, params: { n_scenarios?: number; n_steps?: number; seed?: number } = {}) =>
-    http.post(`/esg/schemes/${id}/generate-hjm`, params).then((r) => r.data),
+    http.post(`/esg/schemes/${id}/generate-hjm`, params, { timeout: 600000 }).then((r) => r.data),
   generateScenario: (id: number) =>
-    http.post(`/esg/schemes/${id}/generate`, {}).then((r) => r.data),
+    http.post(`/esg/schemes/${id}/generate`, {}, { timeout: 600000 }).then((r) => r.data),
   runAll: (id: number) =>
-    http.post(`/esg/schemes/${id}/run-all`, {}).then((r) => r.data),
+    http.post(`/esg/schemes/${id}/run-all`, {}, { timeout: 600000 }).then((r) => r.data),
 
   // 运行历史
   listSchemeRuns: (id: number, params: { run_type?: string; status?: string; limit?: number } = {}) =>
@@ -173,9 +177,10 @@ export const ESG_STATUS_OPTIONS = [
 ]
 
 export const ESG_RUN_TYPE_OPTIONS = [
-  { value: 'PCA_FIT', label: 'PCA 拟合', color: 'blue' },
-  { value: 'HJM_GENERATE', label: 'HJM 建模', color: 'cyan' },
-  { value: 'SCENARIO_GENERATE', label: '情景集生成', color: 'purple' },
+  { value: 'CDA_GENERATE', label: 'citideepalm 生成', color: 'geekblue' },
+  { value: 'PCA_FIT', label: 'PCA 拟合（旧）', color: 'blue' },
+  { value: 'HJM_GENERATE', label: 'HJM 建模（旧）', color: 'cyan' },
+  { value: 'SCENARIO_GENERATE', label: '情景集生成（旧）', color: 'purple' },
 ]
 
 export const ESG_RUN_STATUS_OPTIONS = [

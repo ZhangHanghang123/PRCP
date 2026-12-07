@@ -34,12 +34,10 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.auth import get_current_user
+from app.services import esg_bridge
 from app.services.esg import (
     SvenssonYieldCurve,
     YieldCurveGenerator,
-    ScenarioSet,
-    validate_paths,
-    validate_factor_loadings,
     DEFAULT_MATURITIES_MONTHS,
 )
 
@@ -93,13 +91,8 @@ class EsgSchemeUpdate(BaseModel):
     status: Optional[str] = None
 
 
-class EsgPcaRunIn(BaseModel):
-    n_factors: Optional[int] = Field(None, ge=1, le=6)
-
-
-class EsgHjmRunIn(BaseModel):
-    n_scenarios: Optional[int] = Field(None, ge=10, le=10000)
-    n_steps: Optional[int] = Field(None, ge=12, le=360)
+class EsgCdaRunIn(BaseModel):
+    scenario_count: Optional[int] = Field(None, ge=1, le=5000)
     seed: Optional[int] = None
 
 
@@ -391,215 +384,115 @@ async def clone_scheme(scheme_id: int, p: EsgCloneIn, db: Session = Depends(get_
     return {"id": rid, "scheme_code": p.new_scheme_code, "scheme_name": new_name}
 
 
-# ===================== 三步执行 =====================
+# ===================== citideepalm 执行链（原三步执行已替换） =====================
 
-@router.post("/schemes/{scheme_id}/fit-pca")
-async def scheme_fit_pca(scheme_id: int, body: EsgPcaRunIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    uid = _uid(user)
-    scheme = _load_scheme(db, scheme_id)
-    n_factors = body.n_factors or scheme["n_factors"]
-    maturities = scheme["maturities_months"]
+def _run_cda_for_scheme(db: Session, scheme: dict, scenario_count: Optional[int],
+                        seed: Optional[int], uid: int) -> dict:
+    """方案级 citideepalm 生成：导出曲线 CSV → 调引擎 → .pt 落桥接包表
 
-    # 取/建 Generator
-    generator = _STORE.get(scheme_id)
-    if not generator or generator.n_factors != n_factors or not np.array_equal(generator.maturities, np.array(maturities)):
-        generator = YieldCurveGenerator(
-            n_factors=n_factors,
-            maturities_months=maturities,
-            seed=scheme["seed"],
-        )
-        _STORE[scheme_id] = generator
-
-    # 加载曲线数据 + PCA 拟合
+    返回 {run_id, package_id, package_code, summary}
+    run 记录写 prcp_esg_run（run_type=CDA_GENERATE），包写 prcp_esg_bridge_package
+    """
     t0 = time.time()
-    curve_points = _load_curve_points(db, scheme)
-    if len(curve_points) < 2:
-        # 无足够数据 → 冷启动默认参数
-        generator.set_default_params()
-    else:
-        generator.fit_from_db_params(curve_points)
-
-    duration_ms = int((time.time() - t0) * 1000)
-    summary = generator.get_summary()
-
-    # 写 prcp_esg_run
-    rid = db.execute(text("""
+    run_id = db.execute(text("""
         INSERT INTO prcp_esg_run
-        (scheme_id, scheme_code, run_type, status, params_json, output_json, duration_ms, created_by)
-        VALUES (:s, :c, 'PCA_FIT', 'SUCCESS', :p, :o, :d, :u)
+        (scheme_id, scheme_code, run_type, status, params_json, created_by)
+        VALUES (:s, :c, 'CDA_GENERATE', 'RUNNING', :p, :u)
     """), {
-        "s": scheme_id, "c": scheme["scheme_code"],
-        "p": json.dumps({"n_factors": n_factors, "data_source": scheme["data_source"],
-                         "n_samples": len(curve_points)}),
-        "o": json.dumps(summary),
-        "d": duration_ms, "u": uid,
+        "s": scheme["id"], "c": scheme["scheme_code"],
+        "p": json.dumps({"scenario_count": scenario_count, "seed": seed}),
+        "u": uid,
     }).lastrowid
     db.commit()
-    return {"run_id": rid, "summary": summary}
+
+    try:
+        csv_path = esg_bridge.export_history_csv(
+            db, source=scheme["data_source"],
+            start_date=scheme.get("start_date") or "2015-01-01",
+            end_date=scheme.get("end_date") or "2030-12-31")
+        gen = esg_bridge.run_cda_generate(
+            csv_path, scenario_count=scenario_count or 50,
+            seed=seed if seed is not None else scheme.get("seed", 42))
+        pid = esg_bridge.import_market_pt(
+            db, gen["pt_path"], scheme["id"], gen["manifest"],
+            gen["duration_ms"], csv_path, created_by=uid)
+        pkg_row = db.execute(text("""
+            SELECT package_code, n_scenarios, horizon_months, n_factors, seed,
+                   y1m_mean, y30y_mean, file_bytes
+            FROM prcp_esg_bridge_package WHERE id=:i
+        """), {"i": pid}).first()
+        summary = {
+            "package_id": pid, "package_code": pkg_row[0],
+            "n_scenarios": pkg_row[1], "horizon_months": pkg_row[2],
+            "n_factors": pkg_row[3], "seed": pkg_row[4],
+            "y1m_mean": float(pkg_row[5]) if pkg_row[5] is not None else None,
+            "y30y_mean": float(pkg_row[6]) if pkg_row[6] is not None else None,
+            "file_bytes": pkg_row[7],
+        }
+        duration_ms = int((time.time() - t0) * 1000)
+        db.execute(text("""
+            UPDATE prcp_esg_run SET status='SUCCESS', output_json=:o,
+                duration_ms=:d, file_path=:f WHERE id=:i
+        """), {"o": json.dumps(summary), "d": duration_ms,
+               "f": str(gen["pt_path"]), "i": run_id})
+        db.commit()
+        return {"run_id": run_id, "package_id": pid, **summary}
+    except Exception as e:
+        db.execute(text("""
+            UPDATE prcp_esg_run SET status='FAILED', error_message=:e, duration_ms=:d
+            WHERE id=:i
+        """), {"e": str(e)[:1000], "d": int((time.time() - t0) * 1000), "i": run_id})
+        db.commit()
+        raise HTTPException(500, f"citideepalm 生成失败：{e}")
+
+
+@router.post("/schemes/{scheme_id}/generate-cda")
+async def scheme_generate_cda(scheme_id: int, body: EsgCdaRunIn,
+                              db: Session = Depends(get_db),
+                              user=Depends(get_current_user)):
+    """citideepalm 一键生成（取代原 PCA + HJM + Scenario 三步）"""
+    uid = _uid(user)
+    scheme = _load_scheme(db, scheme_id)
+    r = _run_cda_for_scheme(db, scheme, body.scenario_count, body.seed, uid)
+    return r
+
+
+@router.post("/schemes/{scheme_id}/fit-pca")
+async def scheme_fit_pca(scheme_id: int, body: EsgCdaRunIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """兼容保留：转调 citideepalm 一键生成（PCA 在 citideepalm 引擎内部完成）"""
+    uid = _uid(user)
+    scheme = _load_scheme(db, scheme_id)
+    return await scheme_generate_cda(scheme_id, body, db, user)
 
 
 @router.post("/schemes/{scheme_id}/generate-hjm")
-async def scheme_generate_hjm(scheme_id: int, body: EsgHjmRunIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    uid = _uid(user)
+async def scheme_generate_hjm(scheme_id: int, body: EsgCdaRunIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """兼容保留：转调 citideepalm 一键生成（HJM 在 citideepalm 引擎内部完成）"""
     scheme = _load_scheme(db, scheme_id)
-    generator = _STORE.get(scheme_id)
-    if not generator or not generator._pca_fitted:
-        raise HTTPException(400, "请先跑 PCA")
-
-    n_scenarios = body.n_scenarios or scheme["n_scenarios"]
-    n_steps = body.n_steps or scheme["n_steps"]
-    seed = body.seed if body.seed is not None else scheme["seed"]
-    initial_yields = scheme.get("initial_yields_pct")
-
-    t0 = time.time()
-    paths = generator.generate_hjm_paths(
-        n_scenarios=n_scenarios,
-        n_steps=n_steps,
-        seed=seed,
-        initial_yields_pct=np.asarray(initial_yields) if initial_yields else None,
-    )
-    duration_ms = int((time.time() - t0) * 1000)
-
-    # PRCP 优化：路径校验
-    v = validate_paths(paths, min_threshold_pct=-0.5, volatility_warn=True)
-    if not v["valid"]:
-        # 负利率太多 → 抛 400
-        if v["n_negative"] > n_scenarios * n_steps * 0.1:  # > 10% 负值才拒绝
-            raise HTTPException(400, f"HJM 路径严重异常：{v['warnings']}")
-
-    # 持久化 .npz
-    case_dir = _get_case_dir()
-    hjm_filename = f"hjm_{scheme_id}_{int(time.time() * 1000)}.npz"
-    file_path = os.path.join(case_dir, hjm_filename)
-    sc = ScenarioSet(
-        n_scenarios=n_scenarios, n_steps=n_steps, n_maturities=paths.shape[2],
-        paths=paths, maturities_months=generator.maturities,
-        initial_yields_pct=np.asarray(initial_yields) if initial_yields else np.full(paths.shape[2], 3.0),
-        seed=seed,
-        description=f"HJM 中间产物 scheme={scheme_id}",
-    )
-    sc.save_to_npz(file_path)
-
-    summary = sc.to_summary_json()
-    summary["volatility_decaying"] = v["vol_decaying"]
-    summary["validation_warnings"] = v["warnings"]
-
-    rid = db.execute(text("""
-        INSERT INTO prcp_esg_run
-        (scheme_id, scheme_code, run_type, status, params_json, output_json, file_path, duration_ms, created_by)
-        VALUES (:s, :c, 'HJM_GENERATE', 'SUCCESS', :p, :o, :f, :d, :u)
-    """), {
-        "s": scheme_id, "c": scheme["scheme_code"],
-        "p": json.dumps({"n_scenarios": n_scenarios, "n_steps": n_steps, "seed": seed}),
-        "o": json.dumps(summary),
-        "f": file_path, "d": duration_ms, "u": uid,
-    }).lastrowid
-    db.commit()
-    return {"run_id": rid, "file_path": file_path, "summary": summary}
+    return await scheme_generate_cda(scheme_id, body, db, user)
 
 
 @router.post("/schemes/{scheme_id}/generate")
-async def scheme_generate_scenarios(scheme_id: int, body: dict, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """生成情景集 = 把最后一次 HJM 路径保存为正式 scenario .npz"""
-    uid = _uid(user)
-    scheme = _load_scheme(db, scheme_id)
-    generator = _STORE.get(scheme_id)
-    if not generator or not generator._hjm_generated or generator.last_hjm_paths is None:
-        raise HTTPException(400, "请先生成 HJM")
-
-    paths = generator.last_hjm_paths
-    scenario_code = uuid.uuid4().hex[:12]
-    case_dir = _get_case_dir()
-    sc_filename = f"scenario_{scheme_id}_{scenario_code}.npz"
-    file_path = os.path.join(case_dir, sc_filename)
-
-    sc = ScenarioSet(
-        n_scenarios=paths.shape[0], n_steps=paths.shape[1], n_maturities=paths.shape[2],
-        paths=paths, maturities_months=generator.maturities,
-        initial_yields_pct=generator.initial_yields if hasattr(generator, "initial_yields") else np.full(paths.shape[2], 3.0),
-        seed=generator.seed if hasattr(generator, "seed") else 42,
-        description=f"ESG 方案 #{scheme_id} 情景集 {scenario_code}",
-        metadata={"scheme_id": scheme_id, "scheme_code": scheme["scheme_code"]},
-    )
-    sc.save_to_npz(file_path)
-    file_size = os.path.getsize(file_path)
-
-    # B 方案：把 .npz 完整字节流读入 BLOB
-    with open(file_path, "rb") as f:
-        paths_blob = f.read()
-
-    # D 方案：预计算 9 个 JSON 统计（前端展示免算）
-    summary = sc.to_summary_json()
-    n_zeros = int((paths == 0).sum())
-    n_negatives = int((paths < 0).sum())
-
-    # 写 prcp_esg_scenario（B+D 双写：blob + 派生统计 + 元数据）
-    sc_id = db.execute(text("""
-        INSERT INTO prcp_esg_scenario
-        (scheme_id, scenario_code, scenario_type, file_path, n_scenarios, n_steps, n_maturities, seed,
-         maturities_json, file_size_bytes, description, created_by,
-         paths_blob,
-         p10_json, p50_json, p90_json,
-         final_mean_json, final_std_json, final_min_json, final_max_json,
-         vol_per_maturity_json, n_zeros, n_negatives)
-        VALUES
-        (:s, :sc, 'esg_factory', :f, :ns, :nst, :nm, :sd,
-         :mj, :fs, :desc, :u,
-         :blob,
-         :p10, :p50, :p90,
-         :fmean, :fstd, :fmin, :fmax,
-         :vol, :nz, :nn)
-    """), {
-        "s": scheme_id, "sc": scenario_code, "f": file_path,
-        "ns": paths.shape[0], "nst": paths.shape[1], "nm": paths.shape[2],
-        "sd": sc.seed, "mj": json.dumps(generator.maturities.tolist()),
-        "fs": file_size, "desc": sc.description, "u": uid,
-        "blob": paths_blob,
-        "p10": json.dumps(summary["p10"]),
-        "p50": json.dumps(summary["p50"]),
-        "p90": json.dumps(summary["p90"]),
-        "fmean": json.dumps(summary["final_distribution_mean"]),
-        "fstd": json.dumps(summary["final_distribution_std"]),
-        "fmin": json.dumps(summary["final_distribution_min"]),
-        "fmax": json.dumps(summary["final_distribution_max"]),
-        "vol": json.dumps(summary["vol_per_maturity"]),
-        "nz": n_zeros, "nn": n_negatives,
-    }).lastrowid
-
-    # 写 prcp_esg_run
-    rid = db.execute(text("""
-        INSERT INTO prcp_esg_run
-        (scheme_id, scheme_code, run_type, status, params_json, output_json, file_path, duration_ms, created_by)
-        VALUES (:s, :c, 'SCENARIO_GENERATE', 'SUCCESS', :p, :o, :f, :d, :u)
-    """), {
-        "s": scheme_id, "c": scheme["scheme_code"],
-        "p": json.dumps({"scenario_code": scenario_code}),
-        "o": json.dumps({"scenario_code": scenario_code, "sc_id": sc_id,
-                         "file_size_bytes": file_size, "paths_shape": list(paths.shape)}),
-        "f": file_path, "d": 0, "u": uid,
-    }).lastrowid
-
-    db.execute(text("UPDATE prcp_esg_scenario SET last_run_id=:r WHERE id=:i"),
-               {"r": rid, "i": sc_id})
-    db.commit()
-
-    return {"run_id": rid, "scenario_code": scenario_code, "sc_id": sc_id, "file_path": file_path}
+async def scheme_generate_scenarios(scheme_id: int, body: dict = None, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """兼容保留：转调 citideepalm 一键生成（情景包即最终产物）"""
+    body = body or {}
+    sc = body.get("scenario_count")
+    seed = body.get("seed")
+    return await scheme_generate_cda(scheme_id, EsgCdaRunIn(scenario_count=sc, seed=seed), db, user)
 
 
 @router.post("/schemes/{scheme_id}/run-all")
 async def scheme_run_all(scheme_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """一键三步：PCA + HJM + Scenario"""
-    pca_r = await scheme_fit_pca(scheme_id, EsgPcaRunIn(), db, user)
-    hjm_r = await scheme_generate_hjm(scheme_id, EsgHjmRunIn(), db, user)
-    sc_r = await scheme_generate_scenarios(scheme_id, {}, db, user)
+    """一键生成（citideepalm 桥接链，取代原 PCA+HJM+Scenario）"""
+    uid = _uid(user)
+    scheme = _load_scheme(db, scheme_id)
+    r = _run_cda_for_scheme(db, scheme, None, None, uid)
     return {
         "scheme_id": scheme_id,
-        "pca_run_id": pca_r["run_id"],
-        "hjm_run_id": hjm_r["run_id"],
-        "scenario_run_id": sc_r["run_id"],
-        "scenario_code": sc_r["scenario_code"],
-        "sc_id": sc_r["sc_id"],
-        "file_path": sc_r["file_path"],
+        "run_id": r["run_id"],
+        "package_id": r["package_id"],
+        "package_code": r["package_code"],
+        "summary": r,
     }
 
 
@@ -850,7 +743,7 @@ async def download_scenario(scenario_code: str, db: Session = Depends(get_db), u
 
 @router.post("/case/run")
 async def run_one_click_case(body: dict = {}, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """一键演示：自动创建 PRCP_ESG_DEMO_001 方案 + 跑三步"""
+    """一键演示：自动创建 PRCP_ESG_DEMO_001 方案 + 跑 citideepalm 生成链"""
     uid = _uid(user)
     data_source = body.get("data_source", "ECB") if body else "ECB"
     code = "PRCP_ESG_DEMO_001"
@@ -874,27 +767,22 @@ async def run_one_click_case(body: dict = {}, db: Session = Depends(get_db), use
         }).lastrowid
         db.commit()
 
-    # 跑三步
+    # 跑 citideepalm 生成链
     try:
-        pca_r = await scheme_fit_pca(scheme_id, EsgPcaRunIn(n_factors=3), db, user)
-        hjm_r = await scheme_generate_hjm(
-            scheme_id,
-            EsgHjmRunIn(n_scenarios=50, n_steps=24, seed=42),
-            db, user,
-        )
-        sc_r = await scheme_generate_scenarios(scheme_id, {}, db, user)
+        r = await scheme_generate_cda(scheme_id, EsgCdaRunIn(), db, user)
     except HTTPException as e:
         raise HTTPException(500, f"一键案例执行失败：{e.detail}")
 
     return {
         "scheme_id": scheme_id,
         "scheme_code": code,
-        "pca_run_id": pca_r["run_id"],
-        "hjm_run_id": hjm_r["run_id"],
-        "scenario_run_id": sc_r["run_id"],
-        "scenario_code": sc_r["scenario_code"],
-        "sc_id": sc_r["sc_id"],
-        "file_path": sc_r["file_path"],
+        "run_id": r["run_id"],
+        "package_id": r["package_id"],
+        "package_code": r["package_code"],
+        "n_scenarios": r.get("n_scenarios"),
+        "horizon_months": r.get("horizon_months"),
+        "y1m_mean": r.get("y1m_mean"),
+        "y30y_mean": r.get("y30y_mean"),
     }
 
 
@@ -1084,16 +972,10 @@ async def svensson_rates_endpoint(curve_date: str,
 
 @router.get("/cache-info")
 async def cache_info(user=Depends(get_current_user)):
-    """返回 _Store 缓存诊断（运维用）"""
+    """返回 _Store 缓存诊断（运维用；执行链已切 citideepalm，缓存恒空）"""
     return {
+        "engine": "citideepalm",
         "cached_schemes": list(_STORE.keys()),
         "total_cached": len(_STORE),
-        "details": {sid: {
-            "n_factors": g.n_factors,
-            "n_maturities": g.n_maturities,
-            "n_samples": g.n_samples,
-            "pca_fitted": g._pca_fitted,
-            "hjm_generated": g._hjm_generated,
-            "seed": g.seed,
-        } for sid, g in _STORE.items()},
+        "note": "原 PCA/HJM 内存缓存已随三步执行退役，仅保留字段兼容",
     }

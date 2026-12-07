@@ -156,7 +156,7 @@ const EsgSchemes: React.FC = () => {
     try {
       const r = await esgApi.runOneClickCase('ECB')
       message.success(
-        `一键案例完成：scheme=${r.scheme_id} pca_run=${r.pca_run_id} hjm_run=${r.hjm_run_id} scenario=${r.scenario_code}`
+        `一键案例完成：scheme=${r.scheme_id} 包=${r.package_code}（${r.n_scenarios} 情景 × ${r.horizon_months} 月）`
       )
       navigate(`/esg/detail/${r.scheme_id}`)
     } catch (e: any) {
@@ -206,12 +206,11 @@ const EsgSchemes: React.FC = () => {
       render: (_: any, row: EsgScheme) =>
         row.start_date && row.end_date ? `${row.start_date} ~ ${row.end_date}` : <span style={{ color: '#999' }}>未设</span>,
     },
-    { title: '因子/情景/步数', width: 150,
+    { title: '生成记录', width: 150,
       render: (_: any, row: EsgScheme) => (
         <Space size={4}>
-          <Tag color="purple">{row.n_factors}F</Tag>
-          <Tag color="orange">{row.n_scenarios}S</Tag>
-          <Tag color="gold">{row.n_steps}T</Tag>
+          <Tag color="purple">{row.n_scenarios}S</Tag>
+          <Tag color="gold">seed {row.seed}</Tag>
         </Space>
       ),
     },
@@ -346,7 +345,7 @@ const EsgSchemes: React.FC = () => {
           locale={{
             emptyText: (
               <Empty
-                description="暂无 ESG 方案。点击「🚀 一键演示」3 秒跑完 PCA + HJM + 情景集"
+                description="暂无 ESG 方案。点击「一键演示」跑 citideepalm 生成链"
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
               />
             ),
@@ -365,6 +364,10 @@ const EsgSchemes: React.FC = () => {
         cancelText="取消"
       >
         <Form form={form} layout="vertical">
+          <Alert
+            type="info" showIcon style={{ marginBottom: 12 }}
+            message="因子数 / 期限数组 / 步数 由 citideepalm 引擎 config 决定，方案中以下参数仅作记录，不再参与计算"
+          />
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item label="Scheme Code" name="scheme_code"
@@ -399,21 +402,21 @@ const EsgSchemes: React.FC = () => {
           </Row>
           <Row gutter={12}>
             <Col span={6}>
-              <Form.Item label="PCA 因子数" name="n_factors"
-                rules={[{ required: true, type: 'number', min: 1, max: 6 }]}>
-                <Input type="number" min={1} max={6} />
+              <Form.Item label="PCA 因子数（仅记录）" name="n_factors"
+                tooltip="实际因子数由 citideepalm config 决定（当前 5F）">
+                <Input type="number" min={1} max={6} disabled />
               </Form.Item>
             </Col>
             <Col span={6}>
-              <Form.Item label="情景数" name="n_scenarios"
-                rules={[{ required: true, type: 'number', min: 10, max: 10000 }]}>
-                <Input type="number" min={10} max={10000} />
+              <Form.Item label="情景数（仅记录）" name="n_scenarios"
+                tooltip="实际情景数在生成时指定，此字段仅记录方案默认意图">
+                <Input type="number" min={10} max={10000} disabled />
               </Form.Item>
             </Col>
             <Col span={6}>
-              <Form.Item label="步数（月）" name="n_steps"
-                rules={[{ required: true, type: 'number', min: 12, max: 360 }]}>
-                <Input type="number" min={12} max={360} />
+              <Form.Item label="步数（月，仅记录）" name="n_steps"
+                tooltip="实际期数由 citideepalm config 决定">
+                <Input type="number" min={12} max={360} disabled />
               </Form.Item>
             </Col>
             <Col span={6}>
@@ -422,9 +425,9 @@ const EsgSchemes: React.FC = () => {
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="期限数组（月）" name="maturities_months"
-            tooltip="13 期限点 [1,3,6,12,24,36,48,60,84,120,180,240,360] 为默认">
-            <Select mode="multiple" placeholder="选择期限（默认 13 点）"
+          <Form.Item label="期限数组（月，仅记录）" name="maturities_months"
+            tooltip="citideepalm 固定 16 期限网格（1~600 月），此字段仅记录方案意图">
+            <Select mode="multiple" placeholder="选择期限（默认 13 点）" disabled
               options={[1, 3, 6, 12, 24, 36, 48, 60, 84, 120, 180, 240, 360].map((m) => ({
                 value: m, label: `${m} 月`,
               }))} />

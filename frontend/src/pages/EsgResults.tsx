@@ -1,7 +1,8 @@
 /** PRCP ESG · 结果汇总页
+
  *
  * 入口：/esg/results
- * 功能：方案 + 运行 + 情景集 三表数据汇总
+ * 功能：方案 + 运行 + citideepalm 桥接包 三表数据汇总
  */
 import React, { useState } from 'react'
 import {
@@ -9,21 +10,21 @@ import {
 } from 'antd'
 import {
   ReloadOutlined, RocketOutlined, FolderOutlined, HistoryOutlined,
-  AreaChartOutlined, EyeOutlined,
+  AreaChartOutlined, EyeOutlined, DatabaseOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  esgApi, yieldCurveApi,
+  esgApi, esgBridgeApi, yieldCurveApi,
   ESG_STATUS_OPTIONS, ESG_RUN_TYPE_OPTIONS, ESG_RUN_STATUS_OPTIONS,
-  EsgScheme, EsgRun, EsgScenario, SourceStat,
+  EsgScheme, EsgRun, EsgBridgePackage, SourceStat,
 } from '../api/esg'
 
 const EsgResults: React.FC = () => {
   const navigate = useNavigate()
   const [schemes, setSchemes] = useState<EsgScheme[]>([])
   const [runs, setRuns] = useState<EsgRun[]>([])
-  const [scenarios, setScenarios] = useState<EsgScenario[]>([])
+  const [packages, setPackages] = useState<EsgBridgePackage[]>([])
   const [sources, setSources] = useState<SourceStat[]>([])
   const [loading, setLoading] = useState(false)
   const [runTypeFilter, setRunTypeFilter] = useState<string | undefined>(undefined)
@@ -32,15 +33,15 @@ const EsgResults: React.FC = () => {
   const loadAll = async () => {
     setLoading(true)
     try {
-      const [sr, rr, scr, srcs] = await Promise.all([
+      const [sr, rr, pr, srcs] = await Promise.all([
         esgApi.listSchemes({ page_size: 100 }),
         esgApi.listAllRuns({ page_size: 100 }),
-        esgApi.listScenarios({ page_size: 100 }),
+        esgBridgeApi.listPackages({ limit: 100 }),
         yieldCurveApi.sources(),
       ])
       setSchemes(sr.items || [])
       setRuns(rr.items || [])
-      setScenarios(scr.items || [])
+      setPackages(pr.items || [])
       setSources(srcs.items || [])
     } catch (e: any) {
       message.error('加载失败')
@@ -56,10 +57,8 @@ const EsgResults: React.FC = () => {
   const schemeByStatus = schemes.reduce((m, s) => {
     m[s.status] = (m[s.status] || 0) + 1; return m
   }, {} as Record<string, number>)
-  const runByType = runs.reduce((m, r) => {
-    m[r.run_type] = (m[r.run_type] || 0) + 1; return m
-  }, {} as Record<string, number>)
-  const totalScenarioSize = scenarios.reduce((a, s) => a + (s.file_size_bytes || 0), 0)
+  const totalPkgSize = packages.reduce((a, p) => a + (p.file_bytes || 0), 0)
+  const nPkgSuccess = packages.filter((p) => p.status === 'SUCCESS').length
 
   const filteredRuns = runs.filter((r) =>
     (!runTypeFilter || r.run_type === runTypeFilter) &&
@@ -109,27 +108,32 @@ const EsgResults: React.FC = () => {
       render: (v?: string) => v ? v.replace('T', ' ').slice(0, 19) : '-' },
   ]
 
-  const scenarioColumns: ColumnsType<EsgScenario> = [
-    { title: '#', dataIndex: 'id', width: 50 },
-    { title: 'Scenario Code', dataIndex: 'scenario_code', width: 180,
+  const pkgColumns: ColumnsType<EsgBridgePackage> = [
+    { title: '#', dataIndex: 'package_id', width: 50 },
+    { title: '包编码', dataIndex: 'package_code', width: 180,
       render: (v: string) => <code style={{ fontSize: 12 }}>{v}</code> },
-    { title: '方案ID', dataIndex: 'scheme_id', width: 80 },
-    { title: 'n × steps × maturities',
-      width: 200,
-      render: (_: any, row: EsgScenario) => `${row.n_scenarios} × ${row.n_steps} × ${row.n_maturities}`,
+    { title: '方案', dataIndex: 'scheme_id', width: 70,
+      render: (v?: number) => v ? `#${v}` : '-' },
+    { title: '状态', dataIndex: 'status', width: 80,
+      render: (v: string) => <Tag color={v === 'SUCCESS' ? 'green' : v === 'FAILED' ? 'red' : 'blue'}>{v}</Tag> },
+    { title: '情景×月×因子',
+      width: 150,
+      render: (_: any, row: EsgBridgePackage) =>
+        `${row.n_scenarios ?? '-'} × ${row.horizon_months ?? '-'} × ${row.n_factors ?? '-'}F`,
+    },
+    { title: '1M / 30Y 均值', width: 160,
+      render: (_: any, row: EsgBridgePackage) => {
+        if (row.y1m_mean == null || row.y30y_mean == null) return '-'
+        return `${(row.y1m_mean * 100).toFixed(2)}% / ${(row.y30y_mean * 100).toFixed(2)}%`
+      },
     },
     { title: '大小', dataIndex: 'file_size_bytes', width: 110,
       render: (v?: number) => v ? `${(v/1024).toFixed(1)} KB` : '-' },
     { title: '时间', dataIndex: 'created_at', width: 160,
       render: (v?: string) => v ? v.replace('T', ' ').slice(0, 19) : '-' },
-    { title: '下载', width: 100,
-      render: (_: any, row: EsgScenario) => (
-        <Button size="small" onClick={() => {
-          const a = document.createElement('a')
-          a.href = esgApi.downloadScenarioUrl(row.scenario_code)
-          a.download = `scenario_${row.scenario_code}.npz`
-          document.body.appendChild(a); a.click(); document.body.removeChild(a)
-        }}>下载</Button>
+    { title: '操作', width: 80,
+      render: (_: any, row: EsgBridgePackage) => (
+        <Button size="small" onClick={() => navigate('/esg/bridge')}>详情</Button>
       ),
     },
   ]
@@ -143,13 +147,13 @@ const EsgResults: React.FC = () => {
             prefix={<FolderOutlined style={{ color: '#722ed1' }} />} /></Col>
           <Col span={4}><Statistic title="运行总数" value={runs.length}
             prefix={<HistoryOutlined style={{ color: '#13c2c2' }} />} /></Col>
-          <Col span={4}><Statistic title="情景集总数" value={scenarios.length}
-            prefix={<AreaChartOutlined style={{ color: '#fa8c16' }} />} /></Col>
+          <Col span={4}><Statistic title="桥接包总数" value={packages.length}
+            prefix={<DatabaseOutlined style={{ color: '#fa8c16' }} />} /></Col>
           <Col span={4}><Statistic title="曲线数据" value={totalCurveRows}
             prefix={<RocketOutlined style={{ color: '#52c41a' }} />} /></Col>
-          <Col span={4}><Statistic title=".npz 总大小" value={`${(totalScenarioSize/1024/1024).toFixed(2)} MB`}
+          <Col span={4}><Statistic title=".pt 总大小" value={`${(totalPkgSize/1024/1024).toFixed(2)} MB`}
             prefix={<AreaChartOutlined style={{ color: '#1890ff' }} />} /></Col>
-          <Col span={4}><Statistic title="READY 方案" value={schemeByStatus.READY || 0}
+          <Col span={4}><Statistic title="成功包 / READY 方案" value={`${nPkgSuccess} / ${schemeByStatus.READY || 0}`}
             valueStyle={{ color: '#52c41a' }} /></Col>
         </Row>
       </Card>
@@ -175,6 +179,15 @@ const EsgResults: React.FC = () => {
                 <Table rowKey="id" loading={loading} dataSource={schemes} columns={schemeColumns}
                   size="small" pagination={{ pageSize: 20 }}
                   locale={{ emptyText: <Empty description="暂无方案" /> }} />
+              ),
+            },
+            {
+              key: 'packages',
+              label: <Space><DatabaseOutlined />citideepalm 桥接包 ({packages.length})</Space>,
+              children: (
+                <Table rowKey="package_id" loading={loading} dataSource={packages} columns={pkgColumns}
+                  size="small" pagination={{ pageSize: 20 }}
+                  locale={{ emptyText: <Empty description="暂无桥接包" /> }} />
               ),
             },
             {
@@ -204,15 +217,6 @@ const EsgResults: React.FC = () => {
                     size="small" pagination={{ pageSize: 20 }}
                     locale={{ emptyText: <Empty description="暂无运行记录" /> }} />
                 </>
-              ),
-            },
-            {
-              key: 'scenarios',
-              label: <Space><AreaChartOutlined />情景集 ({scenarios.length})</Space>,
-              children: (
-                <Table rowKey="id" loading={loading} dataSource={scenarios} columns={scenarioColumns}
-                  size="small" pagination={{ pageSize: 20 }}
-                  locale={{ emptyText: <Empty description="暂无情景集" /> }} />
               ),
             },
           ]}
