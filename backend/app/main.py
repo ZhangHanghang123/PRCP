@@ -11,6 +11,7 @@ from app.auth import init_admin
 from app.routers import auth, dashboard
 from app.routers import coa, reports, balance, basic, kpi, admin, data_maint, model, reverse, data_reverse, rate, dict, sim, engines
 from app.routers import esg
+from app.routers import esg_bridge
 from app.routers import metric_coefficient, reverse_dashboard
 from app.routers import lcr_param
 from app.routers import nsfr_param
@@ -79,6 +80,7 @@ app.include_router(dict.router, prefix="/prcp/api")
 app.include_router(sim.router, prefix="/prcp/api")
 app.include_router(engines.router, prefix="/prcp/api")
 app.include_router(esg.router, prefix="/prcp/api")
+app.include_router(esg_bridge.router, prefix="/prcp/api")
 app.include_router(metric_coefficient.router, prefix="/prcp/api")
 app.include_router(reverse_dashboard.router, prefix="/prcp/api")
 app.include_router(lcr_param.router, prefix="/prcp/api")
