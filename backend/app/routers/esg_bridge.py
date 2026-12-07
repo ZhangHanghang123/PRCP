@@ -261,7 +261,7 @@ async def bridge_result_detail(result_id: int, db: Session = Depends(get_db),
     months = db.execute(text("""
         SELECT month_no,
                COUNT(*) AS n_accounts,
-               SUM(balance) AS total_balance,
+               SUM(COALESCE(balance,0)) AS total_balance,
                SUM(interest_m) AS total_interest
         FROM prcp_esg_bridge_month
         WHERE result_id=:i
