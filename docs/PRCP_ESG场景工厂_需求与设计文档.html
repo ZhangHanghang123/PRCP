@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRCP ESG 场景工厂 · 需求与设计</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --line:#e3e6ec;
+  --txt:#1f2329; --txt2:#646a73; --txt3:#8f959e;
+  --blue:#165dff; --blue-bg:#e8f3ff;
+  --green:#00a870; --green-bg:#e8fff8;
+  --orange:#ff8f1f; --orange-bg:#fff3e8;
+  --purple:#7d3ff5; --purple-bg:#f5ecff;
+  --red:#f53f3f; --red-bg:#ffece8;
+  --cyan:#0fc6c2; --cyan-bg:#e8fffb;
+  --gray-bg:#f2f3f5;
+  --mono:'SF Mono',Menlo,Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  background:var(--bg);color:var(--txt);line-height:1.68;font-size:14px;margin:0;padding:0 0 60px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.hd{background:var(--card);border-radius:12px;padding:26px 32px;margin:20px 0 16px;border:1px solid var(--line)}
+h1{font-size:23px;margin:0 0 8px;font-weight:650}
+.sub{color:var(--txt2);font-size:13.5px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font-size:12px;padding:3px 11px;border-radius:20px;border:1px solid var(--line);color:var(--txt2);background:#fafbfc}
+.chip b{color:var(--txt)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;font-weight:500;line-height:1.7}
+.t-b{background:var(--blue-bg);color:var(--blue)}
+.t-g{background:var(--green-bg);color:var(--green)}
+.t-o{background:var(--orange-bg);color:var(--orange)}
+.t-p{background:var(--purple-bg);color:var(--purple)}
+.t-r{background:var(--red-bg);color:var(--red)}
+.t-c{background:var(--cyan-bg);color:var(--cyan)}
+.t-y{background:var(--gray-bg);color:var(--txt2)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.sec-h{display:flex;align-items:center;gap:12px;padding:16px 26px;border-bottom:1px solid var(--line)}
+.sec-n{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:flex;
+  align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.sec-h h2{font-size:17px;margin:0;font-weight:650}
+.sec-b{padding:20px 26px 24px}
+.sec-b h3{font-size:14.5px;font-weight:600;margin:24px 0 10px;padding-left:9px;border-left:3px solid var(--blue)}
+.sec-b h3:first-child{margin-top:0}
+.sec-b h4{font-size:13.5px;font-weight:600;margin:18px 0 8px}
+.sec-b p{margin-bottom:11px;color:var(--txt2)}
+.sec-b ul,.sec-b ol{margin:0 0 12px 22px;color:var(--txt2)}
+.sec-b li{margin-bottom:5px}
+.tbl{overflow-x:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{background:#f2f3f5;color:var(--txt2);font-weight:600;text-align:left;padding:9px 11px;
+  border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 11px;border-bottom:1px solid #f0f1f3;vertical-align:top}
+tbody tr:hover{background:#fafbfd}
+code{background:var(--gray-bg);padding:1px 5px;border-radius:3px;font-size:11.8px;
+  font-family:var(--mono);color:#d14}
+.note{background:#fafbfc;border:1px solid var(--line);border-left:3px solid var(--blue);
+  border-radius:8px;padding:12px 16px;font-size:12.8px;color:var(--txt2);margin:0 0 14px}
+.note b{color:var(--txt)}
+.note.r{border-left-color:var(--red)}
+.note.r b{color:var(--red)}
+.note.o{border-left-color:var(--orange)}
+.note.o b{color:var(--orange)}
+.note.g{border-left-color:var(--green)}
+.note.g b{color:var(--green)}
+.sql{background:#0f172a;color:#cbd5e1;border-radius:8px;padding:13px 16px;font-size:12px;
+  font-family:var(--mono);overflow-x:auto;margin-bottom:14px;line-height:1.75}
+.sql .c{color:#64748b}
+.sql .k{color:#93c5fd}
+.sql .s{color:#86efac}
+.sql .f{color:#fcd34d}
+.chk{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:13px 17px;margin-bottom:14px}
+.chk label{display:block;font-size:12.8px;color:var(--txt2);margin-bottom:7px;cursor:pointer}
+.chk label:last-child{margin-bottom:0}
+.chk input{margin-right:8px}
+.impact-high td{background:#fff7f5}
+.impact-mid td{background:#fffcf5}
+.foot{text-align:center;color:var(--txt3);font-size:11.5px;margin-top:20px;line-height:1.9}
+.arch{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;
+  font-family:var(--mono);font-size:12px;line-height:1.9;overflow-x:auto}
+.arch .l1{color:var(--blue);font-weight:600}
+.arch .l2{color:var(--purple);font-weight:600}
+.arch .l3{color:var(--green);font-weight:600}
+.arch .l4{color:var(--orange);font-weight:600}
+.arch .c{color:var(--txt3)}
+.flowline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.flowline .st{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 13px;font-size:12.5px}
+.flowline .st b{display:block;font-size:13px;margin-bottom:2px}
+.flowline .st span{color:var(--txt3);font-size:11.5px}
+.flowline .ar{color:var(--txt3)}
+@media print{.sec{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hd">
+  <h1>PRCP ESG 场景工厂 · 需求与设计</h1>
+  <div class="sub">
+    组合反算平台 PRCP 的利率情景生成模块 —— 需求（FR / NFR）与设计（现状 As-Is / 目标 To-Be / 差距 / 落地计划）<br>
+    配套：<a href="PRCP业务方案替换操作手册.html" style="color:var(--blue)">业务方案替换操作手册</a> ·
+    <a href="PRCP业务方案替换_工作清单.html" style="color:var(--blue)">工作清单</a>（本模块对应流程第 6 步「准备 ESG 数据」）
+  </div>
+  <div class="chips">
+    <span class="chip">基线 <b>2026-12-07 生产库实测</b></span>
+    <span class="chip">方案 <b>5</b></span>
+    <span class="chip">运行 <b>51</b></span>
+    <span class="chip">情景集 <b>14</b></span>
+    <span class="chip">曲线点 <b>613</b></span>
+    <span class="chip">后端端点 <b>24</b></span>
+    <span class="chip">前端页面 <b>4</b></span>
+    <span class="chip">服务模块 <b>4</b></span>
+    <span class="tag t-o">7 个待解决问题</span>
+  </div>
+</div>
+
+<!-- ══════════ 0 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">0</div><h2>定位与核心结论</h2></div>
+  <div class="sec-b">
+
+    <h3>0.1 它是什么</h3>
+    <p>ESG 场景工厂是 PRCP 的<b>利率情景生成模块</b>：给定一段历史收益率曲线数据，先做 PCA 提取风险因子，再按 HJM 仿射模型批量模拟出未来 N 年的利率路径，形成「情景集」供反算与推理引擎使用。它在年末整理流程里对应<b>第 6 步「准备 ESG 数据」</b>，产出物同时喂给反算引擎（EVE 折现）与 citideepalm 推理引擎（<code>market.pt</code>）。</p>
+
+    <div class="flowline">
+      <div class="st"><b>① 历史曲线</b><span>Svensson 6 参数 · 4 种数据源</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>② PCA 拟合</b><span>提取水平/斜率/曲率因子</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>③ HJM 生成</b><span>仿射模拟利率路径</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>④ 情景集</b><span>npz + 分位数快照</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>⑤ 出口</b><span>EVE 折现 / market.pt</span></div>
+    </div>
+
+    <h3>0.2 三个核心结论</h3>
+    <div class="note r">
+      <b>结论一：PRCP 与 citideepalm 是两条独立的 ESG 实现线，目前没有打通。</b><br>
+      PRCP 侧走 <b>ECB 欧债口径</b>、数据存在数据库、HJM 是简化版（<code>cumsum(dW) × eigenvectors</code>）；
+      citideepalm 侧走 <b>CNY 中债口径</b>、数据来自本地 CSV、HJM 有完整漂移项（<code>hjm_drift(loadings)</code>、600 期期限网格）。
+      两者的<b>货币口径、因子数（3 vs 5）、步数、存储形态全部不同</b>。反算引擎真正用到的是哪一条，需要明确。
+    </div>
+    <div class="note o">
+      <b>结论二：数据源只有枚举、没有接入。</b><br>
+      <code>data_source</code> 支持 <code>ECB|FRB|CUSTOM|BANK</code> 四种，但代码里<b>没有任何拉取逻辑</b>（无 requests / http 调用）——
+      曲线数据全部靠人工或脚本灌入 DB。<code>BANK</code> 这一档（对应银行自身口径）只有 12 个日期，恰恰是最该用却最没数据的一档。
+    </div>
+    <div class="note g">
+      <b>结论三：功能骨架完整、数据质量偏低。</b><br>
+      24 个端点、4 个服务模块、4 个前端页面、PCA→HJM→情景集全链路可跑通（51 次运行全部 SUCCESS）。
+      但库里 <b>5 个方案中 3 个是 E2E 测试方案、1 个是克隆测试</b>，唯一有业务含义的是「一键案例（演示）」；
+      <b>14 条情景里有 3 条 <code>scenario_code</code> 为 NULL</b>；npz 文件散落在两个不同目录。
+    </div>
+
+    <h3>0.3 文档结构</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:60px">章</th><th style="width:190px">内容</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>需求</b></td><td>业务背景 · 用户角色 · 14 条功能需求（FR）· 8 条非功能需求（NFR）· 需求边界</td></tr>
+        <tr><td>2</td><td><b>现状基线</b></td><td>实测数据量与质量观察（生产库 2026-12-07）</td></tr>
+        <tr><td>3</td><td><b>现状设计 As-Is</b></td><td>四层架构 · 数据模型 · 服务层 · 前端 · 端点清单 · 三步流程时序 · 双轨存储</td></tr>
+        <tr><td>4</td><td><b>差距与问题</b></td><td>7 条问题，按严重度排序，每条给影响与建议</td></tr>
+        <tr><td>5</td><td><b>目标设计 To-Be</b></td><td>目标架构 · 数据源接入 · 引擎选型 · 统一存储 · 出口契约 · 数据模型演进</td></tr>
+        <tr><td>6</td><td><b>落地计划</b></td><td>P0~P3 四阶段，含工作量与产出物</td></tr>
+        <tr><td>7</td><td><b>验收标准</b></td><td>12 项可勾选验收点</td></tr>
+        <tr><td>8</td><td><b>附录</b></td><td>端点清单 · 表字段速查 · 术语表</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 1 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">1</div><h2>需求</h2></div>
+  <div class="sec-b">
+
+    <h3>1.1 业务背景</h3>
+    <p>资产负债管理（ALM）需要回答「利率往不同方向走时，我的资产负债表会怎样」。这要求事先准备好<b>一批可复现、可审计、可按情景组合使用</b>的利率路径。ESG 场景工厂就是生产这批路径的地方 —— 它把「历史数据」变成「未来可能」的标准件，供反算引擎做 EVE（经济价值变动）、供新业务模型做压力测试、供模型训练做情景样本。</p>
+    <div class="note">
+      <b>为什么叫「场景工厂」而不是「情景生成器」</b>：因为它不是一次性的计算，而是一条<b>可配置的流水线</b> —— 换一组参数（数据源、因子数、情景数、步数、随机种子）就能产出一批新的情景集。
+      所以「方案（scheme）」是这个模块的核心对象：<b>方案 = 一份可复现的情景生成配方</b>。
+    </div>
+
+    <h3>1.2 用户角色与典型场景</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:130px">角色</th><th style="width:190px">典型场景</th><th>关键诉求</th></tr></thead>
+      <tbody>
+        <tr><td><b>方案管理员</b></td><td>年末换基准日时，重建一套情景方案并批量产出</td>
+            <td>方案参数集中配置、一键跑完三步、失败可定位、结果可追溯</td></tr>
+        <tr><td><b>ALM / 风险</b></td><td>挑选「利率上行 2%」这类情景做压力测试</td>
+            <td>能按分位数（P10/P50/P90）查看情景分布、能下载原始路径做二次分析</td></tr>
+        <tr><td><b>量化 / 模型开发</b></td><td>用情景集训练策略模型或验证模型稳健性</td>
+            <td>情景集要有稳定的编号与版本、能批量导出、参数要能复现（同 seed 同结果）</td></tr>
+        <tr><td><b>系统管理员</b></td><td>排查一次生成失败或结果异常</td>
+            <td>运行历史完整、错误信息可读、能定位到具体参数</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>1.3 功能需求</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:64px">编号</th><th style="width:190px">功能</th><th style="width:120px">优先级</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>FR-01</b></td><td>情景方案配置</td><td><span class="tag t-r">P0</span></td>
+            <td>支持配置：数据源、起止日期、因子数（HJM）、期限点集合、情景数、步数（月）、随机种子、初始收益率曲线</td></tr>
+        <tr><td><b>FR-02</b></td><td>方案生命周期管理</td><td><span class="tag t-r">P0</span></td>
+            <td>DRAFT / READY 状态流转；支持克隆（便于在已验证方案上做参数微调）</td></tr>
+        <tr><td><b>FR-03</b></td><td>历史曲线管理</td><td><span class="tag t-r">P0</span></td>
+            <td>按日期 + 数据源存储 Svensson 6 参数（θ0~θ3、λ1、λ2），可查询、可维护</td></tr>
+        <tr><td><b>FR-04</b></td><td>PCA 风险因子拟合</td><td><span class="tag t-r">P0</span></td>
+            <td>从历史曲线一阶差分做 PCA，提取水平/斜率/曲率等因子及载荷；<b>至少需 2 个历史日期</b>，否则退化为默认参数</td></tr>
+        <tr><td><b>FR-05</b></td><td>HJM 路径生成</td><td><span class="tag t-r">P0</span></td>
+            <td>按因子与载荷仿射模拟 (情景数 × 步数 × 期限数) 的利率路径</td></tr>
+        <tr><td><b>FR-06</b></td><td>情景集持久化</td><td><span class="tag t-r">P0</span></td>
+            <td>路径数据落盘（npz）+ 落库（blob），并保存分位数快照（P10/P50/P90）、终值统计（均值/标准差/极值）、逐期限波动率</td></tr>
+        <tr><td><b>FR-07</b></td><td>一键三步执行</td><td><span class="tag t-r">P0</span></td>
+            <td>一次调用串联 PCA → HJM → 情景生成，返回三个 run_id 与产物定位信息</td></tr>
+        <tr><td><b>FR-08</b></td><td>结果校验</td><td><span class="tag t-r">P0</span></td>
+            <td>① 路径负值检查（阈值 −0.5%，允许建模用轻微负值）② 波动率随期限递减检查（短端应 ≥ 长端）③ 因子载荷业务校验（PC1 符号、长端加载衰减）</td></tr>
+        <tr><td><b>FR-09</b></td><td>运行历史与可观测</td><td><span class="tag t-o">P1</span></td>
+            <td>按方案/全局查询运行记录：类型、状态、参数快照、耗时、错误信息</td></tr>
+        <tr><td><b>FR-10</b></td><td>情景结果观测</td><td><span class="tag t-o">P1</span></td>
+            <td>分位数曲线、终值分布、逐期限波动率图；负值计数与零值计数可见</td></tr>
+        <tr><td><b>FR-11</b></td><td>情景集下载与导出</td><td><span class="tag t-o">P1</span></td>
+            <td>支持下载原始 npz；用于模型训练的批量导出</td></tr>
+        <tr><td><b>FR-12</b></td><td>曲线数据源接入</td><td><span class="tag t-r">P0</span></td>
+            <td>支持从外部数据源（央行/国债/FTP/银行内部）拉取并解析为 Svensson 参数；<b>当前缺实现</b>（见 §4 P1）</td></tr>
+        <tr><td><b>FR-13</b></td><td>推理引擎出口</td><td><span class="tag t-r">P0</span></td>
+            <td>把情景集导出为 citideepalm 可消费的 <code>market.pt</code>；<b>当前缺实现</b>（见 §4 P3）</td></tr>
+        <tr><td><b>FR-14</b></td><td>情景方案与反算方案关联</td><td><span class="tag t-c">P2</span></td>
+            <td>反算方案可指定使用哪个情景集，保证「反算结果 ↔ 情景」可追溯</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>1.4 非功能需求</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:64px">编号</th><th style="width:150px">维度</th><th>要求</th></tr></thead>
+      <tbody>
+        <tr><td>NFR-01</td><td><b>可复现性</b></td><td>同一 (方案参数 + seed) 必须生成完全相同的情景集；这是模型训练与验收的前提</td></tr>
+        <tr><td>NFR-02</td><td><b>性能</b></td><td>100 情景 × 24 月 × 10 期限的生成应在秒级完成；PCA 拟合随历史点数线性增长</td></tr>
+        <tr><td>NFR-03</td><td><b>可审计</b></td><td>每次运行保留完整参数快照与产物路径，半年后能复现同一批情景</td></tr>
+        <tr><td>NFR-04</td><td><b>数据完整性</b></td><td>校验不通过时必须显式失败或给出警告，<b>不允许静默产出异常情景</b></td></tr>
+        <tr><td>NFR-05</td><td><b>幂等与回滚</b></td><td>重复生成同一方案不产生脏数据；删除方案时产物文件与库记录一并清理</td></tr>
+        <tr><td>NFR-06</td><td><b>存储可迁移</b></td><td>产物文件与数据库双写需保持一致，任一侧损坏可从另一侧恢复</td></tr>
+        <tr><td>NFR-07</td><td><b>权限</b></td><td>删除方案、覆盖已有情景集属高危操作，需二次确认并留痕</td></tr>
+        <tr><td>NFR-08</td><td><b>兼容性</b></td><td>接口保持向后兼容；Java 版（prcp-java）共用同一数据库，不得因本模块改动而破坏其读取</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>1.5 需求边界（明确不做什么）</h3>
+    <div class="note o">
+      <b>本模块只负责「生成利率情景」，不负责以下三件事</b>，避免范围蔓延：<br>
+      ① <b>不做宏观因子情景</b>（GDP / CPI / 信用利差）—— 宏观联动属于 citideepalm <code>esg/</code> 的能力域；<br>
+      ② <b>不做新业务生成</b> —— 那是新业务模拟模块（流程第 7~8 步）的职责；<br>
+      ③ <b>不做反算求解</b> —— 情景只是反算的输入之一，反算由组合反算引擎负责。
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 2 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">2</div><h2>现状基线（生产库实测）</h2></div>
+  <div class="sec-b">
+
+    <h3>2.1 数据量</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:200px">对象</th><th style="width:90px">数量</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>情景方案 <code>prcp_esg_scheme</code></td><td class="num">5</td>
+            <td>1 个一键演示 + 3 个 E2E 测试 + 1 个克隆测试；<b>无真实业务方案</b></td></tr>
+        <tr><td>运行记录 <code>prcp_esg_run</code></td><td class="num">51</td>
+            <td>PCA_FIT 19 / HJM_GENERATE 17 / SCENARIO_GENERATE 15，<b>全部 SUCCESS</b></td></tr>
+        <tr><td>情景集 <code>prcp_esg_scenario</code></td><td class="num">14</td>
+            <td>scenario_type 全部为 <code>esg_factory</code>；50 或 100 情景 × 24 步 × 8~10 期限</td></tr>
+        <tr><td>曲线点 <code>prcp_esg_curve_point</code></td><td class="num">613</td>
+            <td>ECB 575 个日期（2024-01-02 ~ 2026-04-02）、FRB 13、CUSTOM 13、BANK 12</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>2.2 方案配置现状</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:190px">scheme_code</th><th style="width:130px">名称</th><th style="width:70px">数据源</th><th style="width:100px">起止</th><th style="width:60px">因子</th><th style="width:60px">情景</th><th style="width:50px">步</th><th style="width:50px">seed</th><th style="width:70px">状态</th></tr></thead>
+      <tbody>
+        <tr><td><code>PRCP_ESG_DEMO_001</code></td><td>一键案例（演示）</td><td>ECB</td><td>2024-01 ~ 2026-04</td><td class="num">3</td><td class="num">50</td><td class="num">24</td><td class="num">42</td><td><span class="tag t-g">READY</span></td></tr>
+        <tr><td><code>SCH_ECG_E2E_1790068281</code></td><td>E2E 测试方案</td><td>ECB</td><td>2024-06 ~ 2025-06</td><td class="num">3</td><td class="num">100</td><td class="num">24</td><td class="num">42</td><td><span class="tag t-g">READY</span></td></tr>
+        <tr><td><code>SCH_ECG_E2E_1790068452</code></td><td>E2E 测试方案</td><td>ECB</td><td>2024-06 ~ 2025-06</td><td class="num">3</td><td class="num">100</td><td class="num">24</td><td class="num">42</td><td><span class="tag t-g">READY</span></td></tr>
+        <tr><td><code>SCH_ECG_E2E_1790068828</code></td><td>E2E 测试方案</td><td>ECB</td><td>2024-06 ~ 2025-06</td><td class="num">3</td><td class="num">100</td><td class="num">24</td><td class="num">42</td><td><span class="tag t-g">READY</span></td></tr>
+        <tr><td><code>ESG_DEMO_CLONE_TEST</code></td><td>ESG 克隆测试</td><td>ECB</td><td>2024-01 ~ 2026-04</td><td class="num">3</td><td class="num">50</td><td class="num">24</td><td class="num">42</td><td><span class="tag t-y">DRAFT</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note o">
+      <b>观察 1：所有方案都是 3 因子 / seed 42。</b> 因子数与随机种子是情景生成最关键的两个参数，
+      却从未被真正调过 —— 说明这些方案是「跑通即用」的产物，不是经过参数寻优的业务方案。
+    </div>
+
+    <h3>2.3 数据质量观察</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:44px">#</th><th style="width:190px">观察</th><th>说明与影响</th></tr></thead>
+      <tbody>
+        <tr class="impact-high"><td class="num">1</td><td><b>3 条情景的 <code>scenario_code</code> 为 NULL</b></td>
+            <td>早期生成未写编号。按 <code>scenario_code</code> 查询或下载的接口会拿不到这三条</td></tr>
+        <tr class="impact-high"><td class="num">2</td><td><b>npz 文件散落在两个目录</b></td>
+            <td>12 条在 <code>/var/lib/prcp/esg_cases/</code>，2 条在 <code>/tmp/prcp_esg_cases/</code>。
+                <code>/tmp</code> 下的文件<b>重启即丢</b>，对应 DB 记录将指向不存在的文件</td></tr>
+        <tr class="impact-mid"><td class="num">3</td><td><b><code>BANK</code> 数据源仅 12 个日期</b></td>
+            <td>银行自身口径数据最匮乏，而它才是最终要用的那一档</td></tr>
+        <tr class="impact-mid"><td class="num">4</td><td><b>路径文件与 blob 双份存储</b></td>
+            <td><code>file_size_bytes</code> 与 <code>LENGTH(paths_blob)</code> 完全相等 → 同一份数据存了两遍</td></tr>
+        <tr class="impact-mid"><td class="num">5</td><td><b>负值与零值计数均为 0</b></td>
+            <td>校验通过，但 ECB 数据本就不会出负值 —— 这条校验在当前数据下<b>没有被真正检验过</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 3 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">3</div><h2>现状设计（As-Is）</h2></div>
+  <div class="sec-b">
+
+    <h3>3.1 四层架构</h3>
+    <div class="arch">
+<span class="l1">① 前端页面（4 个）</span>
+  EsgSchemes（方案列表） · EsgSchemeDetail（方案详情 + 一键三步） · EsgResults（ESG 全景） · EsgCurve（Svensson 曲线）
+      <span class="c">│</span>
+<span class="l2">② 路由层  app/routers/esg.py（44 KB · 24 个端点）</span>
+  方案 CRUD/克隆 · fit-pca · generate-hjm · generate · run-all · case/run · runs · scenarios · stats · download · curves
+      <span class="c">│</span>
+<span class="l3">③ 服务层  app/services/esg/（4 个模块）</span>
+  yield_curve_generator.py  <span class="c">PCA + HJM 主引擎</span>
+  svensson.py                <span class="c">Svensson 6 参数曲线（θ0~θ3, λ1, λ2）</span>
+  scenario_set.py            <span class="c">ScenarioSet · npz 持久化</span>
+  validator.py               <span class="c">路径 / 因子载荷校验</span>
+      <span class="c">│</span>
+<span class="l4">④ 存储</span>
+  MySQL prcp_esg_scheme / run / scenario / curve_point  <span class="c">＋</span>  文件系统 npz（PRCP_CASE_DIR，默认 /var/lib/prcp/esg_cases）
+    </div>
+
+    <h3>3.2 数据模型</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:190px">表</th><th style="width:90px">行数</th><th>关键字段</th></tr></thead>
+      <tbody>
+        <tr><td><code>prcp_esg_scheme</code></td><td class="num">5</td>
+            <td>方案配置：<code>data_source</code>(ECB/FRB/CUSTOM/BANK) · <code>start_date/end_date</code> ·
+                <code>n_factors</code> · <code>maturities_json</code> · <code>n_scenarios</code> · <code>n_steps</code> ·
+                <code>seed</code> · <code>initial_yields_json</code> · <code>status</code>(DRAFT/READY)</td></tr>
+        <tr><td><code>prcp_esg_run</code></td><td class="num">51</td>
+            <td>运行记录：<code>run_type</code>(PCA_FIT/HJM_GENERATE/SCENARIO_GENERATE) · <code>status</code> ·
+                <code>params_json</code> · <code>output_json</code> · <code>file_path</code> · <code>duration_ms</code> · <code>error_message</code></td></tr>
+        <tr><td><code>prcp_esg_scenario</code></td><td class="num">14</td>
+            <td>情景集：<code>scenario_code</code> · <code>scenario_type</code> · <code>file_path</code> ·
+                <code>paths_blob</code>(longblob) · <code>p10/p50/p90_json</code> ·
+                <code>final_mean/std/min/max_json</code> · <code>vol_per_maturity_json</code> · <code>n_zeros</code> · <code>n_negatives</code></td></tr>
+        <tr><td><code>prcp_esg_curve_point</code></td><td class="num">613</td>
+            <td>曲线点：<code>curve_date</code> + <code>source</code> · Svensson 参数 <code>theta0~theta3</code> ·
+                <code>lambda1/lambda2</code> · <code>raw_data_json</code></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note">
+      <b>设计值得肯定的两点</b>：① 情景集除了存全量路径，还冗余存了<b>分位数、终值统计、逐期限波动率</b> ——
+      前端画图与「这批情景长什么样」的判断不需要反序列化全量路径，查询成本低；
+      ② <code>prcp_esg_run</code> 把<b>参数快照与产物路径</b>都记下来了，满足可复现与可审计。
+    </div>
+
+    <h3>3.3 服务层核心算法</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:180px">模块</th><th style="width:170px">关键类 / 函数</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="3"><code>yield_curve_generator</code></td>
+            <td><code>fit_from_db_params()</code></td>
+            <td>从 DB 的 Svensson 参数拟合 PCA；<b>至少需 2 个历史日期</b>，否则报错</td></tr>
+        <tr><td><code>set_default_params()</code></td>
+            <td>无历史数据时的降级路径，代码里明确标注「HJM 路径将不准确，仅供演示」</td></tr>
+        <tr><td><code>generate_hjm_paths()</code></td>
+            <td>简化 HJM 仿射：<code>cumsum(dW) × eigenvectors</code>，产出 (情景, 步, 期限) 三维数组</td></tr>
+        <tr><td><code>svensson</code></td><td><code>SvenssonYieldCurve</code> · <code>svensson_rates()</code></td>
+            <td>6 参数曲线（θ0 水平、θ1 斜率、θ2 曲率、θ3 曲率二阶、λ1/λ2 衰减）；<b>利率以百分点存储不除 100</b>，避免 ECB/PCT/decimal 口径混乱</td></tr>
+        <tr><td><code>scenario_set</code></td><td><code>ScenarioSet</code></td>
+            <td>npz 持久化与回读，生成时同步写分位数与统计快照</td></tr>
+        <tr><td rowspan="2"><code>validator</code></td>
+            <td><code>validate_paths()</code></td>
+            <td>① 负值检查（阈值 −0.5%）；② <b>波动率递减检查</b>：短端波动率应 ≥ 长端（PCA 因子 1 水平主导），违例记 warning</td></tr>
+        <tr><td><code>validate_factor_loadings()</code></td>
+            <td>PC1 水平因子符号、长端加载衰减的业务校验</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>3.4 前端四页</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:150px">页面</th><th style="width:130px">路由</th><th>功能</th></tr></thead>
+      <tbody>
+        <tr><td><code>EsgSchemes</code></td><td>方案列表</td>
+            <td>统计卡（方案总数 / READY / DRAFT / 总运行次数）+ 行操作（详情·编辑·克隆）</td></tr>
+        <tr><td><code>EsgSchemeDetail</code></td><td>方案详情</td>
+            <td>配置概览（数据源 / 起止日期 / 因子数 / 情景数 / 步数 / 运行数）+ <b>「🚀 一键三步（演示）」</b> + Tabs（曲线 / 运行 / 情景）</td></tr>
+        <tr><td><code>EsgResults</code></td><td>ESG 全景</td>
+            <td>跨方案统计（方案/运行/情景集/曲线数据 / npz 总体积 / READY 方案）+ Tabs 浏览</td></tr>
+        <tr><td><code>EsgCurve</code></td><td>曲线管理</td>
+            <td>4 源曲线总览 + 默认 13 个期限点（1~360 月）+ 短端/长端利率、期限溢价 slope + <b>Svensson 6 参数展示</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>3.5 端点清单</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:60px">分组</th><th style="width:300px">端点</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="6"><b>方案</b></td><td><code>GET /schemes</code></td><td>列表（含运行次数统计）</td></tr>
+        <tr><td><code>POST /schemes</code></td><td>创建</td></tr>
+        <tr><td><code>GET /schemes/{id}</code></td><td>详情</td></tr>
+        <tr><td><code>PUT /schemes/{id}</code></td><td>更新</td></tr>
+        <tr><td><code>DELETE /schemes/{id}</code></td><td>删除（软删）</td></tr>
+        <tr><td><code>POST /schemes/{id}/clone</code></td><td>克隆</td></tr>
+        <tr><td rowspan="4"><b>生成</b></td><td><code>POST /schemes/{id}/fit-pca</code></td><td>PCA 因子拟合</td></tr>
+        <tr><td><code>POST /schemes/{id}/generate-hjm</code></td><td>HJM 路径生成</td></tr>
+        <tr><td><code>POST /schemes/{id}/generate</code></td><td>生成情景集</td></tr>
+        <tr><td><code>POST /schemes/{id}/run-all</code></td><td><b>一键三步</b>：PCA → HJM → Scenario</td></tr>
+        <tr><td rowspan="2"><b>演示</b></td><td><code>POST /case/run</code></td>
+            <td>一键案例：自动建 <code>PRCP_ESG_DEMO_001</code>（3 因子 / 50 情景 / 24 步 / seed 42 / 10 期限）并跑三步</td></tr>
+        <tr><td><code>GET /schemes/{id}/runs</code> · <code>GET /runs</code> · <code>GET /runs/{id}</code></td><td>运行历史</td></tr>
+        <tr><td rowspan="4"><b>情景</b></td><td><code>GET /scenarios</code> · <code>GET /scenarios/{code}</code></td><td>情景列表与详情</td></tr>
+        <tr><td><code>GET /scenarios/{code}/stats</code></td><td>统计（分位数/终值/波动率）</td></tr>
+        <tr><td><code>GET /scenarios/{code}/download</code></td><td>下载 npz</td></tr>
+        <tr><td><code>GET /curves</code> · <code>GET /curves/sources</code> · <code>GET /curves/{date}</code> · <code>POST /curves</code></td>
+            <td>曲线查询与维护（按 source + date）</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>3.6 三步执行流程</h3>
+    <div class="flowline">
+      <div class="st"><b>fit-pca</b><span>读 curve_point → 差分 → PCA → 因子载荷</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>generate-hjm</b><span>因子 + 载荷 → cumsum(dW) × eigenvectors</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>generate</b><span>切情景集 → npz 落盘 + blob 落库 + 统计快照</span></div>
+      <span class="ar">→</span>
+      <div class="st"><b>validate</b><span>负值 / 波动率递减 / 因子载荷</span></div>
+    </div>
+    <p>三步各自写一条 <code>prcp_esg_run</code>（<code>run_type</code> 区分），<code>run-all</code> 串联调用并返回三个 run_id；<code>case/run</code> 在此之上再自动建演示方案。</p>
+
+    <h3>3.7 双轨存储</h3>
+    <div class="note o">
+      <b>同一份路径数据存了两遍</b>：<code>prcp_esg_scenario.paths_blob</code>（longblob，DB 内二进制）
+      与 <code>file_path</code> 指向的 npz 文件。<code>file_size_bytes</code> 与 <code>LENGTH(paths_blob)</code> 数值完全相同，
+      证实是同一份内容的副本。14 条情景合计约 1.7 MB，当前无压力，但随情景数 × 期限数增长会线性膨胀。
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 4 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">4</div><h2>差距与问题</h2></div>
+  <div class="sec-b">
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:44px">#</th><th style="width:190px">问题</th><th style="width:90px">严重度</th><th>影响与建议</th></tr></thead>
+      <tbody>
+        <tr class="impact-high"><td class="num">P1</td><td><b>数据源无接入实现</b></td><td><span class="tag t-r">高</span></td>
+            <td><code>data_source</code> 枚举 4 种，但代码中<b>无任何拉取逻辑</b>，曲线全靠手工灌入。
+                新基准日换数时无法自动更新，只能人工导入。<b>建议</b>：建数据源适配层（§5.2），至少先实现 <code>BANK</code>（FTP 内部利率）与 <code>CUSTOM</code>（CSV 上传）</td></tr>
+        <tr class="impact-high"><td class="num">P2</td><td><b>货币口径与业务主体错配</b></td><td><span class="tag t-r">高</span></td>
+            <td>库内数据 <b>575/613 是 ECB 欧元口径</b>，而 PRCP 的业务主体是境内银行（CNY）。
+                欧债利率生成的场景用到人民币资产负债上，<b>经济含义不成立</b>。
+                <b>建议</b>：业务方案一律用 CNY 数据源，ECB/FRB 降级为「方法演示」专用（§5.2）</td></tr>
+        <tr class="impact-high"><td class="num">P3</td><td><b>与 citideepalm 的 esg/ 未打通</b></td><td><span class="tag t-r">高</span></td>
+            <td>citideepalm 的 <code>esg/</code> 是<b>独立的 CNY 实现</b>（完整 HJM 漂移 + 600 期网格 + 5 因子 + 本地中债 CSV），
+                训练用 <code>hjm_5f_24m_20000.pt</code>。PRCP 侧<b>没有任何导出 market.pt 的实现</b>，
+                两条线各自跑各自的场景，<b>「ESG 数据喂给推理引擎」这条链目前是断的</b>。
+                <b>建议</b>：明确谁是唯一事实源（§5.3），并补出口契约（§5.5）</td></tr>
+        <tr class="impact-mid"><td class="num">P4</td><td><b>文件与 blob 双轨且目录不一致</b></td><td><span class="tag t-o">中</span></td>
+            <td>2 条情景的 npz 在 <code>/tmp</code>（重启即丢），DB 记录将指向不存在的文件；下载接口会 404。
+                <b>建议</b>：统一到 <code>PRCP_CASE_DIR</code>，并加「文件存在性巡检」</td></tr>
+        <tr class="impact-mid"><td class="num">P5</td><td><b>数据质量与场景真实性</b></td><td><span class="tag t-o">中</span></td>
+            <td>3 条 <code>scenario_code</code> 为 NULL；5 个方案里 4 个是测试/克隆产物，唯一的业务方案是「一键案例（演示）」；
+                所有方案参数雷同（3 因子 / seed 42），<b>未做过参数寻优</b>。
+                <b>建议</b>：建方案时区分「演示 / 生产」标签，生产方案需强制参数评审</td></tr>
+        <tr class="impact-mid"><td class="num">P6</td><td><b>HJM 是简化实现</b></td><td><span class="tag t-o">中</span></td>
+            <td>当前 <code>cumsum(dW) × eigenvectors</code> 缺完整仿射的均值回复结构；
+                citideepalm 侧有 <code>hjm_drift(loadings)</code>。
+                两者在相同参数下<b>不会产出相同路径</b>，跨模块对拍会失败。
+                <b>建议</b>：引擎统一到一处（§5.3）</td></tr>
+        <tr class="impact-mid"><td class="num">P7</td><td><b>缺少对外出口契约</b></td><td><span class="tag t-o">中</span></td>
+            <td>情景集目前只有「下载 npz」这一条出口，<b>没有面向引擎的结构化契约</b>（期限点、步数、货币、单位、维度约定）。
+                <b>建议</b>：定义情景集元数据 schema，作为与反算/推理的交接标准（§5.5）</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 5 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">5</div><h2>目标设计（To-Be）</h2></div>
+  <div class="sec-b">
+
+    <h3>5.1 目标架构</h3>
+    <div class="arch">
+<span class="l1">① 数据接入层（新增）</span>
+  数据源适配器  <span class="c">BANK(FTP/内部利率) · CUSTOM(CSV 上传) · CNY(中债/国债) · 演示源(ECB/FRB)</span>
+      <span class="c">↓</span>  归一化 → Svensson 6 参数 → prcp_esg_curve_point
+<span class="l1">② 情景引擎层</span>
+  ★ 统一引擎（选定：citideepalm esg 或 PRCP engine，二选一，见 5.3）
+  PCA 拟合 → HJM 生成 → 校验（路径 / 波动率递减 / 因子载荷）
+      <span class="c">↓</span>
+<span class="l3">③ 情景集层</span>
+  prcp_esg_scenario（权威库）  <span class="c">＋</span>  产物文件（可选导出）
+      <span class="c">↓</span>
+<span class="l4">④ 出口层（新增）</span>
+  出口 A：反算引擎（EVE 折现）  出口 B：citideepalm 推理引擎 market.pt  出口 C：人工下载/批量导出
+    </div>
+
+    <h3>5.2 数据源接入设计</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:110px">数据源</th><th style="width:170px">接入方式</th><th style="width:90px">货币</th><th>定位</th></tr></thead>
+      <tbody>
+        <tr><td><code>BANK</code></td><td>FTP / 内部利率系统定时拉取</td><td>CNY</td>
+            <td><b>生产口径首选</b>。当前仅 12 个日期，需补齐到覆盖基准日前至少 2 年（PCA 拟合要求）</td></tr>
+        <tr><td><code>CUSTOM</code></td><td>CSV 上传 + 模板校验</td><td>CNY</td>
+            <td><b>兜底口径</b>。用户自备曲线，适合分行特色数据；需做列名与期限点校验</td></tr>
+        <tr><td><code>CNY</code>（新增枚举值）</td><td>中债 / 国债收益率曲线</td><td>CNY</td>
+            <td>与 citideepalm <code>esg/data/CNY/</code> 同源，避免两套人民币曲线</td></tr>
+        <tr><td><code>ECB</code> / <code>FRB</code></td><td>现有数据</td><td>EUR / USD</td>
+            <td><b>降级为「方法演示源」</b>：保留用于教学与算法验证，<b>禁止用于生产反算</b>（需在方案上打标并在前端提示）</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note g">
+      <b>接入层要解决的两个技术点</b>：<br>
+      ① <b>期限点对齐</b>：各数据源期限点不同（ECB 有 13 个默认点含 1~360 月），入库时需统一到方案声明的 <code>maturities_json</code>，用插值补齐；<br>
+      ② <b>口径归一</b>：<code>svensson.py</code> 已明确「利率以百分点存储不除 100」，接入层必须遵守同一约定，避免 ECB/PCT/decimal 三重混乱。
+    </div>
+
+    <h3>5.3 引擎选型：PRCP 引擎 vs citideepalm esg</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:150px">维度</th><th style="width:220px">PRCP 引擎（现状）</th><th>citideepalm esg/</th></tr></thead>
+      <tbody>
+        <tr><td>货币</td><td>ECB/FRB/CUSTOM/BANK（实际数据以 ECB 为主）</td><td><b>CNY</b>（中债）</td></tr>
+        <tr><td>HJM 完整度</td><td>简化版：<code>cumsum(dW) × eigenvectors</code></td><td><b>完整</b>：<code>hjm_drift(loadings)</code> + 600 期网格</td></tr>
+        <tr><td>因子数</td><td>3</td><td>5</td></tr>
+        <tr><td>历史数据</td><td>DB 里的 Svensson 参数</td><td>本地 CSV（<b>当前不在仓库</b>）</td></tr>
+        <tr><td>持久化</td><td>npz + DB blob</td><td><code>.pt</code> 张量</td></tr>
+        <tr><td>被谁消费</td><td>PRCP 反算引擎（EVE 折现）</td><td><b>citideepalm 训练与推理</b></td></tr>
+        <tr><td>可观测性</td><td><b>强</b>：24 端点 + 运行历史 + 分位数 + 校验器 + 4 个前端页</td><td>弱：训练脚本为主，缺产品化观测界面</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note r">
+      <b>建议：citideepalm esg 作为唯一的路径生成引擎，PRCP 侧保留「配置 + 观测 + 出口」的产品层职责。</b><br>
+      理由：① 货币口径必须统一到 CNY（citideepalm 侧已是对的）；② 完整 HJM 更适合训练；
+      ③ PRCP 侧的价值在于「方案配置 + 运行可观测 + 分位数统计 + 校验」这套产品能力，这部分<b>不用推倒</b>。<br>
+      落地方式：把 PRCP 的 <code>validator</code> 与 <code>scenario_set</code> 逻辑迁到 citideepalm 或做成共享库，
+      PRCP 通过调用生成器拿路径，再负责落库与展示。<br>
+      <b>前提</b>：citideepalm 侧的历史数据 CSV 与产出物版本管理要先补齐（当前 <code>esg/data/CNY/</code> 只有 manifest，缺 <code>chinabond_spot_*.csv</code>）。
+    </div>
+
+    <h3>5.4 统一存储设计</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:190px">对象</th><th style="width:200px">方案</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>权威存储</b></td><td>DB（<code>paths_blob</code>）</td>
+            <td>情景集以 DB 为准，文件视为派生缓存。理由：DB 有事务、有备份、有权限；文件没有</td></tr>
+        <tr><td><b>派生文件</b></td><td>npz（可选导出）</td>
+            <td>仅在需要批量下载或外部工具消费时生成；生成时校验文件与 blob 的一致性（大小 + 校验和）</td></tr>
+        <tr><td><b>目录</b></td><td>统一 <code>PRCP_CASE_DIR</code></td>
+            <td>禁止写入 <code>/tmp</code>；新增「文件存在性巡检」端点，标记孤儿记录</td></tr>
+        <tr><td><b>清理</b></td><td>方案删除级联</td>
+            <td>软删方案时同步标记关联情景集，产物文件转入回收目录而非直接删</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>5.5 出口契约（新增）</h3>
+    <p>情景集要成为「标准件」，出口必须有明确约定。建议在 <code>prcp_esg_scenario</code> 上补一组<b>元数据字段</b>：</p>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:170px">字段</th><th style="width:110px">类型</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>currency</code></td><td>varchar(8)</td><td>CNY / EUR / USD —— <b>消费方必须据此校验</b></td></tr>
+        <tr><td><code>units</code></td><td>varchar(16)</td><td>annual_decimal_yield / pct_point —— 与 citideepalm 的 <code>market.pt</code> 约定一致</td></tr>
+        <tr><td><code>horizon_months</code></td><td>int</td><td>步数（当前 24）</td></tr>
+        <tr><td><code>grid_months</code></td><td>int</td><td>期限网格月数（citideepalm 侧为 360）</td></tr>
+        <tr><td><code>maturities</code></td><td>json</td><td>期限点列表（当前 8~10 个）</td></tr>
+        <tr><td><code>n_factors</code> / <code>factor_desc</code></td><td>int / json</td><td>因子数与含义（水平/斜率/曲率…）</td></tr>
+        <tr><td><code>engine_version</code></td><td>varchar(32)</td><td>生成引擎与版本 —— 对拍与复现的关键</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note">
+      <b>出口 A（citideepalm market.pt）</b>：情景集 → 张量 <code>[n_scenarios, horizon, n_maturities]</code>，
+      元数据（货币、单位、期限、因子）随包保存。训练侧读取时<b>先校验 currency == CNY</b>，不一致直接报错 —— 而不是静默跑出一个错的模型。
+    </div>
+    <div class="note o">
+      <b>出口 B（反算引擎 EVE）</b>：反算引擎当前按 <code>data_date</code> 取曲线点做折现，
+      情景集的路径尚未被 EVE 消费。若要让「压力情景下的 EVE」成立，<b>还需在反算引擎侧增加「按情景取路径」的分支</b> ——
+      这属于反算引擎改造范围，不在本模块内，但两者要对齐期限点与插值口径。
+    </div>
+
+    <h3>5.6 数据模型演进</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:70px">序</th><th style="width:190px">变更</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td><code>prcp_esg_scenario</code> 补 7 个元数据字段</td><td>见 §5.5；<code>currency</code> 与 <code>units</code> 建议 NOT NULL</td></tr>
+        <tr><td class="num">2</td><td><code>prcp_esg_scenario.scenario_code</code> 补齐</td><td>3 条 NULL 回填；并加唯一索引，防止再次出现空码</td></tr>
+        <tr><td class="num">3</td><td><code>prcp_esg_scheme</code> 加 <code>usage_type</code></td><td>区分「演示 / 生产」；生产方案在反算侧可选</td></tr>
+        <tr><td class="num">4</td><td><code>prcp_esg_scheme.data_source</code> 枚举扩展</td><td>加 <code>CNY</code>；<code>ECB</code>/<code>FRB</code> 标记为仅演示</td></tr>
+        <tr><td class="num">5</td><td>新增 <code>prcp_esg_export</code></td><td>记录每次导出（目标：market.pt / npz / CSV）、目标路径、校验和、导出时间</td></tr>
+        <tr><td class="num">6</td><td><code>prcp_esg_run</code> 加 <code>engine_version</code></td><td>与情景集一致，保证可追溯到具体引擎版本</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>5.7 接口演进</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:60px">类型</th><th style="width:260px">接口</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag t-g">新增</span></td><td><code>POST /esg/curves/sync</code></td><td>按数据源触发拉取与入库</td></tr>
+        <tr><td><span class="tag t-g">新增</span></td><td><code>GET /esg/scenarios/{code}/export?format=pt</code></td><td>导出为 citideepalm 可消费的 market.pt</td></tr>
+        <tr><td><span class="tag t-g">新增</span></td><td><code>GET /esg/scenarios/{code}/integrity</code></td><td>文件存在性与一致性巡检</td></tr>
+        <tr><td><span class="tag t-o">改造</span></td><td><code>POST /esg/schemes/{id}/generate</code></td><td>入参增加 <code>currency</code>、<code>usage_type</code>，返回体带元数据</td></tr>
+        <tr><td><span class="tag t-o">改造</span></td><td><code>GET /esg/scenarios</code></td><td>返回体补元数据字段；按 usage_type 过滤</td></tr>
+        <tr><td><span class="tag t-y">保留</span></td><td>现有 24 个端点</td><td>保持向后兼容，Java 版不受影响</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 6 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">6</div><h2>落地计划</h2></div>
+  <div class="sec-b">
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:70px">阶段</th><th style="width:190px">目标</th><th style="width:100px">工作量</th><th>内容与产出</th></tr></thead>
+      <tbody>
+        <tr class="impact-high"><td><b>P0</b></td><td><b>数据质量修复</b></td><td>≈ 1 天</td>
+            <td>① 回填 3 条 NULL <code>scenario_code</code> 并加唯一索引<br>
+                ② 清理 <code>/tmp</code> 下 2 条孤儿情景，统一目录<br>
+                ③ 方案加 <code>usage_type</code>，把 4 个测试方案标记为「演示」<br>
+                <b>产出</b>：数据修复脚本 + 巡检 SQL</td></tr>
+        <tr class="impact-high"><td><b>P1</b></td><td><b>数据源接入</b></td><td>≈ 3~5 天</td>
+            <td>① 数据源适配层（<code>CUSTOM</code> CSV 上传优先，<code>BANK</code> FTP 次之）<br>
+                ② 期限点对齐与插值、口径归一（百分点不除 100）<br>
+                ③ <code>CNY</code> 枚举值接入中债/国债曲线<br>
+                ④ ECB/FRB 标记为「仅演示」<br>
+                <b>产出</b>：适配层模块 + 同步端点 + 前端数据源管理</td></tr>
+        <tr class="impact-high"><td><b>P2</b></td><td><b>引擎统一 + 出口契约</b></td><td>≈ 5~8 天</td>
+            <td>① 与 citideepalm 团队确定唯一引擎（§5.3），把 PRCP 校验器与统计逻辑迁过去或抽共享库<br>
+                ② 情景集补 7 个元数据字段<br>
+                ③ 实现 <code>market.pt</code> 导出端点 + <code>prcp_esg_export</code> 表<br>
+                ④ 补齐 citideepalm 侧缺失的中债历史 CSV<br>
+                <b>产出</b>：跨模块接口契约文档 + 导出端点</td></tr>
+        <tr class="impact-mid"><td><b>P3</b></td><td><b>产品化收尾</b></td><td>≈ 2~3 天</td>
+            <td>① 生产方案参数寻优（因子数 / 情景数 / 步数 / seed 的敏感性分析）<br>
+                ② 前端补「情景质量报告」（校验结果可视化）、生产/演示标识<br>
+                ③ 反算引擎侧「按情景取路径」的 EVE 分支（跨模块，需与反算改造同步排期）<br>
+                <b>产出</b>：参数敏感性报告 + 前端质量面板</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note o">
+      <b>排期建议</b>：P0 可以在任何时候做（低风险、立刻见效）；P1 与年末换基准日的时点绑定；
+      <b>P2 必须与 citideepalm 的集成改造一起排</b> —— 单独做 PRCP 侧的 market.pt 导出没有意义，
+      因为引擎本身还要统一。
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 7 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">7</div><h2>验收标准</h2></div>
+  <div class="sec-b">
+    <div class="chk">
+      <label><input type="checkbox"> 库内无 <code>scenario_code</code> 为 NULL 的情景，且该列有唯一索引</label>
+      <label><input type="checkbox"> 所有情景集产物文件均在 <code>PRCP_CASE_DIR</code> 下，<code>/tmp</code> 无残留；完整性巡检端点返回 0 个孤儿</label>
+      <label><input type="checkbox"> 存在至少 1 个 <code>usage_type=生产</code> 的方案，且其数据源为 CNY 口径</label>
+      <label><input type="checkbox"> 同一 (方案参数 + seed) 两次生成，路径逐元素一致（可复现性）</label>
+      <label><input type="checkbox"> 生产方案的银行口径历史曲线覆盖 ≥ 基准日前 2 年（PCA 拟合要求 ≥ 2 个日期）</label>
+      <label><input type="checkbox"> 情景集元数据完整：currency / units / horizon / grid_months / maturities / n_factors / engine_version 全部有值</label>
+      <label><input type="checkbox"> 导出 <code>market.pt</code> 后，citideepalm 侧能加载且 <b>currency 校验通过</b>；currency 不一致时明确报错而非静默通过</label>
+      <label><input type="checkbox"> 校验器三条规则（负值 / 波动率递减 / 因子载荷）在真实 CNY 数据上<b>被实际触发过</b>，不是永远 valid</label>
+      <label><input type="checkbox"> 同一参数下，PRCP 引擎与 citideepalm 引擎产出的路径<b>可解释差异</b>（或已统一为同一引擎）</label>
+      <label><input type="checkbox"> 运行记录完整：每次生成的参数快照、耗时、错误信息可查，且能据此复现</label>
+      <label><input type="checkbox"> 前端能区分「演示方案」与「生产方案」，演示方案在反算侧不可选</label>
+      <label><input type="checkbox"> Java 版（prcp-java）读取相关表不受影响，向后兼容通过</label>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 8 ══════════ -->
+<div class="sec">
+  <div class="sec-h"><div class="sec-n">8</div><h2>附录</h2></div>
+  <div class="sec-b">
+
+    <h3>8.1 术语表</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:140px">术语</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>ESG 场景工厂</b></td><td>本模块名。把历史曲线变成未来利率路径集合的流水线</td></tr>
+        <tr><td><b>Svensson</b></td><td>6 参数债券收益率曲线模型（θ0~θ3 + λ1/λ2），本模块的曲线表示</td></tr>
+        <tr><td><b>PCA</b></td><td>主成分分析。对历史曲线做一阶差分后提取风险因子（水平/斜率/曲率）</td></tr>
+        <tr><td><b>HJM</b></td><td>Heath–Jarrow–Morton 仿射利率模型，用因子与载荷生成整条利率路径</td></tr>
+        <tr><td><b>情景集</b></td><td>一次生成的完整产物：N 条路径 × T 步 × M 期限，含分位数与统计快照</td></tr>
+        <tr><td><b>期限网格</b></td><td>情景在时间轴上的离散化（citideepalm 为 360 个月）</td></tr>
+        <tr><td><b>market.pt</b></td><td>citideepalm 侧的情景包格式（张量），训练与推理直接消费</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>8.2 关键代码位置</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:200px">模块</th><th style="width:330px">路径</th><th>改动敏感度</th></tr></thead>
+      <tbody>
+        <tr><td>ESG 路由</td><td><code>backend/app/routers/esg.py</code></td><td><span class="tag t-r">高</span> 24 端点，Java 版不依赖但需保持兼容</td></tr>
+        <tr><td>情景引擎</td><td><code>backend/app/services/esg/yield_curve_generator.py</code></td><td><span class="tag t-r">高</span> PCA + HJM 主引擎</td></tr>
+        <tr><td>曲线模型</td><td><code>backend/app/services/esg/svensson.py</code></td><td><span class="tag t-r">高</span> 口径约定（百分点不除 100）</td></tr>
+        <tr><td>校验器</td><td><code>backend/app/services/esg/validator.py</code></td><td><span class="tag t-o">中</span> 三条业务规则</td></tr>
+        <tr><td>持久化</td><td><code>backend/app/services/esg/scenario_set.py</code></td><td><span class="tag t-o">中</span> npz 读写 + 统计快照</td></tr>
+        <tr><td>前端</td><td><code>frontend/src/pages/Esg*.tsx</code>（4 个）</td><td><span class="tag tag-g">低</span> 展示层</td></tr>
+        <tr><td>推理侧引擎</td><td><code>citideepalm/esg/src/prcp_esg/</code></td><td><span class="tag t-r">高</span> <b>CNY 完整 HJM</b>，P2 统一的对象</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>8.3 相关文档</h3>
+    <div class="tbl">
+    <table>
+      <thead><tr><th style="width:300px">文档</th><th>关系</th></tr></thead>
+      <tbody>
+        <tr><td><a href="PRCP业务方案替换操作手册.html">PRCP 账户册重构替换操作手册 v2.0</a></td>
+            <td>本模块对应流程第 6 步「准备 ESG 数据」；§2.1 讲 ESG 情景重生成</td></tr>
+        <tr><td><a href="PRCP业务方案替换_工作清单.html">PRCP 业务方案替换工作清单 v2.0</a></td>
+            <td>D-12 配置 ESG 方案、D-13 生成情景并导出 market.pt</td></tr>
+        <tr><td><code>citideepalm/inference/INFERENCE_INTERFACE.md</code></td>
+            <td>推理侧接口契约，ESG 情景包是其输入之一</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  PRCP ESG 场景工厂 · 需求与设计 v1.0<br>
+  基线数据取自生产库 2026-12-07 实测 · 代码走查 PRCP backend/app/routers/esg.py + services/esg + citideepalm/esg<br>
+  生成 2026-12-07
+</div>
+
+</div>
+</body>
+</html>
