@@ -330,8 +330,21 @@ def run_cda_inference(pt_path: Path, mode: str = "bmd",
     """调 citideepalm 推理入口；返回 {cmd, output_dir, duration_ms}
 
     前置：需要 T0 工作簿（engine/data/t0/ 下 .xlsx）与 checkpoint（bmd_policy.pt / mm_policy.pt）
+
+    实现细节：走 /opt/citideepalm/prcp_infer_wrapper.py（PRCP 桥接专用包装器），
+    其在启动时打 torch>=2.6 weights_only 兼容补丁后透传 run_bmd.py / run_neural.py，
+    不改 citideepalm 仓库任何文件。
     """
-    script = REPO / ("inference/run_bmd.py" if mode == "bmd" else "inference/run_neural.py")
+    entry = "run_bmd.py" if mode == "bmd" else "run_neural.py"
+    wrapper = Path("/opt/citideepalm/prcp_infer_wrapper.py")
+    if wrapper.exists():
+        script = wrapper
+        argv = [str(script), entry]
+    else:
+        # 兜底直跑（旧环境无 wrapper 时）
+        script = REPO / "inference" / entry
+        argv = [str(script)]
+
     out_dir = out_dir or (WORK / f"inf_{mode}_{uuid.uuid4().hex[:8]}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -343,7 +356,7 @@ def run_cda_inference(pt_path: Path, mode: str = "bmd",
         )
 
     cmd = [
-        PY, str(script),
+        PY, *argv,
         "--market", str(pt_path),
         "--checkpoint", str(ckpt),
         "--output", str(out_dir),

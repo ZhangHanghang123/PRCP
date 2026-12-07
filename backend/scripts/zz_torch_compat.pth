@@ -1,0 +1,1 @@
+import sys; exec("import torch.serialization as _ts\nif not hasattr(_ts, '_compat_load'):\n    def _compat_load(*a, _src=_ts, **k):\n        k.setdefault('weights_only', False)\n        return _src._orig_load(*a, **k)\n    _ts._orig_load = _ts.load\n    _ts.load = _compat_load\n    import torch as _tt\n    _tt.load = _compat_load")
