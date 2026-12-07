@@ -140,16 +140,53 @@ def run_cda_generate(csv_path: Path, scenario_count: int = 50, seed: int = 42,
 # ============================================================
 # ③ 落库：解析 .pt → prcp_esg_bridge_package
 # ============================================================
+# .pt 解析子脚本：用 citideepalm venv 跑（PRCP venv 无 torch），输出 JSON
+_PT_PROBE_SCRIPT = (
+    "import json, sys\n"
+    "import numpy as np\n"
+    "import torch\n"
+    "pack = torch.load(sys.argv[1], map_location=\"cpu\", weights_only=False)\n"
+    "metadata = pack.get(\"metadata\", {}) if isinstance(pack, dict) else {}\n"
+    "yields = pack.get(\"yields\") if isinstance(pack, dict) else pack\n"
+    "if not isinstance(yields, torch.Tensor) or yields.ndim != 3:\n"
+    "    print(json.dumps({\"error\": \"yields must be 3d tensor\"}))\n"
+    "    sys.exit(1)\n"
+    "arr = yields.numpy()\n"
+    "n_sc, n_t, n_m = arr.shape\n"
+    "final = arr[:, -1, :]\n"
+    "i1, i30 = min(1, n_m - 1), min(360, n_m) - 1\n"
+    "jsonable = {k: v for k, v in metadata.items()\n"
+    "            if isinstance(v, (str, int, float, bool, list, type(None)))}\n"
+    "import os\n"
+    "out = {\"shape\": list(arr.shape), \"metadata\": jsonable,\n"
+    "       \"y1m_mean\": float(final[:, i1].mean()),\n"
+    "       \"y30y_mean\": float(final[:, i30].mean()),\n"
+    "       \"y1m_p10\": float(np.percentile(final[:, i1], 10)),\n"
+    "       \"y1m_p50\": float(np.percentile(final[:, i1], 50)),\n"
+    "       \"y1m_p90\": float(np.percentile(final[:, i1], 90)),\n"
+    "       \"file_bytes\": os.path.getsize(sys.argv[1])}\n"
+    "print(json.dumps(out))\n"
+)
+
+
+def _probe_pt(pt_path: Path) -> Dict:
+    """用 citideepalm venv 解析 .pt → dict（PRCP venv 不需要 torch）"""
+    proc = subprocess.run([PY, "-c", _PT_PROBE_SCRIPT, str(pt_path)],
+                          capture_output=True, text=True, timeout=300)
+    if proc.returncode != 0:
+        raise RuntimeError(f".pt 解析失败: {proc.stderr[-500:]}")
+    out = json.loads(proc.stdout.strip().splitlines()[-1])
+    if "error" in out:
+        raise ValueError(out["error"])
+    return out
+
+
 def import_market_pt(db: Session, pt_path: Path, scheme_id: Optional[int],
                      meta: Dict, duration_ms: int, csv_path: Path,
                      created_by: int = 1) -> int:
-    """torch.load 解析 market .pt，写入桥接包表；返回 package_id"""
-    import torch
-    pack = torch.load(str(pt_path), map_location="cpu", weights_only=False)
-    metadata = pack.get("metadata", {}) if isinstance(pack, dict) else {}
-    yields = pack.get("yields") if isinstance(pack, dict) else pack
-    if not isinstance(yields, torch.Tensor) or yields.ndim != 3:
-        raise ValueError("market .pt 缺少 [scenario, month, tenor] yields 张量")
+    """解析 market .pt（借 citideepalm venv 执行 torch.load），写入桥接包表"""
+    info = _probe_pt(pt_path)
+    metadata = info.get("metadata", {})
 
     # ★ 硬校验（与 citideepalm inference/common.py 同口径）
     for k, want in REQUIRED_META.items():
@@ -157,11 +194,8 @@ def import_market_pt(db: Session, pt_path: Path, scheme_id: Optional[int],
         if got != want:
             raise ValueError(f"market .pt metadata 校验失败：{k}={got!r}（要求 {want!r}）")
 
-    arr = yields.numpy()  # (N, T+1, 360)
-    n_sc, n_t, n_m = arr.shape
-    final = arr[:, -1, :]                    # 终值 (N, 360)
-    idx_1m = min(1, n_m - 1)                 # 1M（月期限即索引-1）
-    idx_30y = min(360, n_m) - 1              # 30Y = 360 月
+    shape = info["shape"]
+    n_sc, n_t, n_m = shape
 
     pkg_code = f"BRG_{uuid.uuid4().hex[:12]}"
     params = {
@@ -175,16 +209,14 @@ def import_market_pt(db: Session, pt_path: Path, scheme_id: Optional[int],
         "n_factors": metadata.get("factors"),
         "seed": metadata.get("seed"),
         "tenor_count": n_m,
-        "paths_shape_json": json.dumps(list(arr.shape)),
-        "metadata_json": json.dumps({k: v for k, v in metadata.items()
-                                     if isinstance(v, (str, int, float, bool, list, type(None)))},
-                                    ensure_ascii=False),
-        "y1m_mean": float(final[:, idx_1m].mean()),
-        "y30y_mean": float(final[:, idx_30y].mean()),
-        "y1m_p10": float(np.percentile(final[:, idx_1m], 10)),
-        "y1m_p50": float(np.percentile(final[:, idx_1m], 50)),
-        "y1m_p90": float(np.percentile(final[:, idx_1m], 90)),
-        "file_bytes": pt_path.stat().st_size,
+        "paths_shape_json": json.dumps(shape),
+        "metadata_json": json.dumps(metadata, ensure_ascii=False),
+        "y1m_mean": info.get("y1m_mean"),
+        "y30y_mean": info.get("y30y_mean"),
+        "y1m_p10": info.get("y1m_p10"),
+        "y1m_p50": info.get("y1m_p50"),
+        "y1m_p90": info.get("y1m_p90"),
+        "file_bytes": info.get("file_bytes"),
         "status": "SUCCESS", "duration_ms": duration_ms, "created_by": created_by,
     }
     r = db.execute(text("""

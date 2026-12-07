@@ -1,6 +1,4 @@
-"""在服务器上执行 SQL 文件 —— 从 PRCP 后端 .env 读密码，避免命令行明文
-用法: /home/almd/prcp/backend/venv/bin/python run_sql_via_env.py /tmp/xxx.sql
-"""
+"""在服务器上执行桥接建表 DDL —— 从 PRCP .env 读连接，逐条执行"""
 import sys
 from pathlib import Path
 
@@ -11,16 +9,24 @@ from sqlalchemy import text
 sql_file = Path(sys.argv[1])
 sql = sql_file.read_text(encoding='utf-8')
 
+# 按 PREPARE/EXECUTE 分块，把每个 CREATE 的 @sql 提取出来直接执行
+import re
+blocks = re.findall(
+    r"SET @sql := IF\(@exist=0,\s*\n?\s*'(.*?)',\s*\n?\s*'SELECT 1'\);",
+    sql, re.S)
+print(f'提取到 {len(blocks)} 个建表块')
 with engine.begin() as conn:
-    # PREPARE/EXECUTE 语句逐条跑
-    import re
-    stmts = [s.strip() for s in re.split(r';\s*\n', sql) if s.strip()]
-    for st in stmts:
+    for i, ddl in enumerate(blocks, 1):
+        # SQL 单引号转义还原
+        ddl = ddl.replace("''", "'")
+        tname = re.search(r'CREATE TABLE (\w+)', ddl)
         try:
-            conn.execute(text(st + ';'))
+            conn.execute(text(ddl))
+            print(f'  [{i}] 建表 {tname.group(1) if tname else "?"} OK')
         except Exception as e:
-            # SELECT 1 之类的幂等占位可能报错，忽略
-            if 'SELECT 1' in st or 'DEALLOCATE' in st or 'PREPARE' in st.upper() or 'EXECUTE' in st.upper() or 'SET @' in st.upper():
-                continue
-            print('stmt err:', str(e)[:120])
-print('SQL 执行完成:', sql_file)
+            msg = str(e)
+            if 'already exists' in msg or '1050' in msg:
+                print(f'  [{i}] {tname.group(1) if tname else "?"} 已存在，跳过')
+            else:
+                print(f'  [{i}] 失败: {msg[:120]}')
+print('完成')
