@@ -183,3 +183,67 @@ export const ESG_RUN_STATUS_OPTIONS = [
   { value: 'FAILED', label: '失败', color: 'red' },
   { value: 'RUNNING', label: '运行中', color: 'blue' },
 ]
+// ============== ESG ↔ citideepalm 桥接 API ==============
+
+export interface EsgBridgeGenerateIn {
+  scheme_id?: number | null
+  source?: string
+  start_date?: string
+  end_date?: string
+  scenario_count?: number
+  seed?: number
+  initial_date?: string | null
+}
+
+export interface EsgBridgePackage {
+  package_id: number
+  package_code: string
+  scheme_id?: number | null
+  generator?: string
+  currency: string
+  units?: string
+  horizon_months?: number
+  n_scenarios?: number
+  n_factors?: number
+  seed?: number
+  y1m_mean?: number
+  y30y_mean?: number
+  y1m_p10?: number
+  y1m_p50?: number
+  y1m_p90?: number
+  file_bytes?: number
+  status: string
+  duration_ms?: number
+  error_message?: string
+  created_at?: string
+}
+
+export interface EsgBridgeResult {
+  result_id: number
+  result_code: string
+  package_id: number
+  package_code?: string
+  run_mode: string
+  scenario_index: number
+  status: string
+  error_message?: string
+  duration_ms?: number
+  n_month_rows?: number
+  n_final_rows?: number
+  created_at?: string
+}
+
+export const esgBridgeApi = {
+  generate: (data: EsgBridgeGenerateIn) =>
+    http.post('/esg-bridge/generate', data, { timeout: 600000 }).then((r) => r.data),
+  listPackages: (params: { scheme_id?: number; status?: string; limit?: number } = {}) =>
+    http.get('/esg-bridge/packages', { params }).then((r) => r.data),
+  getPackage: (id: number) =>
+    http.get(`/esg-bridge/packages/${id}`, { timeout: 60000 }).then((r) => r.data),
+  infer: (packageId: number, data: { mode?: string; scenario_index?: number; checkpoint?: string; timeout?: number }) =>
+    http.post(`/esg-bridge/packages/${packageId}/infer`, data, { timeout: 600000 }).then((r) => r.data),
+  listResults: (params: { package_id?: number; limit?: number } = {}) =>
+    http.get('/esg-bridge/results', { params }).then((r) => r.data),
+  getResult: (id: number) =>
+    http.get(`/esg-bridge/results/${id}`, { timeout: 60000 }).then((r) => r.data),
+}

@@ -21,6 +21,7 @@ import EsgSchemes from './pages/EsgSchemes'
 import EsgSchemeDetail from './pages/EsgSchemeDetail'
 import EsgCurve from './pages/EsgCurve'
 import EsgResults from './pages/EsgResults'
+import EsgBridge from './pages/EsgBridge'
 import MetricCoefficient from './pages/MetricCoefficient'
 import ReverseMetricTable from './pages/ReverseMetricTable'
 import LcrParam from './pages/LcrParam'
@@ -65,6 +66,7 @@ const App: React.FC = () => (
         <Route path="esg/detail/:scheme_id" element={<EsgSchemeDetail />} />
         <Route path="esg/curve" element={<EsgCurve />} />
         <Route path="esg/results" element={<EsgResults />} />
+        <Route path="esg/bridge" element={<EsgBridge />} />
         <Route path="metric-coefficient" element={<MetricCoefficient />} />
         <Route path="reverse-metric-table" element={<ReverseMetricTable />} />
         <Route path="lcr-param" element={<LcrParam />} />
