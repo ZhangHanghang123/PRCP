@@ -77,15 +77,15 @@ export const PcaPanel: React.FC<{ packageId: number }> = ({ packageId }) => {
     if (!data?.factors?.length) return null
     const colors = ['#534AB7', '#1D9E75', '#BA7517']
     return {
-      grid: { left: 60, right: 24, top: 40, bottom: 40 },
+      grid: { left: 70, right: 24, top: 40, bottom: 40 },
       tooltip: { trigger: 'axis' },
       legend: { top: 4, data: data.factors.map((f) => `F${f.index} ${f.label}`) },
       xAxis: {
         type: 'category', data: data.tenors.map(tenorLabel),
-        axisLabel: { interval: 19 },
-        name: '期限',
+        axisLabel: { interval: 29 },
+        name: '期限', nameLocation: 'end', nameGap: 8,
       },
-      yAxis: { type: 'value', name: '载荷', scale: true },
+      yAxis: { type: 'value', name: '载荷', scale: true, nameGap: 12 },
       series: data.factors.map((f, i) => ({
         name: `F${f.index} ${f.label}`,
         type: 'line', smooth: true, showSymbol: false,
@@ -100,16 +100,16 @@ export const PcaPanel: React.FC<{ packageId: number }> = ({ packageId }) => {
   const meanOpt = useMemo(() => {
     if (!data?.mean_curve?.length) return null
     return {
-      grid: { left: 60, right: 24, top: 24, bottom: 40 },
+      grid: { left: 70, right: 24, top: 24, bottom: 40 },
       tooltip: {
         trigger: 'axis',
         formatter: (p: any) => `${p[0].axisValue}<br/>平均收益率：${(p[0].value * 100).toFixed(3)}%`,
       },
       xAxis: {
         type: 'category', data: data.tenors.map(tenorLabel),
-        axisLabel: { interval: 19 }, name: '期限',
+        axisLabel: { interval: 29 }, name: '期限', nameLocation: 'end', nameGap: 8,
       },
-      yAxis: { type: 'value', name: '收益率(%)', scale: true, axisLabel: { formatter: (v: number) => v.toFixed(1) } },
+      yAxis: { type: 'value', name: '收益率(%)', scale: true, axisLabel: { formatter: (v: number) => v.toFixed(2) } },
       series: [{
         type: 'line', smooth: true, showSymbol: false,
         data: data.mean_curve.map((v) => Number((v * 100).toFixed(4))),
@@ -159,20 +159,19 @@ export const PcaPanel: React.FC<{ packageId: number }> = ({ packageId }) => {
       <Row gutter={12}>
         <Col span={8}>
           <Card size="small" title="主成分解释方差">
-            <ReactECharts option={evrOpt!} style={{ height: 240 }} />
+            <ReactECharts option={evrOpt!} style={{ height: 260 }} />
           </Card>
         </Col>
-        <Col span={8}>
+        <Col span={16}>
           <Card size="small" title="主成分载荷曲线（横轴期限）">
-            <ReactECharts option={loadingOpt!} style={{ height: 240 }} />
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card size="small" title="平均收益率曲线">
-            <ReactECharts option={meanOpt!} style={{ height: 240 }} />
+            <ReactECharts option={loadingOpt!} style={{ height: 260 }} />
           </Card>
         </Col>
       </Row>
+
+      <Card size="small" title="平均收益率曲线（PCA 中心路径，横轴期限）" style={{ marginTop: 12 }}>
+        <ReactECharts option={meanOpt!} style={{ height: 280 }} />
+      </Card>
     </div>
   )
 }
@@ -186,9 +185,11 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
   const [data, setData] = useState<EsgBridgeScenarioAnalysis | null>(null)
   const [loading, setLoading] = useState(false)
   const [curveLimit, setCurveLimit] = useState(10)
-  const [month, setMonth] = useState(0)
+  // 默认取末期（M36）：M0 是初始日，所有情景曲线完全重合，看不出分散度
+  const [month, setMonth] = useState(36)
   const [scenario, setScenario] = useState(0)
   const [qt, setQt] = useState<string[]>(['1', '12', '60', '120', '360'])
+  const [bandTenor, setBandTenor] = useState('12')
   const [view, setView] = useState<string>('family')
 
   const load = async () => {
@@ -208,32 +209,51 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
 
   useEffect(() => { load() }, [packageId, curveLimit, month, scenario, qt.join(',')])
 
-  // ── 分位数带：选定期限沿月份轴的 P10/P50/P90 ──
+  // ── 分位数带：多期限 P50 线 + 选中期限的 P10-P90 阴影带 ──
   const bandOpt = useMemo(() => {
     if (!data?.quantile_band) return null
     const band = data.quantile_band
     const colors = ['#165dff', '#1D9E75', '#BA7517', '#D32029', '#7F77DD', '#00A2AE']
     const series: any[] = []
+
+    // 选中期限的阴影带（custom series 绘制真实上下界多边形）
+    const sel = band.series[bandTenor]
+    if (sel) {
+      const p10 = sel.p10, p90 = sel.p90
+      const n = band.months.length
+      series.push({
+        type: 'custom',
+        name: `${tenorLabel(Number(bandTenor))} P10-P90`,
+        data: [[0, 0]],
+        z: 1,
+        renderItem: (params: any, api: any) => {
+          const pts: any[] = []
+          for (let i = 0; i < n; i++) pts.push(api.coord([i, p90[i]]))
+          for (let i = n - 1; i >= 0; i--) pts.push(api.coord([i, p10[i]]))
+          return {
+            type: 'polygon',
+            shape: { points: pts },
+            style: api.style({ fill: '#165dff', opacity: 0.16 }),
+          }
+        },
+      })
+    }
+
+    // 各期限 P50 折线
     qt.forEach((t, i) => {
       const s = band.series[t]
       if (!s) return
-      const c = colors[i % colors.length]
       series.push({
-        name: `${tenorLabel(Number(t))} P90`, type: 'line', data: s.p90,
-        lineStyle: { opacity: 0 }, stack: 'band', symbol: 'none', tooltip: { show: false },
-      })
-      series.push({
-        name: `${tenorLabel(Number(t))} P50`, type: 'line', data: s.p50,
-        lineStyle: { width: 1.8, color: c }, itemStyle: { color: c },
-        areaStyle: { opacity: 0.14, color: c },
-      })
-      series.push({
-        name: `${tenorLabel(Number(t))} P10`, type: 'line', data: s.p10,
-        lineStyle: { opacity: 0 }, stack: '-band', symbol: 'none', tooltip: { show: false },
+        name: `${tenorLabel(Number(t))} P50`, type: 'line',
+        data: s.p50, symbol: 'none', smooth: true,
+        itemStyle: { color: colors[i % colors.length] },
+        lineStyle: { width: t === bandTenor ? 2.4 : 1.3 },
+        z: t === bandTenor ? 3 : 2,
       })
     })
+
     return {
-      grid: { left: 62, right: 24, top: 44, bottom: 34 },
+      grid: { left: 70, right: 24, top: 44, bottom: 34 },
       tooltip: {
         trigger: 'axis',
         valueFormatter: (v: number) => `${(v * 100).toFixed(3)}%`,
@@ -244,15 +264,15 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
       },
       xAxis: {
         type: 'category', data: band.months.map((m) => `M${m}`),
-        name: '月份', axisLabel: { interval: 3 },
+        name: '月份', axisLabel: { interval: 3 }, nameGap: 8,
       },
       yAxis: {
-        type: 'value', name: '收益率(%)', scale: true,
+        type: 'value', name: '收益率(%)', scale: true, nameGap: 12,
         axisLabel: { formatter: (v: number) => (v * 100).toFixed(2) },
       },
       series,
     }
-  }, [data, qt])
+  }, [data, qt, bandTenor])
 
   // ── 曲线族：N 条情景曲线（横轴期限）──
   const familyOpt = useMemo(() => {
@@ -261,7 +281,7 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
     const colors = ['#165dff', '#00A870', '#ff8f1f', '#d32029', '#7F77DD', '#00A2AE',
       '#f7ba1e', '#8759d7', '#00b42a', '#f5319d']
     return {
-      grid: { left: 62, right: 24, top: 24, bottom: 40 },
+      grid: { left: 70, right: 24, top: 24, bottom: 40 },
       tooltip: {
         trigger: 'axis',
         valueFormatter: (v: number) => `${(v * 100).toFixed(3)}%`,
@@ -272,7 +292,7 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
         axisLabel: { interval: 29 }, name: '期限',
       },
       yAxis: {
-        type: 'value', name: '收益率(%)', scale: true,
+        type: 'value', name: '收益率(%)', scale: true, nameGap: 12,
         axisLabel: { formatter: (v: number) => (v * 100).toFixed(2) },
       },
       series: fam.curves.map((c, i) => ({
@@ -291,7 +311,7 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
     const ts = data.term_structure
     const colors = ['#165dff', '#00A870', '#ff8f1f', '#d32029', '#7F77DD']
     return {
-      grid: { left: 62, right: 24, top: 40, bottom: 40 },
+      grid: { left: 70, right: 24, top: 40, bottom: 40 },
       tooltip: {
         trigger: 'axis',
         valueFormatter: (v: number) => `${(v * 100).toFixed(3)}%`,
@@ -302,7 +322,7 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
         axisLabel: { interval: 29 }, name: '期限',
       },
       yAxis: {
-        type: 'value', name: '收益率(%)', scale: true,
+        type: 'value', name: '收益率(%)', scale: true, nameGap: 12,
         axisLabel: { formatter: (v: number) => (v * 100).toFixed(2) },
       },
       series: ts.months.map((m, i) => ({
@@ -320,7 +340,7 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
     const fs = data.factor_series
     const colors = ['#534AB7', '#1D9E75', '#BA7517']
     return {
-      grid: { left: 62, right: 24, top: 40, bottom: 34 },
+      grid: { left: 70, right: 24, top: 40, bottom: 34 },
       tooltip: { trigger: 'axis' },
       legend: { top: 4 },
       xAxis: {
@@ -385,6 +405,23 @@ export const ScenarioPanel: React.FC<{ packageId: number }> = ({ packageId }) =>
               mode="multiple" value={qt} onChange={setQt} style={{ width: '100%' }}
               options={tenorOptions} maxTagCount={5} placeholder="选择期限"
             />
+          </Col>
+        </Row>
+        <Row gutter={16} align="middle" style={{ marginTop: 6 }}>
+          <Col span={8}>
+            <div style={{ fontSize: 12, color: '#666', marginBottom: 4 }}>
+              阴影带展示期限（P10-P90）
+            </div>
+            <Select
+              value={bandTenor} onChange={setBandTenor} style={{ width: '100%' }}
+              options={qt.map((t) => ({ value: t, label: tenorLabel(Number(t)) }))}
+            />
+          </Col>
+          <Col span={16}>
+            <div style={{ fontSize: 11, color: '#999' }}>
+              提示：M0 为初始日，所有情景曲线在起点重合（HJM 模型的固有特性），
+              查看分散度请把月份滑到 M6 以后。
+            </div>
           </Col>
         </Row>
       </Card>
