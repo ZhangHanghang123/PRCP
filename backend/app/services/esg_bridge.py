@@ -576,7 +576,7 @@ def _load_scenarios_cached(pt_path: Path) -> Dict:
         "esg = pack.get(\"esg\", {}) or {}\n"
         "f = esg.get(\"factors\")\n"
         "out = {\"yields\": y.astype(\"float32\").tolist()}\n"
-        "if f is not None:/n"
+        "if f is not None:\n"
         "    out[\"factors\"] = np.asarray(f, dtype=\"float32\").tolist()\n"
         "print(json.dumps(out))\n"
     )
