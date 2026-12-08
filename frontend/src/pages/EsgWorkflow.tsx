@@ -24,15 +24,15 @@ import EsgStepAnalysis from '../components/esg/EsgStepAnalysis'
 
 const STEP_ITEMS = [
   { title: '方案定义', icon: <FolderOutlined />,
-    desc: '定义情景方案：数据源、期限、情景数、随机种子' },
+    desc: '数据源、期限、情景数、种子' },
   { title: '曲线准备', icon: <LineChartOutlined />,
-    desc: '校对收益率曲线：Svensson 还原 / 中债真实曲线' },
+    desc: 'Svensson 还原 / 中债真实曲线' },
   { title: '情景生成', icon: <DatabaseOutlined />,
-    desc: '导出 16 期限 CSV → citideepalm HJM → market.pt 落库' },
+    desc: '16 期限 CSV → HJM → market.pt' },
   { title: '策略推理', icon: <RocketOutlined />,
-    desc: 'BMD / neural 策略跑账户账本，产出月度结果' },
+    desc: 'BMD / neural 策略跑账户账本' },
   { title: '结果分析', icon: <AreaChartOutlined />,
-    desc: '余额走势、PCA 因子、利率情景、期末摘要' },
+    desc: '余额走势、PCA、利率情景、期末摘要' },
 ]
 
 const EsgWorkflow: React.FC = () => {
