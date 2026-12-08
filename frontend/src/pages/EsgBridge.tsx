@@ -284,7 +284,8 @@ const EsgBridge: React.FC = () => {
 
       {/* 情景包详情 */}
       <Modal title={`情景包 ${detail?.package_code}`} open={detailOpen}
-        onCancel={() => setDetailOpen(false)} footer={null} width={1080}>
+        onCancel={() => setDetailOpen(false)} footer={null} width={1080}
+        styles={{ body: { maxHeight: '72vh', overflowY: 'auto' } }}>
         {detail && (
           <>
             <Descriptions size="small" column={3} bordered>
@@ -320,7 +321,8 @@ const EsgBridge: React.FC = () => {
 
       {/* 推理结果详情 */}
       <Modal title={`推理结果 ${resultDetail?.result_code}`} open={resultOpen}
-        onCancel={() => setResultOpen(false)} footer={null} width={1080}>
+        onCancel={() => setResultOpen(false)} footer={null} width={1080}
+        styles={{ body: { maxHeight: '72vh', overflowY: 'auto' } }}>
         {resultDetail ? (
           <Tabs items={[
             { key: 'm', label: '月度总余额', children: monthlyOpt ? (
