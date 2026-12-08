@@ -96,15 +96,9 @@ export const esgApi = {
     http.post(`/esg/schemes/${id}/run-all`, {}, { timeout: 600000 }).then((r) => r.data),
 
   // 运行历史
-  listSchemeRuns: (id: number, params: { run_type?: string; status?: string; limit?: number } = {}) =>
-    http.get(`/esg/schemes/${id}/runs`, { params }).then((r) => r.data),
   listAllRuns: (params: { scheme_id?: number; run_type?: string; status?: string; page?: number; page_size?: number } = {}) =>
     http.get('/esg/runs', { params }).then((r) => r.data),
-  getRun: (runId: number) => http.get(`/esg/runs/${runId}`).then((r) => r.data),
 
-  // 一键案例
-  runOneClickCase: (data_source?: string) =>
-    http.post('/esg/case/run', data_source ? { data_source } : {}).then((r) => r.data),
 }
 
 // ============== Svensson 曲线 API ==============

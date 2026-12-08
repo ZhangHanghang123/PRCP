@@ -1,23 +1,23 @@
-/** PRCP ESG · 曲线还原页
+/** ESG 场景工厂 · 步骤 2 · 曲线准备
  *
- * 入口：/esg/curve
- * 功能：选数据源 + 选日期 + 自定义期限数组 → 调 Svensson 还原接口 → ECharts 画曲线
+ * 曲线库各源统计 + Svensson 参数还原（指定日期 / 期限）→ ECharts 画曲线
+ * 这是步骤 3「导出 16 期限历史 CSV」的上游预览与校对环节
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Card, Form, Select, Button, Row, Col, Space, Tag, DatePicker, Empty,
-  Statistic, message, Spin, Table,
+  Statistic, message, Spin, Table, Alert,
 } from 'antd'
 import { ReloadOutlined, LineChartOutlined, FundOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import dayjs, { Dayjs } from 'dayjs'
 import {
   yieldCurveApi, ESG_SOURCE_OPTIONS, YieldCurvePoint,
-} from '../api/esg'
+} from '../../api/esg'
 
 const DEFAULT_TENORS = [1, 3, 6, 12, 24, 36, 48, 60, 84, 120, 180, 240, 360]
 
-const EsgCurve: React.FC = () => {
+const EsgStepCurve: React.FC = () => {
   const [sources, setSources] = useState<{ source: string; count: number }[]>([])
   const [source, setSource] = useState<string>('ECB')
   const [curveDate, setCurveDate] = useState<Dayjs>(dayjs('2024-06-03'))
@@ -26,20 +26,17 @@ const EsgCurve: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [curvePoint, setCurvePoint] = useState<YieldCurvePoint | null>(null)
 
-  // 加载 4 源统计：保留默认 ECB，仅在当前 source 不存在时回退到第一项
   useEffect(() => {
     yieldCurveApi.sources().then((r) => {
       const items = r.items || []
       setSources(items)
       if (items.length > 0 && !items.some((x) => x.source === source)) {
-        // 当前 source 在新数据里不存在 → 选第一条可用的（让用户能看到至少一个数据）
         setSource(items[0].source)
       }
     }).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 计算曲线
   const handleCalculate = async () => {
     if (!curveDate) {
       message.warning('请选择日期')
@@ -48,14 +45,13 @@ const EsgCurve: React.FC = () => {
     setLoading(true)
     try {
       const dateStr = curveDate.format('YYYY-MM-DD')
-      // 同时获取 Svensson 6 参数 + 还原
       const r = await yieldCurveApi.rates(dateStr, { tenors, source })
       if (!r.items?.length) {
         message.warning(`${dateStr} / ${source} 没有曲线数据`)
+        setRatesPct([])
         return
       }
       setRatesPct(r.items[0].rates_pct)
-      // 顺便取 Svensson 6 参数展示
       const pt = await yieldCurveApi.get(dateStr, source)
       setCurvePoint(pt.items?.[0] || null)
     } catch (e: any) {
@@ -70,7 +66,6 @@ const EsgCurve: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // ECharts 折线图
   const chartOption = useMemo(() => ({
     tooltip: {
       trigger: 'axis',
@@ -79,7 +74,7 @@ const EsgCurve: React.FC = () => {
         return `${p.axisValue}<br/><b>${p.value.toFixed(3)}%</b>`
       },
     },
-    grid: { left: 50, right: 30, top: 30, bottom: 40 },
+    grid: { left: 60, right: 30, top: 30, bottom: 40 },
     xAxis: {
       type: 'category',
       data: tenors.map((t) => `${t}M`),
@@ -116,11 +111,11 @@ const EsgCurve: React.FC = () => {
   const slope = shortRate != null && longRate != null ? longRate - shortRate : null
 
   return (
-    <div className="page-container">
-      <Card size="small" style={{ marginBottom: 12, background: 'linear-gradient(135deg, #f0f5ff 0%, #e6fffb 100%)' }}>
+    <div>
+      <Card size="small" style={{ marginBottom: 12 }}>
         <Row gutter={16}>
           <Col span={4}>
-            <Statistic title="4 源总数"
+            <Statistic title="曲线库总数"
               value={sources.reduce((a, s) => a + s.count, 0)}
               prefix={<FundOutlined style={{ color: '#722ed1' }} />}
               valueStyle={{ fontSize: 14 }} />
@@ -141,6 +136,13 @@ const EsgCurve: React.FC = () => {
       </Card>
 
       <Card size="small" title={<Space><LineChartOutlined />Svensson 曲线还原</Space>}>
+        <Alert type="info" showIcon style={{ marginBottom: 12 }}
+          message={<span style={{ fontSize: 12 }}>
+            曲线库存的是 Svensson 6 参数（θ₀/θ₁/θ₂/θ₃/λ₁/λ₂），本页按指定期限还原成收益率曲线。
+            步骤 3 生成时会把选定区间的历史曲线导出为 16 期限 CSV 交给 citideepalm 标定。
+            选 <b>CNYBOND</b> 时直接使用中债国债即期曲线（真实数据，不经 Svensson 还原）。
+          </span>} />
+
         <Form layout="inline" style={{ marginBottom: 12 }}>
           <Form.Item label="数据源">
             <Select
@@ -197,8 +199,7 @@ const EsgCurve: React.FC = () => {
                     suffix="%" valueStyle={{ color: slope && slope > 0 ? '#52c41a' : '#fa8c16' }} />
                 </Col>
                 <Col span={6}>
-                  <Statistic title="期限点数"
-                    value={tenors.length}
+                  <Statistic title="期限点数" value={tenors.length}
                     valueStyle={{ color: '#722ed1' }} />
                 </Col>
               </Row>
@@ -206,7 +207,7 @@ const EsgCurve: React.FC = () => {
               <ReactECharts option={chartOption} style={{ height: 380 }} />
 
               {curvePoint && (
-                <Card size="small" style={{ marginTop: 12 }} title="📊 Svensson 6 参数">
+                <Card size="small" style={{ marginTop: 12 }} title="Svensson 6 参数">
                   <Row gutter={16}>
                     <Col span={4}><Statistic title="θ₀ 水平" value={curvePoint.theta0.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
                     <Col span={4}><Statistic title="θ₁ 斜率" value={curvePoint.theta1.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
@@ -218,7 +219,7 @@ const EsgCurve: React.FC = () => {
                 </Card>
               )}
 
-              <Card size="small" style={{ marginTop: 12 }} title={`📋 ${tenors.length} 期限利率表`}>
+              <Card size="small" style={{ marginTop: 12 }} title={`${tenors.length} 期限利率表`}>
                 <Table
                   rowKey={(_, i) => String(i)}
                   size="small"
@@ -239,4 +240,4 @@ const EsgCurve: React.FC = () => {
   )
 }
 
-export default EsgCurve
+export default EsgStepCurve

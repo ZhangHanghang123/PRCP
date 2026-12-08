@@ -64,12 +64,6 @@ const MainLayout: React.FC = () => {
       key: '/esg',
       icon: <AreaChartOutlined />,
       label: 'ESG 场景工厂',
-      children: [
-        { key: '/esg', label: '① 方案管理' },
-        { key: '/esg/curve', label: '② 曲线还原' },
-        { key: '/esg/results', label: '③ 结果汇总' },
-        { key: '/esg/bridge', label: '④ citideepalm 桥接' },
-      ],
     },
     { key: '/system', icon: <SettingOutlined />, label: '系统管理' },
   ]

@@ -427,31 +427,6 @@ async def scheme_run_all(scheme_id: int, db: Session = Depends(get_db), user=Dep
 
 # ===================== 运行历史 =====================
 
-@router.get("/schemes/{scheme_id}/runs")
-async def list_scheme_runs(scheme_id: int,
-                            run_type: Optional[str] = None,
-                            status: Optional[str] = None,
-                            limit: int = Query(50, ge=1, le=200),
-                            db: Session = Depends(get_db),
-                            user=Depends(get_current_user)):
-    _load_scheme(db, scheme_id)  # 校验存在
-    where = ["scheme_id=:s"]
-    params: dict = {"s": scheme_id, "lim": limit}
-    if run_type:
-        where.append("run_type=:t")
-        params["t"] = run_type
-    if status:
-        where.append("status=:st")
-        params["st"] = status
-    rows = db.execute(text(f"""
-        SELECT id, scheme_id, scheme_code, run_type, status, params_json, output_json,
-               file_path, duration_ms, error_message, created_at
-        FROM prcp_esg_run
-        WHERE {' AND '.join(where)}
-        ORDER BY id DESC
-        LIMIT :lim
-    """), params).fetchall()
-    return {"items": [_row_to_run(r) for r in rows]}
 
 
 @router.get("/runs")
@@ -519,51 +494,6 @@ def _row_to_run(r) -> dict:
     }
 
 
-# ===================== 一键演示 =====================
-
-@router.post("/case/run")
-async def run_one_click_case(body: dict = {}, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """一键演示：自动创建 PRCP_ESG_DEMO_001 方案 + 跑 citideepalm 生成链"""
-    uid = _uid(user)
-    data_source = body.get("data_source", "ECB") if body else "ECB"
-    code = "PRCP_ESG_DEMO_001"
-    existing = db.execute(text(
-        "SELECT id FROM prcp_esg_scheme WHERE scheme_code=:c AND is_deleted=0"
-    ), {"c": code}).first()
-    if existing:
-        scheme_id = existing[0]
-    else:
-        scheme_id = db.execute(text("""
-            INSERT INTO prcp_esg_scheme
-            (scheme_code, scheme_name, description, data_source, start_date, end_date,
-             n_factors, maturities_json, n_scenarios, n_steps, seed, status, created_by, updated_by)
-            VALUES (:c, '一键案例（演示）', 'PRCP ESG 一键演示方案',
-                    :ds, '2024-01-01', '2026-04-01',
-                    3, :mj, 50, 24, 42, 'READY', :u, :u)
-        """), {
-            "c": code, "ds": data_source,
-            "mj": json.dumps([1, 3, 6, 12, 24, 60, 84, 120, 240, 360]),
-            "u": uid,
-        }).lastrowid
-        db.commit()
-
-    # 跑 citideepalm 生成链
-    try:
-        r = await scheme_generate_cda(scheme_id, EsgCdaRunIn(), db, user)
-    except HTTPException as e:
-        raise HTTPException(500, f"一键案例执行失败：{e.detail}")
-
-    return {
-        "scheme_id": scheme_id,
-        "scheme_code": code,
-        "run_id": r["run_id"],
-        "package_id": r["package_id"],
-        "package_code": r["package_code"],
-        "n_scenarios": r.get("n_scenarios"),
-        "horizon_months": r.get("horizon_months"),
-        "y1m_mean": r.get("y1m_mean"),
-        "y30y_mean": r.get("y30y_mean"),
-    }
 
 
 # ===================== Svensson 曲线 =====================

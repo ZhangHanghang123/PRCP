@@ -17,11 +17,7 @@ import SimSchemeList from './pages/SimSchemeList'
 import SimConfigPage from './pages/SimConfigPage'
 import SimResultPage from './pages/SimResultPage'
 import SimResultTable from './pages/SimResultTable'
-import EsgSchemes from './pages/EsgSchemes'
-import EsgSchemeDetail from './pages/EsgSchemeDetail'
-import EsgCurve from './pages/EsgCurve'
-import EsgResults from './pages/EsgResults'
-import EsgBridge from './pages/EsgBridge'
+import EsgWorkflow from './pages/EsgWorkflow'
 import MetricCoefficient from './pages/MetricCoefficient'
 import ReverseMetricTable from './pages/ReverseMetricTable'
 import LcrParam from './pages/LcrParam'
@@ -62,11 +58,7 @@ const App: React.FC = () => (
         <Route path="sim/config/:scheme_id" element={<SimConfigPage />} />
         <Route path="sim/results/:sim_scheme_code" element={<SimResultPage />} />
         <Route path="sim/results-table" element={<SimResultTable />} />
-        <Route path="esg" element={<EsgSchemes />} />
-        <Route path="esg/detail/:scheme_id" element={<EsgSchemeDetail />} />
-        <Route path="esg/curve" element={<EsgCurve />} />
-        <Route path="esg/results" element={<EsgResults />} />
-        <Route path="esg/bridge" element={<EsgBridge />} />
+        <Route path="esg" element={<EsgWorkflow />} />
         <Route path="metric-coefficient" element={<MetricCoefficient />} />
         <Route path="reverse-metric-table" element={<ReverseMetricTable />} />
         <Route path="lcr-param" element={<LcrParam />} />
