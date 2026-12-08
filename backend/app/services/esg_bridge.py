@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -26,6 +27,8 @@ from typing import Dict, List, Optional
 import numpy as np
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
 
 # ── 环境常量（与服务器部署一致，可用环境变量覆盖）──
 REPO = Path(os.environ.get("CITIDEEPALM_REPO", "/opt/citideepalm/repo"))
@@ -187,8 +190,31 @@ _PT_PROBE_SCRIPT = (
     "       \"y1m_p50\": float(np.percentile(final[:, i1], 50)),\n"
     "       \"y1m_p90\": float(np.percentile(final[:, i1], 90)),\n"
     "       \"file_bytes\": os.path.getsize(sys.argv[1])}\n"
+    # ── PCA 因子（esg.policy_pca）：components_ / mean_ / 解释方差 ──
+    "esg = pack.get(\"esg\", {}) if isinstance(pack, dict) else {}\n"
+    "pca = esg.get(\"policy_pca\") if isinstance(esg, dict) else None\n"
+    "if pca is not None:\n"
+    "    comp = np.asarray(pca[\"components_\"], dtype=\"float64\")\n"
+    "    mean = np.asarray(pca[\"mean_\"], dtype=\"float64\").ravel()\n"
+    "    evr = np.asarray(pca.get(\"_explained_variance_ratio_\", []), dtype=\"float64\").ravel()\n"
+    "    out[\"pca\"] = {\"components\": comp.round(10).tolist(),\n"
+    "                   \"mean\": mean.round(10).tolist(),\n"
+    "                   \"explained_variance_ratio\": evr.round(10).tolist(),\n"
+    "                   \"n_factors\": int(comp.shape[0]),\n"
+    "                   \"n_tenors\": int(comp.shape[1])}\n"
+    # ── 策略因子时间序列 esg.factors [scenario, month, 3]（抽样存前若干情景）──
+    "fac = esg.get(\"factors\") if isinstance(esg, dict) else None\n"
+    "if fac is not None:\n"
+    "    f = np.asarray(fac, dtype=\"float64\")\n"
+    "    out[\"factor_shape\"] = list(f.shape)\n"
+    "    out[\"factor_stats\"] = {\"min\": float(f.min()), \"max\": float(f.max()),\n"
+    "                           \"mean\": float(f.mean()), \"std\": float(f.std())}\n"
     "print(json.dumps(out))\n"
 )
+
+
+# PCA 主成分命名（金融惯例：水平/斜率/曲率；实际符号由 PCA 决定）
+PCA_FACTOR_LABELS = ("level 水平", "slope 斜率", "curvature 曲率")
 
 
 def _probe_pt(pt_path: Path) -> Dict:
@@ -252,8 +278,86 @@ def import_market_pt(db: Session, pt_path: Path, scheme_id: Optional[int],
                 :metadata_json, :y1m_mean, :y30y_mean, :y1m_p10, :y1m_p50, :y1m_p90, :file_bytes,
                 :status, :duration_ms, :created_by)
     """), params)
+    package_id = int(r.lastrowid)
     db.commit()
-    return int(r.lastrowid)
+
+    # PCA 因子落库（失败不阻断主流程）
+    try:
+        n_pca = save_pca_factors(db, package_id, info.get("pca") or {})
+        params["_pca_rows"] = n_pca
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("PCA 因子落库失败（不影响桥接包）: %s", exc)
+    return package_id
+
+
+def save_pca_factors(db: Session, package_id: int, pca: Dict) -> int:
+    """把 market.pt 的 PCA 数据写入 prcp_esg_bridge_pca
+
+    pca 结构：{components: [[...]] (n_factors × n_tenors),
+               mean: [...] (n_tenors),
+               explained_variance_ratio: [...] (n_factors)}
+    """
+    comps = pca.get("components") or []
+    mean = pca.get("mean") or []
+    evr = pca.get("explained_variance_ratio") or []
+    if not comps or not mean:
+        return 0
+
+    rows = []
+    for fi, comp in enumerate(comps, start=1):
+        label = PCA_FACTOR_LABELS[fi - 1] if fi <= len(PCA_FACTOR_LABELS) else f"factor {fi}"
+        ratio = evr[fi - 1] if fi - 1 < len(evr) else None
+        for ti, loading in enumerate(comp):
+            rows.append({
+                "package_id": package_id, "factor_index": fi, "factor_label": label,
+                "tenor_months": ti + 1,
+                "loading": float(loading),
+                "mean_rate": float(mean[ti]) if ti < len(mean) else None,
+                "explained_variance_ratio": float(ratio) if ratio is not None else None,
+            })
+    if not rows:
+        return 0
+    db.execute(text("""
+        INSERT INTO prcp_esg_bridge_pca
+        (package_id, factor_index, factor_label, tenor_months, loading, mean_rate,
+         explained_variance_ratio)
+        VALUES (:package_id, :factor_index, :factor_label, :tenor_months, :loading, :mean_rate,
+                :explained_variance_ratio)
+    """), rows)
+    db.commit()
+    return len(rows)
+
+
+def load_pca_factors(db: Session, package_id: int) -> Dict:
+    """读取 PCA 因子 → {factors:[{index,label,ratio,loadings:[...]}], mean_curve:[...]}"""
+    rows = db.execute(text("""
+        SELECT factor_index, factor_label, tenor_months, loading, mean_rate,
+               explained_variance_ratio
+        FROM prcp_esg_bridge_pca
+        WHERE package_id=:p
+        ORDER BY factor_index, tenor_months
+    """), {"p": package_id}).fetchall()
+    if not rows:
+        return {"factors": [], "mean_curve": [], "tenors": []}
+
+    by_factor: Dict[int, Dict] = {}
+    mean_map: Dict[int, float] = {}
+    for r in rows:
+        fi = int(r[0])
+        item = by_factor.setdefault(fi, {
+            "index": fi, "label": r[1], "ratio": float(r[5]) if r[5] is not None else None,
+            "loadings": [],
+        })
+        item["loadings"].append(float(r[3]) if r[3] is not None else 0.0)
+        if r[4] is not None:
+            mean_map[int(r[2])] = float(r[4])
+
+    tenors = sorted(mean_map.keys())
+    return {
+        "factors": [by_factor[k] for k in sorted(by_factor)],
+        "mean_curve": [mean_map[t] for t in tenors],
+        "tenors": tenors,
+    }
 
 
 # ============================================================
@@ -434,3 +538,133 @@ def _find_checkpoint(mode: str) -> Optional[Path]:
     if not candidates:
         return None
     return max(candidates, key=lambda p: p.stat().st_mtime)
+
+
+# ============================================================
+# ⑥ 情景分析：利率曲线族 / 分位数带 / 期限结构 / 因子时间序列
+# ============================================================
+# market.pt 的 yields 是 [50 情景 × 37 期 × 360 期限]（float32 ≈ 2.6MB），
+# 全量返回前端太大 → 实时解析 + 按需裁剪 + 进程内缓存。
+#
+# 曲线条数控制：前端传 curve_limit（5/10/20/50），
+# 服务端只取前 N 个情景计算曲线族（其余仅参与分位数统计）。
+_SCENARIO_CACHE: Dict[str, Dict] = {}
+
+# 常用期限展示点（月）：1M 3M 6M 1Y 2Y 3Y 5Y 7Y 10Y 15Y 20Y 30Y
+KEY_TENORS = (1, 3, 6, 12, 24, 36, 60, 84, 120, 180, 240, 360)
+
+
+def _load_scenarios_cached(pt_path: Path) -> Dict:
+    """解析 market.pt 的 yields + esg.factors，带进程内缓存（按 mtime 失效）"""
+    key = str(pt_path)
+    try:
+        mtime = pt_path.stat().st_mtime
+    except OSError:
+        mtime = 0
+    cached = _SCENARIO_CACHE.get(key)
+    if cached and cached["mtime"] == mtime:
+        return cached
+
+    script = (
+        "import json, sys\n"
+        "import numpy as np\n"
+        "import torch\n"
+        "pack = torch.load(sys.argv[1], map_location=\"cpu\", weights_only=False)\n"
+        "y = pack[\"yields\"].numpy()\n"
+        "esg = pack.get(\"esg\", {}) or {}\n"
+        "f = esg.get(\"factors\")\n"
+        "out = {\"yields\": y.astype(\"float32\").tolist()}\n"
+        "if f is not None:/n"
+        "    out[\"factors\"] = np.asarray(f, dtype=\"float32\").tolist()\n"
+        "print(json.dumps(out))\n"
+    )
+    proc = subprocess.run([PY, "-c", script, str(pt_path)],
+                          capture_output=True, text=True, timeout=300)
+    if proc.returncode != 0:
+        raise RuntimeError(f"market.pt 情景解析失败: {proc.stderr[-400:]}")
+    raw = json.loads(proc.stdout.strip().splitlines()[-1])
+
+    data = {
+        "mtime": mtime,
+        "yields": np.asarray(raw["yields"], dtype="float64"),   # [S, T, M]
+        "factors": (np.asarray(raw["factors"], dtype="float64")
+                    if raw.get("factors") is not None else None),
+    }
+    _SCENARIO_CACHE[key] = data
+    return data
+
+
+def analyze_scenarios(pt_path: Path, curve_limit: int = 10,
+                      month: int = 0, scenario: int = 0,
+                      tenors: Optional[List[int]] = None,
+                      quantile_tenors: Optional[List[int]] = None) -> Dict:
+    """利率情景图形化分析
+
+    返回：
+      curve_family : 指定 month 的前 curve_limit 条情景曲线（横轴期限）
+      quantile_band: 指定期限在各月份上的 P10/P50/P90（横轴月份）
+      term_structure: 指定 scenario 在若干代表月份的整条曲线（横轴期限）
+      factor_series: 指定 scenario 的 3 因子时间序列（横轴月份）
+    """
+    data = _load_scenarios_cached(pt_path)
+    yields = data["yields"]          # [S, T, M]
+    factors = data["factors"]        # [S, T, 3] 或 None
+    n_sc, n_t, n_ten = yields.shape
+
+    month = max(0, min(int(month), n_t - 1))
+    scenario = max(0, min(int(scenario), n_sc - 1))
+    curve_limit = max(1, min(int(curve_limit), n_sc))
+
+    # ── 曲线族：指定月份的 N 条情景曲线 ──
+    slice_month = yields[:, month, :]                     # [S, M]
+    fam_idx = list(range(min(curve_limit, n_sc)))
+    curve_family = {
+        "month": month,
+        "scenario_ids": fam_idx,
+        "tenors": list(range(1, n_ten + 1)),
+        "curves": [[round(float(v), 6) for v in slice_month[i]] for i in fam_idx],
+    }
+
+    # ── 分位数带：选定期限在各月份上的 P10/P50/P90 ──
+    qt = quantile_tenors or [t for t in KEY_TENORS if t <= n_ten]
+    qt = [int(t) for t in qt if 1 <= int(t) <= n_ten]
+    band = {"months": list(range(n_t)), "series": {}}
+    for t in qt:
+        idx = t - 1
+        col = yields[:, :, idx]                            # [S, T]
+        band["series"][str(t)] = {
+            "p10": [round(float(v), 6) for v in np.percentile(col, 10, axis=0)],
+            "p50": [round(float(v), 6) for v in np.percentile(col, 50, axis=0)],
+            "p90": [round(float(v), 6) for v in np.percentile(col, 90, axis=0)],
+        }
+
+    # ── 期限结构：指定情景在代表月份的曲线 ──
+    ts_months = sorted({0, min(6, n_t - 1), min(12, n_t - 1),
+                        min(24, n_t - 1), n_t - 1})
+    term_structure = {
+        "scenario": scenario,
+        "months": ts_months,
+        "tenors": list(range(1, n_ten + 1)),
+        "curves": {str(m): [round(float(v), 6) for v in yields[scenario, m, :]]
+                   for m in ts_months},
+    }
+
+    # ── 因子时间序列：指定情景的 3 因子 ──
+    factor_series = None
+    if factors is not None and factors.ndim == 3:
+        f = factors[scenario]                               # [T, K]
+        factor_series = {
+            "scenario": scenario,
+            "months": list(range(f.shape[0])),
+            "names": [f"F{i+1}" for i in range(f.shape[1])],
+            "values": [[round(float(v), 8) for v in f[:, k]] for k in range(f.shape[1])],
+        }
+
+    return {
+        "n_scenarios": n_sc, "n_months": n_t, "n_tenors": n_ten,
+        "month": month, "scenario": scenario, "curve_limit": curve_limit,
+        "curve_family": curve_family,
+        "quantile_band": band,
+        "term_structure": term_structure,
+        "factor_series": factor_series,
+    }

@@ -305,3 +305,54 @@ async def bridge_result_detail(result_id: int, db: Session = Depends(get_db),
         } for f in finals],
         "account_trends": trends,
     }
+
+
+# ── ⑦ PCA 因子分析 ──
+@router.get("/esg-bridge/packages/{package_id}/pca")
+async def bridge_package_pca(package_id: int, db: Session = Depends(get_db),
+                             user=Depends(get_current_user)):
+    """PCA 因子：解释方差 / 主成分载荷曲线 / 平均收益率曲线"""
+    row = db.execute(text(
+        "SELECT package_code FROM prcp_esg_bridge_package WHERE id=:i"),
+        {"i": package_id}).first()
+    if not row:
+        raise HTTPException(404, "桥接包不存在")
+    pca = esg_bridge.load_pca_factors(db, package_id)
+    return {"package_id": package_id, "package_code": row[0], **pca}
+
+
+# ── ⑧ 利率情景图形化分析 ──
+@router.get("/esg-bridge/packages/{package_id}/scenarios")
+async def bridge_package_scenarios(
+    package_id: int,
+    curve_limit: int = Query(10, ge=1, le=200, description="图形展示的曲线条数"),
+    month: int = Query(0, ge=0, le=360, description="曲线族所在月份（0=初始）"),
+    scenario: int = Query(0, ge=0, le=5000, description="期限结构/因子序列的情景下标"),
+    quantiles: Optional[str] = Query(None, description="分位数带期限（逗号分隔的月数）"),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """利率情景图形化：曲线族（条数可控）+ 分位数带 + 期限结构 + 因子时间序列"""
+    row = db.execute(text(
+        "SELECT market_pt_path, status FROM prcp_esg_bridge_package WHERE id=:i"),
+        {"i": package_id}).first()
+    if not row:
+        raise HTTPException(404, "桥接包不存在")
+    if row[1] != "SUCCESS":
+        raise HTTPException(400, f"桥接包状态为 {row[1]}，仅 SUCCESS 包可分析")
+    pt = Path(row[0])
+    if not pt.exists():
+        raise HTTPException(400, f"market .pt 文件不存在：{pt}")
+
+    qt = None
+    if quantiles:
+        try:
+            qt = [int(x) for x in quantiles.split(",") if x.strip()]
+        except ValueError:
+            raise HTTPException(400, "quantiles 必须是逗号分隔的整数（月）")
+    try:
+        return esg_bridge.analyze_scenarios(
+            pt, curve_limit=curve_limit, month=month, scenario=scenario,
+            quantile_tenors=qt)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(500, f"情景分析失败: {exc}")
