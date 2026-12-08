@@ -15,6 +15,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
 import { esgBridgeApi, EsgBridgePackage, EsgBridgeResult } from '../api/esg'
+import { PcaPanel, ScenarioPanel } from '../components/esg/EsgAnalysisPanels'
 
 const fmtNum = (v?: number, d = 4) => (v == null ? '-' : Number(v).toFixed(d))
 const fmtMs = (v?: number) => (v == null ? '-' : v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${v}ms`)
@@ -283,7 +284,7 @@ const EsgBridge: React.FC = () => {
 
       {/* 情景包详情 */}
       <Modal title={`情景包 ${detail?.package_code}`} open={detailOpen}
-        onCancel={() => setDetailOpen(false)} footer={null} width={760}>
+        onCancel={() => setDetailOpen(false)} footer={null} width={1080}>
         {detail && (
           <>
             <Descriptions size="small" column={3} bordered>
@@ -304,20 +305,22 @@ const EsgBridge: React.FC = () => {
             {detail.error_message && (
               <div style={{ marginTop: 8, color: '#f53f3f', fontSize: 12 }}>{detail.error_message}</div>
             )}
-            {detail.metadata && (
-              <Card size="small" title="metadata（citideepalm 原始）" style={{ marginTop: 10 }}>
-                <pre style={{ fontSize: 11, margin: 0, maxHeight: 260, overflow: 'auto' }}>
+            <Tabs style={{ marginTop: 10 }} items={[
+              { key: 'pca', label: 'PCA 因子', children: <PcaPanel packageId={detail.package_id} /> },
+              { key: 'scn', label: '利率情景', children: <ScenarioPanel packageId={detail.package_id} /> },
+              { key: 'meta', label: 'metadata（citideepalm 原始）', children: (
+                <pre style={{ fontSize: 11, margin: 0, maxHeight: 320, overflow: 'auto' }}>
                   {JSON.stringify(detail.metadata, null, 2)}
                 </pre>
-              </Card>
-            )}
+              )},
+            ]} />
           </>
         )}
       </Modal>
 
       {/* 推理结果详情 */}
       <Modal title={`推理结果 ${resultDetail?.result_code}`} open={resultOpen}
-        onCancel={() => setResultOpen(false)} footer={null} width={980}>
+        onCancel={() => setResultOpen(false)} footer={null} width={1080}>
         {resultDetail ? (
           <Tabs items={[
             { key: 'm', label: '月度总余额', children: monthlyOpt ? (
@@ -326,6 +329,16 @@ const EsgBridge: React.FC = () => {
             { key: 't', label: '账户走势（前 3）', children: trendOpt ? (
               <ReactECharts option={trendOpt} style={{ height: 320 }} />
             ) : <Empty /> },
+            { key: 'pca', label: 'PCA 因子', children: (
+              resultDetail.package_id
+                ? <PcaPanel packageId={resultDetail.package_id} />
+                : <Empty description="无关联情景包" />
+            )},
+            { key: 'scn', label: '利率情景', children: (
+              resultDetail.package_id
+                ? <ScenarioPanel packageId={resultDetail.package_id} />
+                : <Empty description="无关联情景包" />
+            )},
             { key: 'f', label: `期末摘要 (${resultDetail.finals?.length || 0})`, children: (
               <Table size="small" rowKey="account_code" columns={finalCols}
                 dataSource={resultDetail.finals || []}

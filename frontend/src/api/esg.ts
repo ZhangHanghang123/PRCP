@@ -200,6 +200,52 @@ export interface EsgBridgeResult {
   created_at?: string
 }
 
+export interface EsgBridgePcaFactor {
+  index: number
+  label: string
+  ratio?: number | null
+  loadings: number[]
+}
+
+export interface EsgBridgePca {
+  package_id: number
+  package_code: string
+  factors: EsgBridgePcaFactor[]
+  mean_curve: number[]
+  tenors: number[]
+}
+
+export interface EsgBridgeScenarioAnalysis {
+  n_scenarios: number
+  n_months: number
+  n_tenors: number
+  month: number
+  scenario: number
+  curve_limit: number
+  curve_family: {
+    month: number
+    scenario_ids: number[]
+    tenors: number[]
+    curves: number[][]
+  }
+  quantile_band: {
+    months: number[]
+    series: Record<string, { p10: number[]; p50: number[]; p90: number[] }>
+  }
+  term_structure: {
+    scenario: number
+    months: number[]
+    tenors: number[]
+    curves: Record<string, number[]>
+  }
+  factor_series: null | {
+    scenario: number
+    months: number[]
+    names: string[]
+    values: number[][]
+  }
+}
+
 export const esgBridgeApi = {
   generate: (data: EsgBridgeGenerateIn) =>
     http.post('/esg-bridge/generate', data, { timeout: 600000 }).then((r) => r.data),
@@ -207,6 +253,17 @@ export const esgBridgeApi = {
     http.get('/esg-bridge/packages', { params }).then((r) => r.data),
   getPackage: (id: number) =>
     http.get(`/esg-bridge/packages/${id}`, { timeout: 60000 }).then((r) => r.data),
+  getPca: (id: number) =>
+    http.get(`/esg-bridge/packages/${id}/pca`, { timeout: 60000 }).then((r) => r.data),
+  getScenarios: (id: number, params: {
+    curve_limit?: number
+    month?: number
+    scenario?: number
+    quantiles?: string
+  } = {}) =>
+    http.get(`/esg-bridge/packages/${id}/scenarios`, {
+      params, timeout: 120000,
+    }).then((r) => r.data),
   infer: (packageId: number, data: { mode?: string; scenario_index?: number; checkpoint?: string; timeout?: number }) =>
     http.post(`/esg-bridge/packages/${packageId}/infer`, data, { timeout: 600000 }).then((r) => r.data),
   listResults: (params: { package_id?: number; limit?: number } = {}) =>

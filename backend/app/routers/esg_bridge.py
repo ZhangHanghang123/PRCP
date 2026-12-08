@@ -298,8 +298,7 @@ async def bridge_result_detail(result_id: int, db: Session = Depends(get_db),
             "month": m[0], "n_accounts": m[1],
             "total_balance": float(m[2]) if m[2] is not None else None,
             "total_interest": float(m[3]) if m[3] is not None else None,
-        } for m in months],
-        "finals": [{
+        } for m in months],        "finals": [{
             "account_code": f[0], "balance": f[1],
             "principal_total": f[2], "interest_total": f[3],
         } for f in finals],
