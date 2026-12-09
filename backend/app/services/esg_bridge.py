@@ -45,8 +45,8 @@ REQUIRED_META = {"currency": "CNY", "units": "annual_decimal_yield"}
 # ============================================================
 # ① 导出：Svensson → 16 期限 CSV（或 CNYBOND 直读中债 CSV）
 # ============================================================
-# citideepalm 仓库自带的中债国债即期曲线 CSV（真实 CNY 数据）
-CNYBOND_CSV = REPO / "esg/data/CNY/chinabond_spot_20000101_20251231.csv"
+# 中债曲线已落库（prcp_esg_curve_point, source='CNYBOND', curve_type='SPOT'），
+# 不再依赖 citideepalm 仓库里的 CSV 文件
 
 
 def export_history_csv(db: Session, source: str = "ECB",
@@ -65,16 +65,21 @@ def export_history_csv(db: Session, source: str = "ECB",
     out = out_csv or (WORK / f"cny_history_{uuid.uuid4().hex[:8]}.csv")
 
     if source == "CNYBOND":
-        import pandas as pd
-        if not CNYBOND_CSV.exists():
-            raise FileNotFoundError(
-                f"中债曲线 CSV 不存在：{CNYBOND_CSV}（需先放入 citideepalm 仓库）")
-        df = pd.read_csv(CNYBOND_CSV, parse_dates=["date"])
-        df = df[(df["date"] >= start_date) & (df["date"] <= end_date)]
-        if len(df) < 30:
+        # 从库里取中债点值（prcp_esg_curve_point，SPOT 口径），
+        # 不再直接读 citideepalm 仓库的 CSV —— 文件已落库为表
+        rows = db.execute(text("""
+            SELECT curve_date, tenor_months, spot_percent
+            FROM prcp_esg_curve_point
+            WHERE source='CNYBOND' AND curve_type='SPOT' AND is_deleted=0
+              AND curve_date BETWEEN :d1 AND :d2
+            ORDER BY curve_date, tenor_months
+        """), {"d1": start_date, "d2": end_date}).fetchall()
+        if len(rows) < 30:
             raise ValueError(
-                f"中债曲线区间数据不足（{len(df)} 行）：{start_date} ~ {end_date}")
-        df = df.sort_values(["date", "tenor_months"]).reset_index(drop=True)
+                f"中债曲线数据不足（{len(rows)} 行）：{start_date} ~ {end_date}。"
+                f"请先执行 scripts/import_cn_curve.py 导入")
+        import pandas as pd
+        df = pd.DataFrame(rows, columns=["date", "tenor_months", "spot_percent"])
         df.to_csv(out, index=False)
         return out
 
