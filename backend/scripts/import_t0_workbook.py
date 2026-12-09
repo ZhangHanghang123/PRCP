@@ -171,13 +171,13 @@ def main():
             "recon_name": ws.cell(r, COL_RECON_NAME).value,
             "node_name": ws.cell(r, COL_NAME).value,
             "balance": num(ws.cell(r, COL_BALANCE).value),
-            "rate": num(ws.cell(r, COL_RATE).value),
+            "weighted_rate": num(ws.cell(r, COL_RATE).value),
             "avg_balance": num(ws.cell(r, COL_AVG_BAL).value),
             "interest_amount": num(ws.cell(r, COL_INTEREST).value),
             "risk_weight": num(ws.cell(r, COL_RISK_WEIGHT).value),
             "asf_rsf": num(ws.cell(r, COL_ASF).value),
             "hqla_factor": num(ws.cell(r, COL_HQLA).value),
-            "orig": orig, "rem": rem, "rate": rate,
+            "orig": orig, "rem": rem, "tenor_rates": rate,
         })
     wb.close()
     print(f"     读出 {len(rows)} 个账户行，日期集合 "
@@ -200,9 +200,9 @@ def main():
         print("\n[dry-run] 不写库")
         sample = rows[0]
         print(f"  样例 {sample['node_code']} balance={sample['balance']} "
-              f"rate={sample['rate']}")
+              f"rate={sample['weighted_rate']}")
         print(f"  orig_m1={sample['orig'][0]} rem_m1={sample['rem'][0]} "
-              f"orig_rate_m1={sample['rate'][0]}")
+              f"orig_rate_m1={sample['tenor_rates'][0]}")
         return 0
 
     conn = connect()
@@ -243,7 +243,7 @@ def main():
                     "business_growth_rate_annual": a.get("business_growth_rate_annual"),
                     "t0_current_balance": row["balance"],
                     "t0_avg_balance": row["avg_balance"],
-                    "t0_weighted_rate": row["rate"],
+                    "t0_weighted_rate": row["weighted_rate"],
                     "t0_interest_amount": row["interest_amount"],
                     "t0_risk_weight": row["risk_weight"],
                     "t0_asf_rsf": row["asf_rsf"],
@@ -255,7 +255,7 @@ def main():
                 for i, b in enumerate(BUCKET_ORDER):
                     payload[f"orig_{b}"] = row["orig"][i]
                     payload[f"rem_{b}"] = row["rem"][i]
-                    payload[f"orig_rate_{b}"] = row["rate"][i]
+                    payload[f"orig_rate_{b}"] = row["tenor_rates"][i]
                 sets = ", ".join(f"{k}=%({k})s" for k in payload)
                 cur.execute(f"UPDATE prcp_data_basic SET {sets} WHERE id=%(id)s",
                             {**payload, "id": rid})
@@ -328,7 +328,7 @@ def main():
                     continue
                 pairs = [
                     ("t0_current_balance", db[0], row["balance"]),
-                    ("t0_weighted_rate", db[1], row["rate"]),
+                    ("t0_weighted_rate", db[1], row["weighted_rate"]),
                     ("t0_avg_balance", db[2], row["avg_balance"]),
                     ("orig_m1", db[3], row["orig"][0]),
                     ("orig_y25", db[4], row["orig"][63]),
@@ -336,9 +336,9 @@ def main():
                     ("rem_m1", db[6], row["rem"][0]),
                     ("rem_y25", db[7], row["rem"][63]),
                     ("rem_other", db[8], row["rem"][65]),
-                    ("orig_rate_m1", db[9], row["rate"][0]),
-                    ("orig_rate_y30", db[10], row["rate"][64]),
-                    ("orig_rate_other", db[11], row["rate"][65]),
+                    ("orig_rate_m1", db[9], row["tenor_rates"][0]),
+                    ("orig_rate_y30", db[10], row["tenor_rates"][64]),
+                    ("orig_rate_other", db[11], row["tenor_rates"][65]),
                 ]
                 for name, dv, xv in pairs:
                     checks += 1
