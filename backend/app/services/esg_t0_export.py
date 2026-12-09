@@ -207,7 +207,7 @@ def export_accounts_config(db: Session, out_path: Path,
         ORDER BY bucket_index
     """), {"v": config_version}).fetchall()
 
-    deposit_codes = head[18]
+    deposit_codes = head[17]
     if isinstance(deposit_codes, str):
         try:
             deposit_codes = json.loads(deposit_codes)
@@ -217,7 +217,7 @@ def export_accounts_config(db: Session, out_path: Path,
     layout = {
         "labels": [b[1] for b in buckets],
         "month_ranges": [[int(b[2]), int(b[3])] for b in buckets],
-        "long_bucket_allocation": head[21] or "uniform_monthly_contract_principal",
+        "long_bucket_allocation": head[20] or "uniform_monthly_contract_principal",
     }
 
     cfg = {
@@ -252,8 +252,8 @@ def export_accounts_config(db: Session, out_path: Path,
         "reserve_rule": {
             "reserve_account_code": head[16],
             "deposit_account_codes": deposit_codes or [],
-            "principal_ratio": (float(head[19]) if head[19] is not None else None),
-            "annual_interest_rate": (float(head[20]) if head[20] is not None else None),
+            "principal_ratio": (float(head[18]) if head[18] is not None else None),
+            "annual_interest_rate": (float(head[19]) if head[19] is not None else None),
         },
     }
 
