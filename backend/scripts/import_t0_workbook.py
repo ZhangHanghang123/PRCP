@@ -236,6 +236,8 @@ def main():
                 a = cfg_by_code.get(row["node_code"], {})
                 payload = {
                     "currency_code": row["currency_code"],
+                    "bank_no": row["bank_no"],
+                    "batch_no": row["batch_no"],
                     "item_no": row["item_no"],
                     "item_seq": row["item_seq"],
                     "recon_name": row["recon_name"],

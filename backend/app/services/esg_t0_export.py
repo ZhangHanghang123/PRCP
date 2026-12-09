@@ -91,37 +91,26 @@ def export_t0_workbook(db: Session, out_path: Path) -> Dict:
     if not data_date:
         raise ValueError("prcp_data_basic 无有效数据，无法导出 T0")
 
-    rows = db.execute(text("""
-        SELECT node_code, node_name, currency_code, item_no, item_seq,
-               recon_name, bank_no, batch_no,
-               t0_current_balance, t0_weighted_rate, t0_avg_balance,
-               t0_interest_amount, t0_risk_weight, t0_asf_rsf, t0_hqla_factor
-               {extra}
-        FROM prcp_data_basic
-        WHERE data_date=:d AND is_deleted=0
-        ORDER BY node_code
-    """), {
-        "d": data_date,
-        "extra": ",".join(
-            [f"orig_{b}" for b in BUCKET_ORDER]
-            + [f"rem_{b}" for b in BUCKET_ORDER]
-            + [f"orig_rate_{b}" for b in BUCKET_ORDER]
-        ),
-    }).fetchall()
+    bucket_cols = ([f"orig_{b}" for b in BUCKET_ORDER]
+                   + [f"rem_{b}" for b in BUCKET_ORDER]
+                   + [f"orig_rate_{b}" for b in BUCKET_ORDER])
+    sql = (
+        "SELECT node_code, node_name, currency_code, item_no, item_seq, "
+        "       recon_name, bank_no, batch_no, "
+        "       t0_current_balance, t0_weighted_rate, t0_avg_balance, "
+        "       t0_interest_amount, t0_risk_weight, t0_asf_rsf, t0_hqla_factor, "
+        + ",".join(bucket_cols) + " "
+        "FROM prcp_data_basic "
+        "WHERE data_date=:d AND is_deleted=0 "
+        "ORDER BY node_code"
+    )
+    rows = db.execute(text(sql), {"d": data_date}).fetchall()
 
     if not rows:
         raise ValueError(f"prcp_data_basic 在 {data_date} 无数据")
 
     n_fixed = 16
-    n_cols = len(rows[0])
-    names = []
-    for i in range(n_fixed):
-        names.append(f"col{i+1}")
-    # 展开桶列名（与 SELECT 顺序一致：orig* → rem* → orig_rate*）
-    bucket_cols = ([f"orig_{b}" for b in BUCKET_ORDER]
-                   + [f"rem_{b}" for b in BUCKET_ORDER]
-                   + [f"orig_rate_{b}" for b in BUCKET_ORDER])
-    names += bucket_cols
+    names = [f"col{i+1}" for i in range(n_fixed)] + bucket_cols
 
     wb = Workbook()
     ws = wb.active
