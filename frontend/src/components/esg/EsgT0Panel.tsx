@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Card, Table, Tag, Space, Row, Col, Statistic, Empty, Spin, Select, Alert,
-  Button, message,
+  Button, Tooltip, message,
 } from 'antd'
 import { ReloadOutlined, DatabaseOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
@@ -179,10 +179,12 @@ const EsgT0Panel: React.FC = () => {
               <Statistic title="账户总数" value={data?.total || 0}
                 prefix={<DatabaseOutlined style={{ color: '#165dff' }} />} />
               <Statistic title="叶子账户" value={leafCount} />
-              <Statistic title="T0 余额合计（亿元）" value={(t0Sum / 1e8).toFixed(0)}
-                tooltip="仅叶子账户（排除汇总行，避免重复计算）" />
-              <Statistic title="主数据余额合计（亿元）" value={(mdSum / 1e8).toFixed(0)}
-                tooltip="仅叶子账户（排除汇总行，避免重复计算）" />
+              <Statistic title={<Tooltip title="仅叶子账户（排除汇总行，避免重复计算）">
+                <span>T0 余额合计（亿元）</span></Tooltip>}
+                value={(t0Sum / 1e8).toFixed(0)} />
+              <Statistic title={<Tooltip title="仅叶子账户（排除汇总行，避免重复计算）">
+                <span>主数据余额合计（亿元）</span></Tooltip>}
+                value={(mdSum / 1e8).toFixed(0)} />
             </Space>
           </Col>
           <Col span={8} style={{ textAlign: 'right' }}>
