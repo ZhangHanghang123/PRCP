@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Card, Form, Select, Button, Row, Col, Space, Tag, DatePicker, Empty,
-  Statistic, message, Spin, Table, Alert,
+  Statistic, message, Spin, Table, Alert, Tooltip,
 } from 'antd'
 import { ReloadOutlined, LineChartOutlined, FundOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
@@ -18,24 +18,50 @@ import {
 const DEFAULT_TENORS = [1, 3, 6, 12, 24, 36, 48, 60, 84, 120, 180, 240, 360]
 
 const EsgStepCurve: React.FC = () => {
-  const [sources, setSources] = useState<{ source: string; count: number }[]>([])
+  const [sources, setSources] = useState<{ source: string; count: number; min_date?: string; max_date?: string }[]>([])
   const [source, setSource] = useState<string>('ECB')
-  const [curveDate, setCurveDate] = useState<Dayjs>(dayjs('2024-06-03'))
+  const [curveDate, setCurveDate] = useState<Dayjs | null>(null)
   const [tenors, setTenors] = useState<number[]>(DEFAULT_TENORS)
   const [ratesPct, setRatesPct] = useState<number[]>([])
   const [loading, setLoading] = useState(false)
   const [curvePoint, setCurvePoint] = useState<YieldCurvePoint | null>(null)
 
+  // 该源在库里的实际日期区间
+  const sourceRange = useMemo(
+    () => sources.find((s) => s.source === source),
+    [sources, source])
+
+  /** 切源时把日期跳到该源最新可用日 —— 避免落在无数据的日期上 */
+  const pickLatestDate = (src: string, list: typeof sources) => {
+    const hit = list.find((s) => s.source === src)
+    if (hit?.max_date) {
+      setCurveDate(dayjs(hit.max_date))
+      return true
+    }
+    return false
+  }
+
   useEffect(() => {
     yieldCurveApi.sources().then((r) => {
       const items = r.items || []
       setSources(items)
-      if (items.length > 0 && !items.some((x) => x.source === source)) {
-        setSource(items[0].source)
+      if (items.length > 0) {
+        // 默认源优先 ECB（数据最全），否则取第一个可用源
+        const preferred = items.some((x: any) => x.source === 'ECB')
+          ? 'ECB' : items[0].source
+        setSource(preferred)
+        pickLatestDate(preferred, items)
       }
     }).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const handleSourceChange = (next: string) => {
+    setSource(next)
+    if (!pickLatestDate(next, sources)) {
+      message.warning(`${next} 源在曲线库中无可用日期`)
+    }
+  }
 
   const handleCalculate = async () => {
     if (!curveDate) {
@@ -62,9 +88,11 @@ const EsgStepCurve: React.FC = () => {
   }
 
   useEffect(() => {
+    // 等 sources 到位（此时 curveDate 已跳到最新可用日）再算一次
+    if (!curveDate || !sources.length) return
     handleCalculate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [curveDate?.format('YYYY-MM-DD'), source])
 
   const chartOption = useMemo(() => ({
     tooltip: {
@@ -129,6 +157,9 @@ const EsgStepCurve: React.FC = () => {
                   value={s.count}
                   valueStyle={{ fontSize: 14 }}
                 />
+                <div style={{ fontSize: 10, color: '#999', marginTop: 2 }}>
+                  {s.min_date ? `${s.min_date} ~ ${s.max_date}` : '无数据'}
+                </div>
               </Col>
             )
           })}
@@ -147,17 +178,26 @@ const EsgStepCurve: React.FC = () => {
           <Form.Item label="数据源">
             <Select
               value={source}
-              onChange={setSource}
+              onChange={handleSourceChange}
               style={{ width: 180 }}
               options={ESG_SOURCE_OPTIONS.map((x) => ({ value: x.value, label: x.label }))}
             />
           </Form.Item>
-          <Form.Item label="日期">
-            <DatePicker
-              value={curveDate}
-              onChange={setCurveDate}
-              format="YYYY-MM-DD"
-            />
+          <Form.Item label="日期"
+            extra={sourceRange
+              ? `可用区间 ${sourceRange.min_date} ~ ${sourceRange.max_date}`
+              : undefined}>
+            <Space size={4}>
+              <DatePicker
+                value={curveDate}
+                onChange={setCurveDate}
+                format="YYYY-MM-DD"
+                allowClear={false}
+              />
+              <Tooltip title="跳到该源最新可用日期">
+                <Button onClick={() => pickLatestDate(source, sources)}>最新</Button>
+              </Tooltip>
+            </Space>
           </Form.Item>
           <Form.Item label="期限（自定义）">
             <Select
