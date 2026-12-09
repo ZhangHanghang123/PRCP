@@ -196,7 +196,7 @@ async def bridge_infer(package_id: int, p: InferIn,
         ckpt = Path(p.checkpoint) if p.checkpoint else None
         out = esg_bridge.run_cda_inference(
             pt, mode=p.mode, checkpoint=ckpt, scenario_index=p.scenario_index,
-            timeout=p.timeout)
+            timeout=p.timeout, db=db)
         stats = esg_bridge.import_inference_output(db, rid, out["output_dir"])
         db.execute(text("""
             UPDATE prcp_esg_bridge_result SET status='SUCCESS', output_dir=:od,

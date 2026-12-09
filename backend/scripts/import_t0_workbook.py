@@ -271,6 +271,8 @@ def main():
                         (version,))
             op = cfg.get("operating_cost") or {}
             div = cfg.get("dividends") or {}
+            res = cfg.get("reserve_rule") or {}
+            layout = cfg.get("decision_bucket_layout") or {}
             glob = {
                 "horizon_months": cfg.get("horizon_months"),
                 "valuation_basis": cfg.get("valuation_basis"),
@@ -281,6 +283,27 @@ def main():
                 "operating_cost_monthly": op.get("monthly_total"),
                 "dividend_payout_ratio": div.get("payout_ratio")
                                        if isinstance(div, dict) else None,
+                "amount_unit": cfg.get("amount_unit"),
+                "cash_topup_enabled": 1 if cfg.get("cash_topup_enabled") else 0,
+                "minimum_cash_cny": cfg.get("minimum_cash_cny"),
+                "dividend_enabled": 1 if (div.get("enabled")
+                                          if isinstance(div, dict) else False) else 0,
+                "dividend_profit_threshold": div.get("profit_threshold")
+                                             if isinstance(div, dict) else None,
+                "dividend_cap_to_available_cash": 1 if (
+                    div.get("cap_to_available_cash")
+                    if isinstance(div, dict) else False) else 0,
+                "dividend_minimum_cash_retained": div.get("minimum_cash_retained")
+                                                  if isinstance(div, dict) else None,
+                "dividend_require_positive_equity": 1 if (
+                    div.get("require_positive_equity")
+                    if isinstance(div, dict) else False) else 0,
+                "reserve_account_code": res.get("reserve_account_code"),
+                "reserve_deposit_account_codes": json.dumps(
+                    res.get("deposit_account_codes") or [], ensure_ascii=False),
+                "reserve_principal_ratio": res.get("principal_ratio"),
+                "reserve_annual_interest_rate": res.get("annual_interest_rate"),
+                "decision_bucket_allocation": layout.get("long_bucket_allocation"),
             }
             ins = """
                 INSERT INTO prcp_esg_account_config
@@ -289,13 +312,29 @@ def main():
                  horizon_months, valuation_basis, growth_convention,
                  interest_mode, new_business_interest_rule, roe_add_dividends,
                  operating_cost_monthly, dividend_payout_ratio,
+                 amount_unit, cash_topup_enabled, minimum_cash_cny,
+                 dividend_enabled, dividend_profit_threshold,
+                 dividend_cap_to_available_cash, dividend_minimum_cash_retained,
+                 dividend_require_positive_equity,
+                 reserve_account_code, reserve_deposit_account_codes,
+                 reserve_principal_ratio, reserve_annual_interest_rate,
+                 decision_bucket_allocation,
                  config_file, config_sha256, created_by, updated_by)
                 VALUES (%(config_version)s, %(account_code)s, %(paper_role)s,
                  %(business_growth_rate_annual)s, %(model_controlled)s,
                  %(horizon_months)s, %(valuation_basis)s, %(growth_convention)s,
                  %(interest_mode)s, %(new_business_interest_rule)s,
                  %(roe_add_dividends)s, %(operating_cost_monthly)s,
-                 %(dividend_payout_ratio)s, %(config_file)s, %(config_sha256)s, 1, 1)
+                 %(dividend_payout_ratio)s,
+                 %(amount_unit)s, %(cash_topup_enabled)s, %(minimum_cash_cny)s,
+                 %(dividend_enabled)s, %(dividend_profit_threshold)s,
+                 %(dividend_cap_to_available_cash)s,
+                 %(dividend_minimum_cash_retained)s,
+                 %(dividend_require_positive_equity)s,
+                 %(reserve_account_code)s, %(reserve_deposit_account_codes)s,
+                 %(reserve_principal_ratio)s, %(reserve_annual_interest_rate)s,
+                 %(decision_bucket_allocation)s,
+                 %(config_file)s, %(config_sha256)s, 1, 1)
             """
             for a in acc_cfg:
                 cur.execute(ins, {
@@ -309,6 +348,24 @@ def main():
                 })
             conn.commit()
             print(f"prcp_esg_account_config 写入 {len(acc_cfg)} 条（version={version}）")
+
+            # ── 决策档（decision_bucket_layout）──
+            labels = layout.get("labels") or []
+            ranges = layout.get("month_ranges") or []
+            alloc = layout.get("long_bucket_allocation")
+            n_bucket = 0
+            for i, lab in enumerate(labels):
+                rng = ranges[i] if i < len(ranges) else [i + 1, i + 1]
+                cur.execute("""
+                    INSERT INTO prcp_esg_decision_bucket
+                    (config_version, bucket_index, label, month_from, month_to,
+                     is_long_bucket, long_bucket_allocation, created_by, updated_by)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,1,1)
+                """, (version, i + 1, lab, int(rng[0]), int(rng[1]),
+                      1 if int(rng[0]) != int(rng[1]) else 0, alloc))
+                n_bucket += 1
+            conn.commit()
+            print(f"prcp_esg_decision_bucket 写入 {n_bucket} 条")
 
             # ═══ 3) 校验：DB 回读 vs Excel ═══
             print("\n=== 校验（DB vs Excel）===")

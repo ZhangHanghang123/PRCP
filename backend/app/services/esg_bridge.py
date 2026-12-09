@@ -484,10 +484,18 @@ def run_cda_inference(pt_path: Path, mode: str = "bmd",
                       checkpoint: Optional[Path] = None, scenario_index: int = 0,
                       out_dir: Optional[Path] = None, timeout: int = 1800,
                       t0_dir: Optional[Path] = None,
-                      config: Optional[Path] = None) -> Dict:
+                      config: Optional[Path] = None,
+                      db: Optional[Session] = None) -> Dict:
     """调 citideepalm 推理入口；返回 {cmd, output_dir, duration_ms}
 
-    前置：需要 T0 工作簿（engine/data/t0/ 下 .xlsx）与 checkpoint（bmd_policy.pt / mm_policy.pt）
+    前置：需要 checkpoint（bmd_policy.pt / mm_policy.pt）
+
+    T0 与账户配置来源：**默认从数据库导出**
+      prcp_data_basic（T0 扩展列）        → T0 工作簿 xlsx
+      prcp_esg_account_config / _decision_bucket → accounts.json
+      导出物落在 WORK/engine_inputs/ 下，推理时用 --t0 / --config 指定，
+      使推理链不再直接依赖 citideepalm 仓库里的数据文件。
+      若显式传入 t0_dir / config 则优先用传入值。
 
     实现细节：走 /opt/citideepalm/prcp_infer_wrapper.py（PRCP 桥接专用包装器），
     其在启动时打 torch>=2.6 weights_only 兼容补丁后透传 run_bmd.py / run_neural.py，
@@ -513,6 +521,19 @@ def run_cda_inference(pt_path: Path, mode: str = "bmd",
             f"请先在 citideepalm 侧完成训练，或用 --checkpoint 指定路径"
         )
 
+    # ── T0 与配置：默认从库导出 ──
+    inputs_info = None
+    if db is not None and not (t0_dir and config):
+        from app.services import esg_t0_export
+        eng_dir = WORK / "engine_inputs"
+        try:
+            inputs_info = esg_t0_export.export_engine_inputs(db, eng_dir)
+            t0_dir = Path(inputs_info["t0"]["path"])
+            config = Path(inputs_info["config"]["path"])
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("从库导出引擎输入失败，回退到 citideepalm 默认文件: %s", exc)
+            t0_dir, config = None, None
+
     cmd = [
         PY, *argv,
         "--market", str(pt_path),
@@ -531,7 +552,8 @@ def run_cda_inference(pt_path: Path, mode: str = "bmd",
     dur = int((time.time() - t0) * 1000)
     if proc.returncode != 0:
         raise RuntimeError(f"citideepalm 推理失败: {proc.stderr[-800:] or proc.stdout[-800:]}")
-    return {"cmd": " ".join(cmd), "output_dir": out_dir, "duration_ms": dur}
+    return {"cmd": " ".join(cmd), "output_dir": out_dir, "duration_ms": dur,
+            "engine_inputs": inputs_info}
 
 
 def _find_checkpoint(mode: str) -> Optional[Path]:
