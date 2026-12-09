@@ -271,6 +271,11 @@ def main():
             version = "v1"
             cur.execute("DELETE FROM prcp_esg_account_config WHERE config_version=%s",
                         (version,))
+            cur.execute("DELETE FROM prcp_esg_account_config WHERE config_version=%s",
+                        (version,))
+            cur.execute("DELETE FROM prcp_esg_decision_bucket WHERE config_version=%s",
+                        (version,))
+            conn.commit()
             op = cfg.get("operating_cost") or {}
             div = cfg.get("dividends") or {}
             res = cfg.get("reserve_rule") or {}
