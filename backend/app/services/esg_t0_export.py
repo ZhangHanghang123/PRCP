@@ -157,14 +157,14 @@ def export_t0_workbook(db: Session, out_path: Path) -> Dict:
         ws.cell(r, COL_RISK_WEIGHT, _num(vals[12]))
         ws.cell(r, COL_ASF, _num(vals[13]))
         ws.cell(r, COL_HQLA, _num(vals[14]))
-        # 桶：orig 66 / rem 66 / rate 66
+        # 桶：orig 66 / rem 66 / rate 66（SELECT 顺序 orig→rem→rate）
         base = n_fixed
         for i in range(66):
             ws.cell(r, COL_ORIG_START + i, _num(vals[base + i]))
         for i in range(66):
-            ws.cell(r, COL_RATE_START + i, _num(vals[base + 66 + i]))
+            ws.cell(r, COL_RATE_START + i, _num(vals[base + 132 + i]))
         for i in range(66):
-            ws.cell(r, COL_REM_START + i, _num(vals[base + 132 + i]))
+            ws.cell(r, COL_REM_START + i, _num(vals[base + 66 + i]))
         written += 1
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
