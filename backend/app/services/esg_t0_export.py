@@ -109,7 +109,7 @@ def export_t0_workbook(db: Session, out_path: Path) -> Dict:
     if not rows:
         raise ValueError(f"prcp_data_basic 在 {data_date} 无数据")
 
-    n_fixed = 16
+    n_fixed = 15   # node_code..t0_hqla_factor 共 15 列
     names = [f"col{i+1}" for i in range(n_fixed)] + bucket_cols
 
     wb = Workbook()
