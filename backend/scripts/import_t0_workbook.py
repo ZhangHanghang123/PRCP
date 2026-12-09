@@ -209,8 +209,14 @@ def main():
     try:
         with conn.cursor() as cur:
             # ═══ 1) prcp_data_basic 扩展列 ═══
+            # 注意：current_balance / avg_balance / weighted_rate / interest_amount
+            #   属 PRCP 主数据口径（中信基础数据），与 T0 快照口径数值不同，
+            #   因此 T0 值写入 t0_* 列并存，不覆盖主数据列。
             upd_cols = ["currency_code", "item_no", "item_seq", "recon_name",
                         "paper_role", "business_growth_rate_annual",
+                        "t0_current_balance", "t0_avg_balance",
+                        "t0_weighted_rate", "t0_interest_amount",
+                        "t0_risk_weight", "t0_asf_rsf", "t0_hqla_factor",
                         "t0_source_file", "t0_source_sheet", "t0_source_sha256"]
             for b in BUCKET_ORDER:
                 upd_cols.append(f"orig_{b}")
@@ -235,6 +241,13 @@ def main():
                     "recon_name": row["recon_name"],
                     "paper_role": a.get("paper_role"),
                     "business_growth_rate_annual": a.get("business_growth_rate_annual"),
+                    "t0_current_balance": row["balance"],
+                    "t0_avg_balance": row["avg_balance"],
+                    "t0_weighted_rate": row["rate"],
+                    "t0_interest_amount": row["interest_amount"],
+                    "t0_risk_weight": row["risk_weight"],
+                    "t0_asf_rsf": row["asf_rsf"],
+                    "t0_hqla_factor": row["hqla_factor"],
                     "t0_source_file": str(args.t0),
                     "t0_source_sheet": SHEET,
                     "t0_source_sha256": t0_sha,
@@ -303,9 +316,10 @@ def main():
             bad = []
             for row in rows:
                 cur.execute(
-                    "SELECT current_balance, orig_m1, orig_y25, orig_other, "
-                    "rem_m1, rem_y25, orig_rate_m1, orig_rate_y30, "
-                    "orig_rate_other, currency_code, paper_role "
+                    "SELECT t0_current_balance, t0_weighted_rate, t0_avg_balance, "
+                    "orig_m1, orig_y25, orig_other, rem_m1, rem_y25, rem_other, "
+                    "orig_rate_m1, orig_rate_y30, orig_rate_other, "
+                    "currency_code, paper_role, t0_source_sha256 "
                     "FROM prcp_data_basic WHERE node_code=%s AND is_deleted=0",
                     (row["node_code"],))
                 db = cur.fetchone()
@@ -313,15 +327,18 @@ def main():
                     bad.append((row["node_code"], "DB 无此账户"))
                     continue
                 pairs = [
-                    ("balance", db[0], row["balance"]),
-                    ("orig_m1", db[1], row["orig"][0]),
-                    ("orig_y25", db[2], row["orig"][63]),
-                    ("orig_other", db[3], row["orig"][65]),
-                    ("rem_m1", db[4], row["rem"][0]),
-                    ("rem_y25", db[5], row["rem"][63]),
-                    ("orig_rate_m1", db[6], row["rate"][0]),
-                    ("orig_rate_y30", db[7], row["rate"][64]),
-                    ("orig_rate_other", db[8], row["rate"][65]),
+                    ("t0_current_balance", db[0], row["balance"]),
+                    ("t0_weighted_rate", db[1], row["rate"]),
+                    ("t0_avg_balance", db[2], row["avg_balance"]),
+                    ("orig_m1", db[3], row["orig"][0]),
+                    ("orig_y25", db[4], row["orig"][63]),
+                    ("orig_other", db[5], row["orig"][65]),
+                    ("rem_m1", db[6], row["rem"][0]),
+                    ("rem_y25", db[7], row["rem"][63]),
+                    ("rem_other", db[8], row["rem"][65]),
+                    ("orig_rate_m1", db[9], row["rate"][0]),
+                    ("orig_rate_y30", db[10], row["rate"][64]),
+                    ("orig_rate_other", db[11], row["rate"][65]),
                 ]
                 for name, dv, xv in pairs:
                     checks += 1
@@ -333,6 +350,11 @@ def main():
                         continue
                     if abs(float(dv) - float(xv)) > max(1e-6, abs(float(xv)) * 1e-9):
                         bad.append((row["node_code"], f"{name}: db={dv} xlsx={xv}"))
+                if db[12] != row["currency_code"]:
+                    bad.append((row["node_code"],
+                                f"currency: db={db[12]} xlsx={row['currency_code']}"))
+                if db[14] != t0_sha:
+                    bad.append((row["node_code"], "t0_source_sha256 不一致"))
             print(f"  逐格核对 {checks} 项，不一致 {len(bad)} 项")
             for code, msg in bad[:10]:
                 print(f"    ✗ {code}: {msg}")
