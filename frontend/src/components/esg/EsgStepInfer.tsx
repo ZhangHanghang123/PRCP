@@ -10,6 +10,7 @@ import {
 } from 'antd'
 import {
   ReloadOutlined, RocketOutlined, LineChartOutlined, HistoryOutlined,
+  AreaChartOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -89,16 +90,16 @@ const EsgStepInfer: React.FC<{ onGoAnalysis: (resultId: number) => void }> = ({ 
     { title: '耗时', dataIndex: 'duration_ms', width: 80, render: fmtMs },
     { title: '时间', dataIndex: 'created_at', width: 160,
       render: (v?: string) => v?.substring(0, 19)?.replace('T', ' ') },
-    { title: '操作', width: 180, fixed: 'right',
+    { title: '操作', width: 170, fixed: 'right',
       render: (_: any, r: EsgBridgeResult) => (
-        <Space size={6}>
+        <Space size={8}>
           {r.status === 'SUCCESS' ? (
             <>
               <Button size="small" icon={<LineChartOutlined />}
                 onClick={() => setResultId(r.result_id)}>详情</Button>
               <Tooltip title="去结果分析">
-                <Button size="small" type="primary" ghost
-                  onClick={() => onGoAnalysis(r.result_id)}>分析</Button>
+                <Button size="small" icon={<AreaChartOutlined />}
+                  onClick={() => onGoAnalysis(r.result_id)} />
               </Tooltip>
             </>
           ) : (

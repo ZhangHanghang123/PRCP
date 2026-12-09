@@ -166,7 +166,7 @@ const EsgStepScheme: React.FC<{ onGoGenerate: () => void }> = ({ onGoGenerate })
             </Popconfirm>
           </Tooltip>
           <Tooltip title="去生成情景包">
-            <Button size="small" type="primary" ghost icon={<RocketOutlined />}
+            <Button size="small" icon={<RocketOutlined />}
               onClick={onGoGenerate} />
           </Tooltip>
         </Space>
