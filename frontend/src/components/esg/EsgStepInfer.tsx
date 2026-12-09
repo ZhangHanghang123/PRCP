@@ -89,9 +89,9 @@ const EsgStepInfer: React.FC<{ onGoAnalysis: (resultId: number) => void }> = ({ 
     { title: '耗时', dataIndex: 'duration_ms', width: 80, render: fmtMs },
     { title: '时间', dataIndex: 'created_at', width: 160,
       render: (v?: string) => v?.substring(0, 19)?.replace('T', ' ') },
-    { title: '操作', width: 150, fixed: 'right',
+    { title: '操作', width: 180, fixed: 'right',
       render: (_: any, r: EsgBridgeResult) => (
-        <Space size={4}>
+        <Space size={6}>
           {r.status === 'SUCCESS' ? (
             <>
               <Button size="small" icon={<LineChartOutlined />}

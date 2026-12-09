@@ -23,16 +23,11 @@ import EsgStepInfer from '../components/esg/EsgStepInfer'
 import EsgStepAnalysis from '../components/esg/EsgStepAnalysis'
 
 const STEP_ITEMS = [
-  { title: '方案定义', icon: <FolderOutlined />,
-    desc: '数据源、期限、情景数、种子' },
-  { title: '曲线准备', icon: <LineChartOutlined />,
-    desc: 'Svensson 还原 / 中债真实曲线' },
-  { title: '情景生成', icon: <DatabaseOutlined />,
-    desc: '16 期限 CSV → HJM → market.pt' },
-  { title: '策略推理', icon: <RocketOutlined />,
-    desc: 'BMD / neural 策略跑账户账本' },
-  { title: '结果分析', icon: <AreaChartOutlined />,
-    desc: '余额走势、PCA、利率情景、期末摘要' },
+  { title: '方案定义', icon: <FolderOutlined />, desc: '参数配置' },
+  { title: '曲线准备', icon: <LineChartOutlined />, desc: '曲线校对' },
+  { title: '情景生成', icon: <DatabaseOutlined />, desc: 'HJM 生成' },
+  { title: '策略推理', icon: <RocketOutlined />, desc: '策略跑账本' },
+  { title: '结果分析', icon: <AreaChartOutlined />, desc: '多维分析' },
 ]
 
 const EsgWorkflow: React.FC = () => {
@@ -63,7 +58,9 @@ const EsgWorkflow: React.FC = () => {
           message={
             <Space size={16} wrap>
               <span style={{ fontSize: 12 }}>
-                端到端链路：方案定义 → 曲线准备 → 情景生成 → 策略推理 → 结果分析
+                方案定义 → 曲线准备（Svensson 还原 / 中债真实曲线）→ 情景生成（16 期限 CSV →
+                citideepalm HJM → market.pt）→ 策略推理（BMD / neural 跑账户账本）→
+                结果分析（余额走势、PCA 因子、利率情景、期末摘要）
               </span>
               <Tag color="orange" style={{ fontSize: 11 }}>
                 研究用途，非生产口径
