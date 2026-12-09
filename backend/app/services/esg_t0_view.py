@@ -26,27 +26,23 @@ def _num(v):
 
 def list_t0_accounts(db: Session, limit: int = 100) -> Dict:
     """T0 账户册摘要（prcp_data_basic，含 T0 与主数据双口径）"""
-    rows = db.execute(text("""
-        SELECT node_code, node_name, category, is_leaf, node_level, parent_code,
-               current_balance, t0_current_balance, t0_weighted_rate,
-               t0_avg_balance, t0_risk_weight, t0_asf_rsf, t0_hqla_factor,
-               currency_code, item_no, recon_name,
-               paper_role, business_growth_rate_annual,
-               t0_source_file, t0_source_sha256, data_date,
-               {orig_non_null}, {rem_non_null}, {rate_non_null}
-        FROM prcp_data_basic
-        WHERE is_deleted=0
-        ORDER BY node_code
-        LIMIT :lim
-    """), {
-        "lim": limit,
-        "orig_non_null": "+".join(
-            f"(orig_{b} IS NOT NULL)" for b in BUCKET_ORDER),
-        "rem_non_null": "+".join(
-            f"(rem_{b} IS NOT NULL)" for b in BUCKET_ORDER),
-        "rate_non_null": "+".join(
-            f"(orig_rate_{b} IS NOT NULL)" for b in BUCKET_ORDER),
-    }).fetchall()
+    # 注意：SQLAlchemy 的 text() 不做 {param} 格式化，动态列必须用 f-string 拼
+    sql = (
+        "SELECT node_code, node_name, category, is_leaf, node_level, parent_code, "
+        "       current_balance, t0_current_balance, t0_weighted_rate, "
+        "       t0_avg_balance, t0_risk_weight, t0_asf_rsf, t0_hqla_factor, "
+        "       currency_code, item_no, recon_name, "
+        "       paper_role, business_growth_rate_annual, "
+        "       t0_source_file, t0_source_sha256, data_date, "
+        + "+".join(f"(orig_{b} IS NOT NULL)" for b in BUCKET_ORDER) + ", "
+        + "+".join(f"(rem_{b} IS NOT NULL)" for b in BUCKET_ORDER) + ", "
+        + "+".join(f"(orig_rate_{b} IS NOT NULL)" for b in BUCKET_ORDER) + " "
+        "FROM prcp_data_basic "
+        "WHERE is_deleted=0 "
+        "ORDER BY node_code "
+        "LIMIT :lim"
+    )
+    rows = db.execute(text(sql), {"lim": limit}).fetchall()
 
     items = []
     for r in rows:
