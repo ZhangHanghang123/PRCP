@@ -136,12 +136,13 @@ def export_t0_workbook(db: Session, out_path: Path) -> Dict:
     for c, h in enumerate(headers, start=1):
         ws.cell(2, c, h)
 
-    date_compact = data_date.replace("-", "")
+    # 数据日期写 ISO 串：引擎 _source_date 对 str 走 date.fromisoformat 分支，
+    # 而 8 位数字串会被原样保留成 "20251231"，与 market 的 initial_date 不匹配
     written = 0
     for r, row in enumerate(rows, start=3):
         vals = list(row)
         # 前 16 列按引擎契约重排
-        ws.cell(r, COL_DATA_DATE, date_compact)
+        ws.cell(r, COL_DATA_DATE, data_date)
         ws.cell(r, COL_BANK_NO, vals[6])
         ws.cell(r, COL_BATCH_NO, vals[7])
         ws.cell(r, COL_CURRENCY, vals[2])
