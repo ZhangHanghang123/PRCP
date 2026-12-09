@@ -6,14 +6,17 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Card, Form, Select, Button, Row, Col, Space, Tag, DatePicker, Empty,
-  Statistic, message, Spin, Table, Alert, Tooltip,
+  Statistic, message, Spin, Table, Alert, Tooltip, Tabs,
 } from 'antd'
-import { ReloadOutlined, LineChartOutlined, FundOutlined } from '@ant-design/icons'
+import {
+  ReloadOutlined, LineChartOutlined, FundOutlined, DatabaseOutlined,
+} from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import dayjs, { Dayjs } from 'dayjs'
 import {
   yieldCurveApi, ESG_SOURCE_OPTIONS, YieldCurvePoint,
 } from '../../api/esg'
+import EsgT0Panel from './EsgT0Panel'
 
 const DEFAULT_TENORS = [1, 3, 6, 12, 24, 36, 48, 60, 84, 120, 180, 240, 360]
 
@@ -138,7 +141,7 @@ const EsgStepCurve: React.FC = () => {
   const longRate = ratesPct[ratesPct.length - 1]
   const slope = shortRate != null && longRate != null ? longRate - shortRate : null
 
-  return (
+  const curveTab = (
     <div>
       <Card size="small" style={{ marginBottom: 12 }}>
         <Row gutter={16}>
@@ -276,6 +279,23 @@ const EsgStepCurve: React.FC = () => {
           )}
         </Spin>
       </Card>
+    </div>
+  )
+
+  return (
+    <div>
+      <Tabs defaultActiveKey="curve" items={[
+        {
+          key: 'curve',
+          label: <Space><LineChartOutlined />曲线还原</Space>,
+          children: curveTab,
+        },
+        {
+          key: 't0',
+          label: <Space><DatabaseOutlined />账户册 T0</Space>,
+          children: <EsgT0Panel />,
+        },
+      ]} />
     </div>
   )
 }

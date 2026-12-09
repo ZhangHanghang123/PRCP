@@ -258,6 +258,11 @@ export const esgBridgeApi = {
     http.get(`/esg-bridge/packages/${id}/scenarios`, {
       params, timeout: 120000,
     }).then((r) => r.data),
+  // ── 账户册 T0（数据源 prcp_data_basic，全部从库取）──
+  listT0Accounts: (params: { limit?: number } = {}) =>
+    http.get('/esg/accounts/t0', { params }).then((r) => r.data),
+  getT0AccountDetail: (nodeCode: string) =>
+    http.get(`/esg/accounts/t0/${nodeCode}`, { timeout: 60000 }).then((r) => r.data),
   infer: (packageId: number, data: { mode?: string; scenario_index?: number; checkpoint?: string; timeout?: number }) =>
     http.post(`/esg-bridge/packages/${packageId}/infer`, data, { timeout: 600000 }).then((r) => r.data),
   listResults: (params: { package_id?: number; limit?: number } = {}) =>

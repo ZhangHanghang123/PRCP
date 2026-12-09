@@ -355,3 +355,24 @@ async def bridge_package_scenarios(
             quantile_tenors=qt)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(500, f"情景分析失败: {exc}")
+
+
+# ── ⑨ 账户册 T0 视图（数据源 prcp_data_basic，全部从库取）──
+@router.get("/esg/accounts/t0")
+async def esg_t0_accounts(limit: int = Query(100, ge=1, le=500),
+                          db: Session = Depends(get_db),
+                          user=Depends(get_current_user)):
+    """T0 账户册摘要列表（含 T0 与主数据双口径 + 溯源指纹）"""
+    from app.services import esg_t0_view
+    return esg_t0_view.list_t0_accounts(db, limit)
+
+
+@router.get("/esg/accounts/t0/{node_code}")
+async def esg_t0_account_detail(node_code: str, db: Session = Depends(get_db),
+                                user=Depends(get_current_user)):
+    """单个账户的 66 期限桶明细（原始本金 / 剩余本金 / 原始利率）"""
+    from app.services import esg_t0_view
+    try:
+        return esg_t0_view.get_t0_account_detail(db, node_code)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
