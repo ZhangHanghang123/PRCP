@@ -165,10 +165,10 @@ const EsgT0Panel: React.FC = () => {
   ]
 
   const leafCount = data?.items.filter((x) => x.is_leaf).length || 0
-  const t0Sum = data?.items.reduce(
-    (a, x) => a + (x.t0_current_balance || 0), 0) || 0
-  const mdSum = data?.items.reduce(
-    (a, x) => a + (x.current_balance || 0), 0) || 0
+  // 只统计叶子账户：汇总行的余额是子节点之和，全量相加会重复计算
+  const leafItems = data?.items.filter((x) => x.is_leaf) || []
+  const t0Sum = leafItems.reduce((a, x) => a + (x.t0_current_balance || 0), 0)
+  const mdSum = leafItems.reduce((a, x) => a + (x.current_balance || 0), 0)
 
   return (
     <div>
@@ -179,8 +179,10 @@ const EsgT0Panel: React.FC = () => {
               <Statistic title="账户总数" value={data?.total || 0}
                 prefix={<DatabaseOutlined style={{ color: '#165dff' }} />} />
               <Statistic title="叶子账户" value={leafCount} />
-              <Statistic title="T0 余额合计（亿元）" value={(t0Sum / 1e8).toFixed(0)} />
-              <Statistic title="主数据余额合计（亿元）" value={(mdSum / 1e8).toFixed(0)} />
+              <Statistic title="T0 余额合计（亿元）" value={(t0Sum / 1e8).toFixed(0)}
+                tooltip="仅叶子账户（排除汇总行，避免重复计算）" />
+              <Statistic title="主数据余额合计（亿元）" value={(mdSum / 1e8).toFixed(0)}
+                tooltip="仅叶子账户（排除汇总行，避免重复计算）" />
             </Space>
           </Col>
           <Col span={8} style={{ textAlign: 'right' }}>
