@@ -57,6 +57,14 @@ def on_startup():
     except Exception as e:
         log.error(f"❌ 初始化失败: {e}")
 
+    # 后台预热 ESG 情景包的 market.pt 解析缓存：
+    # 让「结果分析」首屏不必等 10~20 秒的实时解析（不阻塞启动）
+    try:
+        from app.services.esg_bridge import warm_all_scenario_caches
+        warm_all_scenario_caches()
+    except Exception as e:
+        log.warning(f"⚠ 情景缓存预热未启动: {e}")
+
 
 @app.get("/prcp/api/health")
 async def health():

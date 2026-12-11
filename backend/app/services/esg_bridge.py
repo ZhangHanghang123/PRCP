@@ -294,6 +294,13 @@ def import_market_pt(db: Session, pt_path: Path, scheme_id: Optional[int],
         params["_pca_rows"] = n_pca
     except Exception as exc:  # noqa: BLE001
         logger.warning("PCA 因子落库失败（不影响桥接包）: %s", exc)
+
+    # 后台预热情景解析缓存（让「结果分析」首屏不用等 10~20 秒）
+    try:
+        _warm_scenario_cache(pt_path)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("情景缓存预热启动失败: %s", exc)
+
     return package_id
 
 
@@ -621,6 +628,47 @@ def _load_scenarios_cached(pt_path: Path) -> Dict:
     }
     _SCENARIO_CACHE[key] = data
     return data
+
+
+def _warm_scenario_cache(pt_path: Path) -> None:
+    """后台预热 market.pt 解析缓存
+
+    market.pt 解析（torch.load + numpy 换算）约 10~20 秒，若等用户点开
+    「结果分析」才解析，首屏会长时间转圈。这里在生成包后就后台解析好。
+    """
+    import threading
+
+    def _run():
+        try:
+            _load_scenarios_cached(pt_path)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("情景缓存预热失败: %s", exc)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
+def warm_all_scenario_caches() -> None:
+    """后台预热所有成功情景包的 market.pt 解析缓存（服务启动时调用）"""
+    import threading
+
+    def _run():
+        try:
+            from app.database import SessionLocal
+            from sqlalchemy import text as _t
+            with SessionLocal() as s:
+                rows = s.execute(_t(
+                    "SELECT market_pt_path FROM prcp_esg_bridge_package "
+                    "WHERE status='SUCCESS'")).fetchall()
+            for (p,) in rows:
+                try:
+                    _load_scenarios_cached(Path(p))
+                    logger.info("情景缓存预热完成: %s", p)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("情景缓存预热失败 %s: %s", p, exc)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("批量预热失败: %s", exc)
+
+    threading.Thread(target=_run, daemon=True).start()
 
 
 def analyze_scenarios(pt_path: Path, curve_limit: int = 10,

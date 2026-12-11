@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from pathlib import Path
@@ -350,7 +351,10 @@ async def bridge_package_scenarios(
         except ValueError:
             raise HTTPException(400, "quantiles 必须是逗号分隔的整数（月）")
     try:
-        return esg_bridge.analyze_scenarios(
+        # market.pt 解析是 CPU 密集（torch.load + numpy 换算，首次约 10~20 秒），
+        # 放到线程池执行，避免阻塞事件循环（uvicorn 单 worker 会连带卡住其他请求）
+        return await asyncio.to_thread(
+            esg_bridge.analyze_scenarios,
             pt, curve_limit=curve_limit, month=month, scenario=scenario,
             quantile_tenors=qt)
     except Exception as exc:  # noqa: BLE001
