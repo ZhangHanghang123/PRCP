@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESG 场景工厂 · 需求与设计说明书</title>
+<style>
+  :root{
+    --brand:#534AB7; --brand-l:#8B84D6; --brand-d:#3A3480;
+    --ok:#1D9E75; --warn:#BA7517; --err:#D32029; --info:#165DFF;
+    --ink:#1F2329; --ink2:#4E5969; --ink3:#86909C; --line:#E5E6EB;
+    --bg:#F7F8FA; --card:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 28px 80px}
+  header.top{background:linear-gradient(135deg,#534AB7 0%,#8B84D6 55%,#1D9E75 130%);
+    color:#fff;padding:36px 40px;border-radius:14px;margin-bottom:26px}
+  header.top h1{margin:0 0 8px;font-size:27px;letter-spacing:.5px}
+  header.top .sub{opacity:.9;font-size:14px}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:18px;font-size:12.5px}
+  .meta div{background:rgba(255,255,255,.16);padding:6px 13px;border-radius:6px}
+  .meta b{opacity:.75;font-weight:400;margin-right:6px}
+  h2{font-size:20px;margin:38px 0 14px;padding-left:12px;border-left:4px solid var(--brand);color:var(--brand-d)}
+  h3{font-size:16px;margin:24px 0 10px;color:var(--ink)}
+  h4{font-size:14px;margin:16px 0 8px;color:var(--ink2)}
+  p{margin:8px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.8px;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#F2F3F5;font-weight:600;color:var(--ink2);white-space:nowrap}
+  tbody tr:nth-child(even){background:#FAFAFB}
+  td code,p code,li code{background:#F2F3F5;padding:1px 5px;border-radius:4px;
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;color:#C7254E}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;
+    border:1px solid transparent;white-space:nowrap}
+  .t-b{background:#E8F3FF;color:#165DFF;border-color:#B3D4FF}
+  .t-g{background:#E8FFF3;color:#0F7A5A;border-color:#B3EBD0}
+  .t-o{background:#FFF7E6;color:#AD6800;border-color:#FFD591}
+  .t-r{background:#FFECE8;color:#CB2634;border-color:#FFA39E}
+  .t-p{background:#F5F0FF;color:#534AB7;border-color:#D3C6FF}
+  .t-n{background:#F2F3F5;color:#4E5969;border-color:#D9DBE0}
+  .flow{display:flex;align-items:stretch;gap:0;margin:18px 0;flex-wrap:wrap}
+  .step{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);
+    border-radius:9px;padding:14px 16px;position:relative}
+  .step .n{font-size:11px;color:var(--brand);font-weight:700;letter-spacing:1px}
+  .step .t{font-size:14.5px;font-weight:600;margin:3px 0 6px}
+  .step .d{font-size:12px;color:var(--ink2);line-height:1.6}
+  .step .tbl{margin-top:9px;font-size:11px;color:var(--ink3);border-top:1px dashed var(--line);padding-top:7px}
+  .arrow{display:flex;align-items:center;padding:0 9px;color:var(--brand-l);font-size:19px}
+  .note{background:#F7F8FA;border-left:3px solid var(--info);padding:11px 15px;
+    margin:12px 0;border-radius:0 7px 7px 0;font-size:13px;color:var(--ink2)}
+  .note.warn{border-color:var(--warn)}
+  .note.err{border-color:var(--err)}
+  .note.ok{border-color:var(--ok)}
+  .note b{color:var(--ink)}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:4px 0}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 22px;margin-bottom:20px}
+  .toc ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:34px;font-size:13px}
+  .toc a{color:var(--brand-d);text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}.toc ol{columns:1}}
+  .kv{font-size:13px}
+  .kv td:first-child{width:150px;background:#FAFAFB;color:var(--ink2);font-weight:600}
+  svg{display:block;max-width:100%;height:auto;margin:10px auto}
+  .figcap{text-align:center;font-size:12px;color:var(--ink3);margin-top:-4px}
+  .mono{font-family:"SFMono-Regular",Consolas,monospace;font-size:12px}
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--ink3)}
+  .reqid{font-family:Consolas,monospace;font-weight:700;color:var(--brand);
+    background:#F5F0FF;padding:1px 6px;border-radius:4px;font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>ESG 场景工厂 · 需求与设计说明书</h1>
+  <div class="sub">PRCP 组算平台 · 情景分析（ESG / citideepalm HJM 桥接）</div>
+  <div class="meta">
+    <div><b>文档版本</b>V1.0</div>
+    <div><b>编制日期</b>2026-12-11</div>
+    <div><b>模块路由</b>/prcp/esg</div>
+    <div><b>后端服务</b>prcp-backend :8006</div>
+    <div><b>引擎</b>citideepalm HJM 5F / 65 决策档</div>
+    <div><b>定位</b>市场情景侧（不含策略推理）</div>
+  </div>
+</header>
+
+<div class="toc">
+  <b style="font-size:13.5px">目录</b>
+  <ol>
+    <li><a href="#s1">模块概述与定位</a></li>
+    <li><a href="#s2">需求说明</a></li>
+    <li><a href="#s3">总体设计</a></li>
+    <li><a href="#s4">数据表结构</a></li>
+    <li><a href="#s5">数据来源与落库</a></li>
+    <li><a href="#s6">前台页面 ↔ 后台表映射</a></li>
+    <li><a href="#s7">接口清单</a></li>
+    <li><a href="#s8">口径声明与已知边界</a></li>
+    <li><a href="#s9">附录</a></li>
+  </ol>
+</div>
+
+<!-- ============ 一 ============ -->
+<h2 id="s1">一、模块概述与定位</h2>
+
+<div class="card">
+  <p><b>ESG 场景工厂</b>是 PRCP 组算平台的市场情景生成与分析模块。它把<b>真实中债国债收益率曲线</b>（或 PRCP 曲线库中的 Svensson 参数曲线）加工成可复用的<b>利率情景包</b>，并对情景包做主成分分解（PCA）与多维情景刻画，供银行司库 / 资产负债管理做利率风险与情景压力分析。</p>
+  <p>本模块与 <code>citideepalm</code>（PRCP 资产负债策略研究平台）之间通过 <b>PRCP 桥接层</b>打通：PRCP 负责取数与落库，citideepalm 负责 HJM 情景生成与策略推理算法。</p>
+</div>
+
+<h3>1.1 本期定位（范围边界）</h3>
+<div class="note ok">
+  <b>本期只做「市场情景侧」</b>：<code>方案定义 → 曲线准备 → 情景生成 → 结果分析</code> 四步，
+  <b>暂不调用策略推理</b>（BMD / neural 账户账本推演）。因此账户册 T0 快照不进入本流程的页面展示
+  （它只在库中作为引擎输入留存，见 §5.3）。
+</div>
+
+<h3>1.2 四步流程总览</h3>
+<div class="flow">
+  <div class="step">
+    <div class="n">STEP 1</div><div class="t">方案定义</div>
+    <div class="d">定义情景方案：数据源、起止日期、情景数、随机种子、状态流转</div>
+    <div class="tbl">主表：<code>prcp_esg_scheme</code></div>
+  </div>
+  <div class="arrow">→</div>
+  <div class="step">
+    <div class="n">STEP 2</div><div class="t">曲线准备</div>
+    <div class="d">校对收益率曲线：曲线库分源统计 + Svensson 参数还原 + 期限点值表</div>
+    <div class="tbl">主表：<code>prcp_esg_curve_point</code></div>
+  </div>
+  <div class="arrow">→</div>
+  <div class="step">
+    <div class="n">STEP 3</div><div class="t">情景生成</div>
+    <div class="d">导出 16 期限历史 CSV → citideepalm HJM → market.pt 落库 + PCA 因子入库</div>
+    <div class="tbl">主表：<code>prcp_esg_bridge_package</code><br><code>prcp_esg_bridge_pca</code></div>
+  </div>
+  <div class="arrow">→</div>
+  <div class="step">
+    <div class="n">STEP 4</div><div class="t">结果分析</div>
+    <div class="d">基于情景包呈现两部分：PCA 因子 + 利率情景（曲线族/分位数带/期限结构/因子序列）</div>
+    <div class="tbl">主表：<code>prcp_esg_bridge_package</code><br><code>prcp_esg_bridge_pca</code><br>+ market.pt</div>
+  </div>
+</div>
+
+<h3>1.3 模块边界</h3>
+<table>
+  <thead><tr><th style="width:120px">维度</th><th>属于 ESG 工厂</th><th>不属于 ESG 工厂</th></tr></thead>
+  <tbody>
+    <tr><td>数据职责</td><td>曲线、情景包、PCA 因子、方案配置</td><td>账户册主数据（数据维护模块）、科目体系（prcp_coa_node）</td></tr>
+    <tr><td>算法职责</td><td>调用 citideepalm HJM 生成</td><td>HJM 模型实现、策略推理、账户账本推演</td></tr>
+    <tr><td>本期不做</td><td colspan="2">策略推理入口与结果展示（后端端点与历史数据全部保留，便于后续启用）</td></tr>
+    <tr><td>口径</td><td colspan="2">研究用途，非生产口径（<code>production_approved=false</code> / <code>real_bank_accepted=false</code>）</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 二 ============ -->
+<h2 id="s2">二、需求说明</h2>
+
+<h3>2.1 功能需求</h3>
+<table>
+  <thead><tr><th style="width:78px">编号</th><th style="width:110px">所属步骤</th><th>需求描述</th><th style="width:210px">实现载体</th></tr></thead>
+  <tbody>
+    <tr><td><span class="reqid">FR-01</span></td><td>方案定义</td><td>方案列表展示：编码、名称、数据源、起止日期、生成参数、状态、生成次数；支持按数据源筛选</td><td><code>EsgStepScheme.tsx</code></td></tr>
+    <tr><td><span class="reqid">FR-02</span></td><td>方案定义</td><td>方案 CRUD：新建 / 编辑 / 删除 / 克隆（克隆自动生成新编码）</td><td><code>esgApi.create/update/delete/cloneScheme</code></td></tr>
+    <tr><td><span class="reqid">FR-03</span></td><td>方案定义</td><td>状态流转：DRAFT / READY / ARCHIVED</td><td><code>prcp_esg_scheme.status</code></td></tr>
+    <tr><td><span class="reqid">FR-04</span></td><td>曲线准备</td><td>曲线库分源统计：各源条数 + 可用日期区间；点值口径源明确标注</td><td><code>GET /esg/curves/sources</code></td></tr>
+    <tr><td><span class="reqid">FR-05</span></td><td>曲线准备</td><td>Svensson 曲线还原：按「数据源 + 日期 + 自定义期限数组」还原收益率曲线，输出曲线图 + 短端/长端/期限溢价/期限点数 + Svensson 6 参数 + 期限利率明细表</td><td><code>POST /esg/curves/{date}/rates</code></td></tr>
+    <tr><td><span class="reqid">FR-06</span></td><td>曲线准备</td><td>切源时日期自动跳到该源最新可用日（避免落在无数据日期）</td><td><code>EsgStepCurve.pickLatestDate</code></td></tr>
+    <tr><td><span class="reqid">FR-07</span></td><td>情景生成</td><td>生成情景包：选择数据源（CNYBOND 真实中债 / ECB / FRB / CUSTOM / BANK）、起止日期、情景数、随机种子</td><td><code>POST /esg-bridge/generate</code></td></tr>
+    <tr><td><span class="reqid">FR-08</span></td><td>情景生成</td><td>情景包列表：编码、状态、情景×月、因子数、seed、1M/30Y 均值、文件大小、耗时、生成时间</td><td><code>GET /esg-bridge/packages</code></td></tr>
+    <tr><td><span class="reqid">FR-09</span></td><td>情景生成</td><td>情景包详情：包元信息 + citideepalm 原始 metadata（可追溯生成参数与口径声明）</td><td><code>GET /esg-bridge/packages/{id}</code></td></tr>
+    <tr><td><span class="reqid">FR-10</span></td><td>结果分析</td><td>PCA 因子：解释方差柱状图 + 主成分载荷曲线（3 因子 × 180 期限）+ 平均收益率曲线（PCA 中心路径）</td><td><code>GET /esg-bridge/packages/{id}/pca</code></td></tr>
+    <tr><td><span class="reqid">FR-11</span></td><td>结果分析</td><td>利率情景四视图：① 曲线族（横轴期限，<b>曲线条数可选 5/10/20/50</b>，月份滑块）② 分位数带（横轴月份，P10-P90 阴影带）③ 期限结构（同情景多月份曲线对比）④ 因子序列</td><td><code>GET /esg-bridge/packages/{id}/scenarios</code></td></tr>
+    <tr><td><span class="reqid">FR-12</span></td><td>结果分析</td><td>情景包切换：清单表点行即切换分析对象</td><td><code>EsgStepAnalysis</code></td></tr>
+  </tbody>
+</table>
+
+<h3>2.2 数据需求</h3>
+<ul>
+  <li><b>所有文件型数据必须落库</b>，前台展示一律从数据库取数，禁止直读 Excel / CSV / JSON 文件</li>
+  <li>保留<b>来源可追溯</b>：每条落库数据记录来源文件路径与 SHA-256 指纹</li>
+  <li>库内引用的原始口径不得被其他口径覆盖（双口径并存）</li>
+  <li>情景包生成的中间产物（market.pt）可保留文件形态，但<b>关键指标（PCA 因子）必须入库</b>，避免首屏实时解析</li>
+</ul>
+
+<h3>2.3 非功能需求</h3>
+<table>
+  <thead><tr><th style="width:130px">类别</th><th>要求</th><th style="width:230px">实现方式</th></tr></thead>
+  <tbody>
+    <tr><td>响应性</td><td>页面首屏不得因重型解析长时间转圈；后端不得因单请求阻塞其他请求</td><td>market.pt 解析走 <code>asyncio.to_thread</code>；生成后与启动时后台预热缓存</td></tr>
+    <tr><td>一致性</td><td>库内数据与来源文件逐格一致</td><td>导入脚本内置逐格校验（当前 T0 684 项、中债抽样 50 点，均 0 差异）</td></tr>
+    <tr><td>可复现</td><td>同种子同参数产出同一批情景</td><td><code>seed</code> 入库并随包保存</td></tr>
+    <tr><td>可追溯</td><td>任一情景包可回溯到源曲线文件与指纹</td><td><code>source_csv_path</code> / <code>source_sha256</code> / <code>metadata_json</code></td></tr>
+    <tr><td>合规</td><td>对外口径明确</td><td>页面常驻「研究用途，非生产口径」标识与原始 metadata 声明</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 三 ============ -->
+<h2 id="s3">三、总体设计</h2>
+
+<h3>3.1 分层架构</h3>
+<svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#8B84D6"/>
+    </marker>
+  </defs>
+  <rect x="20" y="16" width="960" height="72" rx="10" fill="#F5F0FF" stroke="#D3C6FF"/>
+  <text x="40" y="42" font-size="13" font-weight="700" fill="#534AB7">展示层 · 前台页面（React + AntD 5 + ECharts）</text>
+  <g font-size="11.5" fill="#4E5969">
+    <rect x="40" y="54" width="170" height="24" rx="5" fill="#fff" stroke="#D3C6FF"/><text x="52" y="70">EsgWorkflow（Steps 容器）</text>
+    <rect x="225" y="54" width="150" height="24" rx="5" fill="#fff" stroke="#D3C6FF"/><text x="237" y="70">EsgStepScheme</text>
+    <rect x="390" y="54" width="150" height="24" rx="5" fill="#fff" stroke="#D3C6FF"/><text x="402" y="70">EsgStepCurve</text>
+    <rect x="555" y="54" width="150" height="24" rx="5" fill="#fff" stroke="#D3C6FF"/><text x="567" y="70">EsgStepGenerate</text>
+    <rect x="720" y="54" width="200" height="24" rx="5" fill="#fff" stroke="#D3C6FF"/><text x="732" y="70">EsgStepAnalysis</text>
+  </g>
+
+  <line x1="500" y1="88" x2="500" y2="112" stroke="#8B84D6" stroke-width="1.6" marker-end="url(#ar)"/>
+
+  <rect x="20" y="114" width="960" height="96" rx="10" fill="#E8F3FF" stroke="#B3D4FF"/>
+  <text x="40" y="140" font-size="13" font-weight="700" fill="#165DFF">接口层 · FastAPI 路由（prcp-backend）</text>
+  <g font-size="11.5" fill="#4E5969">
+    <rect x="40" y="152" width="278" height="22" rx="5" fill="#fff" stroke="#B3D4FF"/><text x="50" y="167">routers/esg.py　　方案 CRUD / 曲线 / 运行历史</text>
+    <rect x="330" y="152" width="278" height="22" rx="5" fill="#fff" stroke="#B3D4FF"/><text x="340" y="167">routers/esg_bridge.py　情景包 / PCA / 情景分析</text>
+    <rect x="620" y="152" width="340" height="22" rx="5" fill="#fff" stroke="#B3D4FF"/><text x="630" y="167">routers/esg_bridge.py　T0 账户册视图（保留未挂载）</text>
+    <rect x="40" y="180" width="278" height="22" rx="5" fill="#fff" stroke="#B3D4FF"/><text x="50" y="195">services/esg_bridge.py　　桥接与生成编排</text>
+    <rect x="330" y="180" width="278" height="22" rx="5" fill="#fff" stroke="#B3D4FF"/><text x="340" y="195">services/esg_t0_view.py　 T0 账户册查询</text>
+    <rect x="620" y="180" width="340" height="22" rx="5" fill="#fff" stroke="#B3D4FF"/><text x="630" y="195">services/esg_t0_export.py 从库还原引擎输入</text>
+  </g>
+
+  <line x1="500" y1="210" x2="500" y2="234" stroke="#8B84D6" stroke-width="1.6" marker-end="url(#ar)"/>
+
+  <rect x="20" y="236" width="470" height="88" rx="10" fill="#E8FFF3" stroke="#B3EBD0"/>
+  <text x="40" y="262" font-size="13" font-weight="700" fill="#0F7A5A">存储层 · PRCP MySQL 8（prcp_db）</text>
+  <g font-size="11.5" fill="#4E5969">
+    <rect x="40" y="274" width="205" height="22" rx="5" fill="#fff" stroke="#B3EBD0"/><text x="50" y="289">prcp_esg_scheme（方案）</text>
+    <rect x="258" y="274" width="212" height="22" rx="5" fill="#fff" stroke="#B3EBD0"/><text x="268" y="289">prcp_esg_curve_point（曲线）</text>
+    <rect x="40" y="300" width="205" height="22" rx="5" fill="#fff" stroke="#B3EBD0"/><text x="50" y="315">prcp_esg_bridge_package</text>
+    <rect x="258" y="300" width="212" height="22" rx="5" fill="#fff" stroke="#B3EBD0"/><text x="268" y="315">prcp_esg_bridge_pca（PCA）</text>
+  </g>
+
+  <rect x="510" y="236" width="470" height="88" rx="10" fill="#FFF7E6" stroke="#FFD591"/>
+  <text x="530" y="262" font-size="13" font-weight="700" fill="#AD6800">算法层 · citideepalm（外部仓库，只读不改）</text>
+  <g font-size="11.5" fill="#4E5969">
+    <rect x="530" y="274" width="210" height="22" rx="5" fill="#fff" stroke="#FFD591"/><text x="540" y="289">esg/scripts/…scenarios.py</text>
+    <rect x="752" y="274" width="208" height="22" rx="5" fill="#fff" stroke="#FFD591"/><text x="762" y="289">engine/src/prcp_alm（引擎）</text>
+    <rect x="530" y="300" width="430" height="22" rx="5" fill="#fff" stroke="#FFD591"/><text x="540" y="315">产物：market.pt（yields 50×37×360 + esg.factors + policy_pca）</text>
+  </g>
+
+  <text x="500" y="360" font-size="11.5" fill="#86909C" text-anchor="middle">数据流向：MySQL → PRCP 桥接层 → citideepalm → market.pt → PCA 因子落库 → 前台展示</text>
+  <text x="500" y="380" font-size="11.5" fill="#86909C" text-anchor="middle">引擎输入（T0 / accounts.json）由 PRCP 从库还原后以 --t0 / --config 参数传入，不直读仓库文件</text>
+</svg>
+<div class="figcap">图 3-1　ESG 场景工厂分层架构</div>
+
+<h3>3.2 端到端数据流（以 CNYBOND 为例）</h3>
+<svg viewBox="0 0 1000 250" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#165DFF"/>
+    </marker>
+  </defs>
+  <g font-size="11.5">
+    <rect x="14" y="30" width="150" height="58" rx="8" fill="#FFF7E6" stroke="#FFD591"/>
+    <text x="89" y="52" text-anchor="middle" font-weight="700" fill="#AD6800">源文件</text>
+    <text x="89" y="70" text-anchor="middle" fill="#4E5969">chinabond_spot_*.csv</text>
+    <text x="89" y="82" text-anchor="middle" fill="#86909C">75459 行 / 16 期限</text>
+
+    <rect x="196" y="30" width="150" height="58" rx="8" fill="#E8F3FF" stroke="#B3D4FF"/>
+    <text x="271" y="52" text-anchor="middle" font-weight="700" fill="#165DFF">import_cn_curve.py</text>
+    <text x="271" y="70" text-anchor="middle" fill="#4E5969">落库 + 抽样校验</text>
+    <text x="271" y="82" text-anchor="middle" fill="#86909C">一次性导入脚本</text>
+
+    <rect x="378" y="30" width="160" height="58" rx="8" fill="#E8FFF3" stroke="#B3EBD0"/>
+    <text x="458" y="52" text-anchor="middle" font-weight="700" fill="#0F7A5A">prcp_esg_curve_point</text>
+    <text x="458" y="70" text-anchor="middle" fill="#4E5969">curve_type='SPOT'</text>
+    <text x="458" y="82" text-anchor="middle" fill="#86909C">75459 行 + sha256</text>
+
+    <rect x="570" y="30" width="150" height="58" rx="8" fill="#E8F3FF" stroke="#B3D4FF"/>
+    <text x="645" y="52" text-anchor="middle" font-weight="700" fill="#165DFF">POST /generate</text>
+    <text x="645" y="70" text-anchor="middle" fill="#4E5969">按日期区间查库导出</text>
+    <text x="645" y="82" text-anchor="middle" fill="#86909C">16 期限历史 CSV</text>
+
+    <rect x="752" y="30" width="150" height="58" rx="8" fill="#FFF7E6" stroke="#FFD591"/>
+    <text x="827" y="52" text-anchor="middle" font-weight="700" fill="#AD6800">citideepalm HJM</text>
+    <text x="827" y="70" text-anchor="middle" fill="#4E5969">5 因子 PCA 标定</text>
+    <text x="827" y="82" text-anchor="middle" fill="#86909C">50 情景 × 36 月 × 360 期限</text>
+
+    <path d="M164,59 L192,59" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M346,59 L374,59" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M538,59 L566,59" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M720,59 L748,59" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M827,88 L827,118 L645,118 L645,146" stroke="#165DFF" stroke-width="1.6" fill="none" marker-end="url(#ar2)"/>
+    <text x="740" y="112" font-size="11" fill="#86909C">market.pt → 包元信息 + PCA 因子入库</text>
+
+    <rect x="196" y="150" width="160" height="58" rx="8" fill="#E8FFF3" stroke="#B3EBD0"/>
+    <text x="276" y="172" text-anchor="middle" font-weight="700" fill="#0F7A5A">prcp_esg_bridge_pca</text>
+    <text x="276" y="190" text-anchor="middle" fill="#4E5969">540 行 = 3 因子 × 180 期限</text>
+    <text x="276" y="202" text-anchor="middle" fill="#86909C">解释方差 97.02% / 2.24% / 0.36%</text>
+
+    <rect x="570" y="150" width="150" height="58" rx="8" fill="#E8FFF3" stroke="#B3EBD0"/>
+    <text x="645" y="172" text-anchor="middle" font-weight="700" fill="#0F7A5A">prcp_esg_bridge_package</text>
+    <text x="645" y="190" text-anchor="middle" fill="#4E5969">包元信息 + metadata</text>
+    <text x="645" y="202" text-anchor="middle" fill="#86909C">含口径声明与指纹</text>
+
+    <path d="M356,179 L566,179" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <text x="461" y="173" font-size="10.5" text-anchor="middle" fill="#86909C">package_id</text>
+
+    <rect x="752" y="150" width="150" height="58" rx="8" fill="#F5F0FF" stroke="#D3C6FF"/>
+    <text x="827" y="172" text-anchor="middle" font-weight="700" fill="#534AB7">前台结果分析</text>
+    <text x="827" y="190" text-anchor="middle" fill="#4E5969">PCA 因子 + 利率情景</text>
+    <text x="827" y="202" text-anchor="middle" fill="#86909C">四视图</text>
+    <path d="M720,179 L748,179" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+  </g>
+</svg>
+<div class="figcap">图 3-2　CNYBOND 情景包端到端数据流</div>
+
+<h3>3.3 关键设计决策</h3>
+<table>
+  <thead><tr><th style="width:36px">#</th><th style="width:170px">决策</th><th>理由与影响</th></tr></thead>
+  <tbody>
+    <tr><td>D1</td><td>文件型数据一律落库，页面不直读文件</td><td>满足可追溯/可复现要求；文件丢失或仓库更新不影响系统运行</td></tr>
+    <tr><td>D2</td><td>T0 数据在 <code>prcp_data_basic</code> 上<b>扩展维度</b>，不另建表</td><td>T0 本质就是账户册基础数据；另建表会造成两份账户主体</td></tr>
+    <tr><td>D3</td><td>曲线表用 <code>curve_type</code> 兼容参数化与点值两种口径</td><td>Svensson 6 参数与中债即期点值同表，查询路径统一</td></tr>
+    <tr><td>D4</td><td>金额双口径并存（<code>current_balance</code> vs <code>t0_current_balance</code>）</td><td>前者为中信主数据口径、后者为 T0 快照口径，数值本就不同，覆盖会污染主数据</td></tr>
+    <tr><td>D5</td><td>PCA 因子在生成时入库，利率情景按需实时解析</td><td>PCA 是轻量高频读取（入库存），利率情景数据量大但可缓存（实时 + 预热）</td></tr>
+    <tr><td>D6</td><td>引擎输入由 PRCP 从库还原后以参数传入</td><td>不改 citideepalm 仓库任何文件，同时实现「数据以库为准」</td></tr>
+    <tr><td>D7</td><td>流程收敛为四步，暂不暴露策略推理</td><td>市场情景侧与策略推演侧解耦；推理端点与历史数据保留，启用成本低</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 四 ============ -->
+<h2 id="s4">四、数据表结构</h2>
+
+<h3>4.1 表清单</h3>
+<table>
+  <thead><tr><th style="width:250px">表名</th><th style="width:62px">行数</th><th style="width:96px">归属</th><th>用途</th><th style="width:120px">前台是否直接取数</th></tr></thead>
+  <tbody>
+    <tr><td><code>prcp_esg_scheme</code></td><td>5</td><td><span class="tag t-b">核心</span></td><td>ESG 情景方案配置（数据源、日期区间、情景数、种子、状态）</td><td>✅ 步骤1</td></tr>
+    <tr><td><code>prcp_esg_curve_point</code></td><td>76,072</td><td><span class="tag t-b">核心</span></td><td>曲线统一表：Svensson 6 参数（613 行）+ 中债即期点值（75,459 行）</td><td>✅ 步骤2</td></tr>
+    <tr><td><code>prcp_esg_bridge_package</code></td><td>1</td><td><span class="tag t-b">核心</span></td><td>citideepalm 情景包元信息 + 抽检指标 + 原始 metadata</td><td>✅ 步骤3/4</td></tr>
+    <tr><td><code>prcp_esg_bridge_pca</code></td><td>540</td><td><span class="tag t-b">核心</span></td><td>PCA 因子：3 主成分 × 180 期限的载荷、均值、解释方差</td><td>✅ 步骤4</td></tr>
+    <tr><td><code>prcp_esg_run</code></td><td>2</td><td><span class="tag t-n">辅助</span></td><td>生成运行历史（run_type=CDA_GENERATE 等）</td><td>❌ 本期不展示</td></tr>
+    <tr><td><code>prcp_esg_scenario</code></td><td>0</td><td><span class="tag t-n">遗留</span></td><td>早期 ESG 情景集持久化（paths_blob + 百分位带），已被桥接链路取代</td><td>❌</td></tr>
+    <tr><td><code>prcp_esg_bridge_result</code></td><td>5</td><td><span class="tag t-o">本期隐藏</span></td><td>推理结果主表（bmd / neural）</td><td>❌ 暂不展示</td></tr>
+    <tr><td><code>prcp_esg_bridge_month</code></td><td>5,328</td><td><span class="tag t-o">本期隐藏</span></td><td>推理月度账户明细</td><td>❌ 暂不展示</td></tr>
+    <tr><td><code>prcp_esg_bridge_final</code></td><td>176</td><td><span class="tag t-o">本期隐藏</span></td><td>推理期末账户摘要</td><td>❌ 暂不展示</td></tr>
+    <tr><td><code>prcp_esg_account_config</code></td><td>35</td><td><span class="tag t-o">引擎输入</span></td><td>账户策略配置（accounts.json 落库）</td><td>❌ 间接（导出给引擎）</td></tr>
+    <tr><td><code>prcp_esg_decision_bucket</code></td><td>65</td><td><span class="tag t-o">引擎输入</span></td><td>决策档位（1M…30Y 的月区间与分摊规则）</td><td>❌ 间接</td></tr>
+    <tr><td><code>prcp_data_basic</code></td><td>57</td><td><span class="tag t-p">基础数据</span></td><td>账户册基础数据（T0 扩展后 240 列）</td><td>❌ 间接（导出给引擎）</td></tr>
+    <tr><td><code>prcp_coa_node</code></td><td>57</td><td><span class="tag t-p">基础数据</span></td><td>科目节点（node_code → 名称/层级/类别）</td><td>❌ 通过 basic 关联</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  合计 <b>13 张相关表</b>：4 张核心展示表、1 张辅助、3 张本期隐藏（推理侧）、2 张引擎输入配置、2 张基础数据、1 张遗留。
+</div>
+
+<h3>4.2 核心表详解</h3>
+
+<h4>① prcp_esg_scheme —— 方案配置</h4>
+<table class="kv">
+  <tr><td>表注释</td><td>ESG 工厂方案配置</td></tr>
+  <tr><td>主键 / 唯一键</td><td><code>id</code> / <code>uk_scheme_code(scheme_code, is_deleted)</code></td></tr>
+  <tr><td>索引</td><td><code>idx_status(status,is_deleted)</code>、<code>idx_source(data_source)</code></td></tr>
+</table>
+<table>
+  <thead><tr><th style="width:160px">字段</th><th style="width:150px">类型</th><th style="width:80px">必填</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>bigint AI</td><td>✓</td><td>主键</td></tr>
+    <tr><td><code>scheme_code</code></td><td>varchar(32)</td><td>✓</td><td>方案编码，如 <code>PRCP_ESG_DEMO_001</code>（字母数字下划线，3~32 字符）</td></tr>
+    <tr><td><code>scheme_name</code></td><td>varchar(64)</td><td>✓</td><td>方案名称</td></tr>
+    <tr><td><code>description</code></td><td>text</td><td></td><td>用途说明</td></tr>
+    <tr><td><code>data_source</code></td><td>varchar(16)</td><td>✓</td><td>数据源，默认 <code>ECB</code>；可选 CNYBOND / ECB / FRB / CUSTOM / BANK</td></tr>
+    <tr><td><code>start_date</code> / <code>end_date</code></td><td>date</td><td></td><td>历史曲线取数区间</td></tr>
+    <tr><td><code>n_factors</code></td><td>int</td><td>✓</td><td>HJM 因子数，默认 3（策略侧 5 因子）</td></tr>
+    <tr><td><code>maturities_json</code></td><td>json</td><td>✓</td><td>期限数组，如 [1,3,6,12,24,60,84,120,240,360]</td></tr>
+    <tr><td><code>n_scenarios</code></td><td>int</td><td>✓</td><td>情景数，默认 1000</td></tr>
+    <tr><td><code>n_steps</code></td><td>int</td><td>✓</td><td>步数，默认 120</td></tr>
+    <tr><td><code>seed</code></td><td>int</td><td>✓</td><td>随机种子，默认 42（同种子可复现）</td></tr>
+    <tr><td><code>initial_yields_json</code></td><td>json</td><td></td><td>初始收益率（可选）</td></tr>
+    <tr><td><code>status</code></td><td>varchar(16)</td><td>✓</td><td>DRAFT / READY / ARCHIVED</td></tr>
+    <tr><td><code>is_deleted</code> / <code>created_by</code> / <code>updated_by</code> / <code>created_at</code> / <code>updated_at</code></td><td>—</td><td></td><td>通用审计字段</td></tr>
+  </tbody>
+</table>
+
+<h4>② prcp_esg_curve_point —— 曲线统一表</h4>
+<table class="kv">
+  <tr><td>表注释</td><td>Svensson 6 参数曲线统一表</td></tr>
+  <tr><td>主键 / 唯一键</td><td><code>id</code> / <code>uk_curve(source, curve_date, is_deleted, tenor_months)</code></td></tr>
+  <tr><td>索引</td><td><code>idx_curve_date</code>、<code>idx_curve_src_type(source,curve_type,tenor_months,curve_date)</code></td></tr>
+  <tr><td>口径说明</td><td><code>curve_type='SVENSSON'</code> 行用 theta/lambda 六个参数，<code>tenor_months</code> 为 NULL；<code>curve_type='SPOT'</code> 行用 <code>tenor_months</code> + <code>spot_percent</code>，theta/lambda 为 NULL</td></tr>
+</table>
+<table>
+  <thead><tr><th style="width:160px">字段</th><th style="width:170px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>bigint AI</td><td>主键</td></tr>
+    <tr><td><code>curve_date</code></td><td>date</td><td>曲线日期</td></tr>
+    <tr><td><code>source</code></td><td>varchar(16)</td><td>ECB / FRB / CUSTOM / BANK / <b>CNYBOND</b></td></tr>
+    <tr><td><code>theta0</code> … <code>theta3</code></td><td>decimal(20,9)</td><td>Svensson 水平/斜率/第一曲度/第二曲度</td></tr>
+    <tr><td><code>lambda1</code> / <code>lambda2</code></td><td>decimal(20,9)</td><td>Svensson 两段衰减系数</td></tr>
+    <tr><td><code>raw_data_json</code></td><td>json</td><td>导入原始记录（date / tau1 / tau2 …）</td></tr>
+    <tr><td><code>curve_type</code></td><td>varchar(16) 默认 SVENSSON</td><td><b>SVENSSON</b>（参数化） / <b>SPOT</b>（点值）</td></tr>
+    <tr><td><code>tenor_months</code></td><td>int</td><td>期限（月），SPOT 行有效；中债为 16 个期限 1~600 月</td></tr>
+    <tr><td><code>spot_percent</code></td><td>decimal(20,9)</td><td>即期收益率（%），SPOT 行有效</td></tr>
+    <tr><td><code>quote_convention</code></td><td>varchar(128)</td><td>报价口径声明（见 §8.1）</td></tr>
+    <tr><td><code>source_file</code> / <code>source_sha256</code></td><td>varchar(255) / char(64)</td><td>来源文件与指纹（可追溯）</td></tr>
+    <tr><td><code>description</code> / 审计字段</td><td>—</td><td>—</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  当前分布：<code>SPOT · CNYBOND</code> 75,459 行 / 4,964 个交易日（2006-03-01 ~ 2025-12-31）；
+  <code>SVENSSON · ECB</code> 575 行、<code>FRB</code> 13 行、<code>CUSTOM</code> 13 行、<code>BANK</code> 12 行。
+</div>
+
+<h4>③ prcp_esg_bridge_package —— 情景包</h4>
+<table class="kv">
+  <tr><td>表注释</td><td>citideepalm 情景包（PRCP 桥接）</td></tr>
+  <tr><td>主键 / 唯一键</td><td><code>id</code> / <code>uk_pkg_code(package_code)</code></td></tr>
+  <tr><td>索引</td><td><code>idx_scheme(scheme_id)</code>、<code>idx_status(status)</code></td></tr>
+</table>
+<table>
+  <thead><tr><th style="width:180px">字段</th><th style="width:150px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>bigint AI</td><td>主键</td></tr>
+    <tr><td><code>package_code</code></td><td>varchar(40)</td><td>包编码 <code>BRG_xxxxxxxx</code></td></tr>
+    <tr><td><code>scheme_id</code></td><td>bigint</td><td>关联 <code>prcp_esg_scheme.id</code>（可空 = 手工触发）</td></tr>
+    <tr><td><code>source_csv_path</code></td><td>varchar(512)</td><td>导出的 16 期限历史 CSV 路径</td></tr>
+    <tr><td><code>market_pt_path</code></td><td>varchar(512)</td><td>citideepalm 产出的 market .pt 路径</td></tr>
+    <tr><td><code>generator</code></td><td>varchar(64)</td><td>生成器标识，如 <code>CNY_forward_HJM_PCA_5f_research</code></td></tr>
+    <tr><td><code>currency</code> / <code>units</code></td><td>varchar(8) / varchar(32)</td><td>CNY / annual_decimal_yield</td></tr>
+    <tr><td><code>horizon_months</code> / <code>n_scenarios</code> / <code>n_factors</code> / <code>seed</code> / <code>tenor_count</code></td><td>int / bigint</td><td>36 月 / 50 情景 / 5 因子 / 20261012 / 360 期限点</td></tr>
+    <tr><td><code>paths_shape_json</code></td><td>json</td><td><code>[N, T+1, 360]</code> 路径形状</td></tr>
+    <tr><td><code>metadata_json</code></td><td>json</td><td><b>citideepalm 原始 metadata 全量</b>（含 production_approved 等口径声明）</td></tr>
+    <tr><td><code>y1m_mean</code> / <code>y30y_mean</code></td><td>double</td><td>抽检：1M / 30Y 期限终值均值（年化小数）</td></tr>
+    <tr><td><code>y1m_p10</code> / <code>y1m_p50</code> / <code>y1m_p90</code></td><td>double</td><td>1M 期限分位数（用于快速核对）</td></tr>
+    <tr><td><code>file_bytes</code> / <code>duration_ms</code> / <code>status</code> / <code>error_message</code></td><td>bigint / int / varchar(16) / text</td><td>RUNNING / SUCCESS / FAILED</td></tr>
+  </tbody>
+</table>
+
+<h4>④ prcp_esg_bridge_pca —— PCA 因子</h4>
+<table class="kv">
+  <tr><td>表注释</td><td>ESG 桥接 PCA 因子分析</td></tr>
+  <tr><td>主键 / 索引</td><td><code>id</code> / <code>idx_pkg_factor(package_id,factor_index)</code>、<code>idx_pkg_tenor</code></td></tr>
+  <tr><td>来源</td><td>market.pt 的 <code>esg.policy_pca</code>：<code>components_</code>(3×180) + <code>mean_</code>(180) + <code>_explained_variance_ratio</code>(3)</td></tr>
+</table>
+<table>
+  <thead><tr><th style="width:190px">字段</th><th style="width:150px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>bigint AI</td><td>主键</td></tr>
+    <tr><td><code>package_id</code></td><td>int</td><td>关联 <code>prcp_esg_bridge_package.id</code></td></tr>
+    <tr><td><code>factor_index</code></td><td>tinyint</td><td>主成分序号 1..3</td></tr>
+    <tr><td><code>factor_label</code></td><td>varchar(32)</td><td>level（水平）/ slope（斜率）/ curvature（曲率）</td></tr>
+    <tr><td><code>tenor_months</code></td><td>int</td><td>期限（月）1..180</td></tr>
+    <tr><td><code>loading</code></td><td>decimal(20,10)</td><td>主成分载荷</td></tr>
+    <tr><td><code>mean_rate</code></td><td>decimal(20,10)</td><td>该期限平均收益率（小数）</td></tr>
+    <tr><td><code>explained_variance_ratio</code></td><td>decimal(12,10)</td><td>解释方差占比</td></tr>
+    <tr><td><code>created_at</code></td><td>datetime</td><td>入库时间</td></tr>
+  </tbody>
+</table>
+<div class="note ok">
+  实测值：<b>F1 level 97.0183%</b>（水平因子，几乎平行移动）· <b>F2 slope 2.2435%</b>（斜率）·
+  <b>F3 curvature 0.3624%</b>（曲率）。载荷形态与金融含义一致，可作交叉验证。
+</div>
+
+<h4>⑤ prcp_data_basic —— 账户册基础数据（T0 扩展，240 列）</h4>
+<div class="note">
+  该表是 PRCP 的账户册基础数据表，<b>本期不直接参与前台展示</b>，但承载 T0 账户册快照，
+  是 citideepalm 引擎推理的输入底座。按列组拆分如下：
+</div>
+<table>
+  <thead><tr><th style="width:190px">列组</th><th style="width:62px">列数</th><th style="width:250px">列名</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>基础属性</td><td>24</td><td><code>id</code>, <code>data_date</code>, <code>coa_node_id</code>, <code>node_code</code>, <code>node_name</code>, <code>node_level</code>, <code>parent_code</code>, <code>is_leaf</code>, <code>category</code>, <code>date_offset</code>, <code>offset_unit</code>, <code>asf_rsf</code>, <code>hqla_factor</code>, <code>current_balance</code>, <code>avg_balance</code>, <code>weighted_rate</code>, <code>interest_amount</code>, <code>risk_weight</code>, <code>calc_note</code> + 审计字段</td><td>PRCP 原有（主数据口径，中信 2026H1 基础数据）</td></tr>
+    <tr><td>T0 原始字段</td><td>6</td><td><code>currency_code</code>, <code>item_no</code>, <code>item_seq</code>, <code>recon_name</code>, <code>bank_no</code>, <code>batch_no</code></td><td>直接对应 T0 工作簿的 C~I 列</td></tr>
+    <tr><td>T0 金额口径</td><td>7</td><td><code>t0_current_balance</code>, <code>t0_avg_balance</code>, <code>t0_weighted_rate</code>, <code>t0_interest_amount</code>, <code>t0_risk_weight</code>, <code>t0_asf_rsf</code>, <code>t0_hqla_factor</code></td><td><b>与基础属性双口径并存</b>，不覆盖主数据</td></tr>
+    <tr><td>策略配置</td><td>2</td><td><code>paper_role</code>, <code>business_growth_rate_annual</code></td><td>来自 accounts.json</td></tr>
+    <tr><td>溯源</td><td>3</td><td><code>t0_source_file</code>, <code>t0_source_sheet</code>, <code>t0_source_sha256</code></td><td>T0 文件路径 / sheet / 指纹</td></tr>
+    <tr><td>原始期限本金</td><td>66</td><td><code>orig_m1</code>…<code>orig_m60</code>, <code>orig_y10</code>, <code>orig_y15</code>, <code>orig_y20</code>, <code>orig_y25</code>, <code>orig_y30</code>, <code>orig_other</code></td><td rowspan="3"><b>66 桶口径</b>：1~60 月 + 10/15/20/25/30 年 + 其他。<br/>T0 工作簿同为 66 桶，故一一对应无需分摊；<br/>金额列 <code>DECIMAL(24,8)</code>，利率列 <code>DECIMAL(12,8)</code></td></tr>
+    <tr><td>剩余期限本金</td><td>66</td><td><code>rem_m1</code>…<code>rem_m60</code> + <code>rem_y10/y15/y20/y25/y30</code> + <code>rem_other</code></td></tr>
+    <tr><td>原始期限利率</td><td>66</td><td><code>orig_rate_m1</code>…<code>orig_rate_m60</code> + <code>orig_rate_y10/y15/y20/y25/y30</code> + <code>orig_rate_other</code></td></tr>
+  </tbody>
+</table>
+<div class="note">
+  当前：57 行（37 个叶子账户）/ 单一快照日 <code>2025-12-31</code> / T0 指纹
+  <code>29090940de2bc38f…</code>。
+</div>
+
+<h4>⑥ prcp_esg_account_config / ⑦ prcp_esg_decision_bucket —— 引擎配置</h4>
+<div class="grid2">
+  <div class="card">
+    <h4 style="margin-top:0">prcp_esg_account_config（35 行）</h4>
+    <p style="font-size:13px">accounts.json 的系统表。<b>账户级</b>：<code>account_code</code>、<code>paper_role</code>、<code>business_growth_rate_annual</code>、<code>model_controlled</code>；<b>全局级</b>（冗余在每行）：<code>horizon_months</code>、<code>valuation_basis</code>、<code>growth_convention</code>、<code>interest_mode</code>、<code>roe_add_dividends</code>、<code>operating_cost_monthly</code>、分红五参数、<code>reserve_rule</code> 五字段、<code>minimum_cash_cny</code> 等。</p>
+    <p style="font-size:12.5px;color:var(--ink3)">唯一键 <code>uk_cfg_account(config_version, account_code)</code>；<code>config_file</code> + <code>config_sha256</code> 记录来源。</p>
+  </div>
+  <div class="card">
+    <h4 style="margin-top:0">prcp_esg_decision_bucket（65 行）</h4>
+    <p style="font-size:13px">accounts.json 的 <code>decision_bucket_layout</code>：档位序号、标签（1M…30Y）、<code>month_from</code>/<code>month_to</code> 月区间、<code>is_long_bucket</code>、<code>long_bucket_allocation</code>。</p>
+    <p style="font-size:12.5px;color:var(--ink3)">前 60 档为 1~60 月单月桶，后 5 档为 61~120 / 121~180 / 181~240 / 241~300 / 301~360 月长桶。</p>
+  </div>
+</div>
+
+<h4>⑧ 推理侧三表（本期隐藏，保留）</h4>
+<table>
+  <thead><tr><th style="width:230px">表</th><th style="width:56px">行数</th><th>结构要点</th></tr></thead>
+  <tbody>
+    <tr><td><code>prcp_esg_bridge_result</code></td><td>5</td><td><code>result_code</code>(BRGR_xxx) · <code>package_id</code> · <code>run_mode</code>(bmd/neural) · <code>scenario_index</code> · <code>status</code></td></tr>
+    <tr><td><code>prcp_esg_bridge_month</code></td><td>5,328</td><td><code>result_id</code> · <code>month_no</code> · <code>account_code</code> · <code>balance</code> · <code>principal_p01/p65</code> · <code>interest_m</code>（长表）</td></tr>
+    <tr><td><code>prcp_esg_bridge_final</code></td><td>176</td><td><code>result_id</code> · <code>account_code</code> · <code>balance</code> · <code>principal_total</code> · <code>interest_total</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 五 ============ -->
+<h2 id="s5">五、数据来源与落库</h2>
+
+<h3>5.1 文件 → 表 映射总表</h3>
+<table>
+  <thead><tr><th style="width:300px">源文件</th><th style="width:60px">类型</th><th style="width:210px">目标表</th><th style="width:180px">导入脚本</th><th>校验</th></tr></thead>
+  <tbody>
+    <tr><td><code>citideepalm/engine/data/t0/t0_correct_restored_checked.xlsx</code><br><span style="font-size:11.5px;color:var(--ink3)">sheet「资负测算数据表-初始化」62×215</span></td><td><span class="tag t-o">Excel</span></td><td><code>prcp_data_basic</code>（T0 扩展列 96 列）<br>+ <code>prcp_esg_account_config</code>（35）<br>+ <code>prcp_esg_decision_bucket</code>（65）</td><td><code>import_t0_workbook.py</code></td><td><b>684 项逐格核对 0 不一致 ✓</b></td></tr>
+    <tr><td><code>citideepalm/engine/config/accounts.json</code></td><td><span class="tag t-p">JSON</span></td><td><code>prcp_esg_account_config</code><br><code>prcp_esg_decision_bucket</code></td><td><code>import_t0_workbook.py</code>（同脚本）</td><td>13 个全局字段全等 ✓<br>35 账户字段差异 0 ✓</td></tr>
+    <tr><td><code>citideepalm/esg/data/CNY/chinabond_spot_20000101_20251231.csv</code></td><td><span class="tag t-o">CSV</span></td><td><code>prcp_esg_curve_point</code>（<code>curve_type='SPOT'</code>）</td><td><code>import_cn_curve.py</code></td><td>75,459 行 / 4,964 日期 / 16 期限一致 ✓<br>抽样 50 点 0 差异 ✓</td></tr>
+    <tr><td><code>DeepALM/backend/scripts/seed_data/svensson_*.csv</code>（4 份）</td><td><span class="tag t-o">CSV</span></td><td><code>prcp_esg_curve_point</code>（<code>curve_type='SVENSSON'</code>）</td><td><code>seed_esg_curve_data.py</code></td><td>613 行</td></tr>
+    <tr><td>中债历史曲线（区间子集）</td><td><span class="tag t-b">运行时生成</span></td><td>导出为 16 期限 CSV → 交 citideepalm</td><td><code>esg_bridge.export_history_csv</code></td><td>直接查库，不读文件</td></tr>
+    <tr><td>citideepalm 产出 market.pt</td><td><span class="tag t-p">产物</span></td><td>文件保留 + <code>prcp_esg_bridge_pca</code>（540 行）入库</td><td><code>esg_bridge.import_market_pt</code></td><td>PCA 3×180 全量落库</td></tr>
+  </tbody>
+</table>
+
+<h3>5.2 T0 工作簿 → 列映射（引擎契约）</h3>
+<p style="font-size:13px">citideepalm 引擎按<b>固定列位置</b>读取 T0 工作簿（<code>engine/src/prcp_alm/workbook_layout.py::_read_initialized_source</code>），PRCP 导出时严格复刻该契约：</p>
+<table>
+  <thead><tr><th style="width:120px">Excel 列</th><th style="width:150px">含义</th><th style="width:170px">对应 DB 列</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>B (2)</td><td>数据日期</td><td><code>data_date</code></td><td>导出写 ISO 串（引擎对 8 位数字串会原样保留，导致与 market 的 initial_date 不匹配）</td></tr>
+    <tr><td>H (8)</td><td>系统编码</td><td><code>node_code</code></td><td>须覆盖 accounts.json 账户码 ∪ {CASH}</td></tr>
+    <tr><td>J (10)</td><td>项目名称</td><td><code>node_name</code></td><td>—</td></tr>
+    <tr><td>K (11)</td><td>当前余额</td><td><code>t0_current_balance</code></td><td>T0 快照口径</td></tr>
+    <tr><td>L (12)</td><td>加权平均利率</td><td><code>t0_weighted_rate</code></td><td>引擎按年化小数直接使用</td></tr>
+    <tr><td>M~Q (13~17)</td><td>月均余额/利息/风险权重/ASF/HQLA</td><td><code>t0_avg_balance</code> … <code>t0_hqla_factor</code></td><td>—</td></tr>
+    <tr><td>R~CE (18~83)</td><td>原始期限 66 桶本金</td><td><code>orig_m1</code>…<code>orig_other</code></td><td>桶序：1~60 月 + 10/15/20/25/30 年 + 其他</td></tr>
+    <tr><td>CF~ES (84~149)</td><td>原始期限 66 桶对应利率</td><td><code>orig_rate_m1</code>…<code>orig_rate_other</code></td><td>引擎取前 65 项（丢弃"其他"）</td></tr>
+    <tr><td>ET~HG (150~215)</td><td>剩余期限 66 桶本金</td><td><code>rem_m1</code>…<code>rem_other</code></td><td>—</td></tr>
+  </tbody>
+</table>
+<div class="note ok">
+  <b>等价性已实测</b>：用引擎自身的 <code>read_layout</code> 分别读取「库导出 T0」与「源 T0 文件」，
+  逐账户逐桶比对 <b>0 差异</b>（as_of_date、cash、账户数 35、余额合计 18,227,953,402,948.79 全部一致）；
+  推理对照实验（库导出跑两次 + 源文件跑一次）三者结果完全一致。
+</div>
+
+<h3>5.3 双口径并存策略</h3>
+<table>
+  <thead><tr><th style="width:190px">口径</th><th style="width:200px">列</th><th style="width:150px">数值来源</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>PRCP 主数据口径</td><td><code>current_balance</code> / <code>avg_balance</code> / <code>weighted_rate</code> / <code>interest_amount</code></td><td>中信 2026H1 基础数据</td><td>PRCP 指标计算链使用，<b>不被 T0 覆盖</b></td></tr>
+    <tr><td>T0 快照口径</td><td><code>t0_current_balance</code> / <code>t0_avg_balance</code> / <code>t0_weighted_rate</code> / <code>t0_interest_amount</code> 等 7 列</td><td>T0 工作簿</td><td>引擎推理输入，<b>与主数据并存</b></td></tr>
+  </tbody>
+</table>
+<div class="note warn">
+  两者数值本就不同（例 <code>S010101040000</code>：主数据 201,340,076,281.32 元 vs T0 201,348,873,699.38 元）。
+  若用 T0 覆盖主数据会污染 PRCP 指标链，故采用并列存储。
+</div>
+
+<h3>5.4 前端取数原则</h3>
+<ul>
+  <li>前台<b>零文件直读</b>：全部数据经 REST API 从 MySQL 取（已全量排查确认）</li>
+  <li>后端保留的两类文件读取均为必要：①<b>用户上传 Excel 的导入入口</b>（写库路径）②<b>citideepalm 推理输出 CSV 的解析</b>（引擎产物，解析后落库）</li>
+  <li>market.pt 为引擎产物文件，保留文件形态 + PCA 关键指标入库，避免首屏实时解析</li>
+</ul>
+
+<!-- ============ 六 ============ -->
+<h2 id="s6">六、前台页面 ↔ 后台表映射</h2>
+
+<h3>6.1 映射总表</h3>
+<table>
+  <thead><tr>
+    <th style="width:96px">步骤</th><th style="width:150px">页面区块</th><th style="width:250px">API 端点</th>
+    <th style="width:230px">后台表</th><th>关联关系</th></tr></thead>
+  <tbody>
+    <tr>
+      <td rowspan="4"><b>① 方案定义</b></td>
+      <td>方案 KPI（总数/就绪/草稿/累计生成）</td>
+      <td><code>GET /esg/schemes?page_size=100</code></td>
+      <td><code>prcp_esg_scheme</code></td>
+      <td>直接取；<code>run_count</code> 由 <code>prcp_esg_run</code> 聚合</td>
+    </tr>
+    <tr><td>方案清单表</td><td><code>GET /esg/schemes</code></td><td><code>prcp_esg_scheme</code></td><td>—</td></tr>
+    <tr><td>新建 / 编辑方案</td><td><code>POST /esg/schemes</code> · <code>PUT /esg/schemes/{id}</code></td><td><code>prcp_esg_scheme</code></td><td>写主表</td></tr>
+    <tr><td>删除 / 克隆方案</td><td><code>DELETE /esg/schemes/{id}</code> · <code>POST /esg/schemes/{id}/clone</code></td><td><code>prcp_esg_scheme</code></td><td>克隆读源行写新行</td></tr>
+
+    <tr>
+      <td rowspan="3"><b>② 曲线准备</b></td>
+      <td>曲线库分源统计（总数 + 各源条数 + 日期区间）</td>
+      <td><code>GET /esg/curves/sources</code></td>
+      <td><code>prcp_esg_curve_point</code></td>
+      <td>GROUP BY source，返回 count / min_date / max_date</td>
+    </tr>
+    <tr><td>Svensson 曲线还原（图 + 统计 + 6 参数 + 期限明细）</td>
+      <td><code>POST /esg/curves/{date}/rates</code><br><code>GET /esg/curves/{date}?source=</code></td>
+      <td><code>prcp_esg_curve_point</code></td>
+      <td>按 (curve_date, source) 取 theta/lambda → 现算收益率；<code>tenor_months</code> 为期限参数</td>
+    </tr>
+    <tr><td>（关联）情景生成的曲线来源</td><td><code>POST /esg-bridge/generate</code></td>
+      <td><code>prcp_esg_curve_point</code>（SPOT）</td>
+      <td>按日期区间 + 16 期限查库导出 CSV</td></tr>
+
+    <tr>
+      <td rowspan="3"><b>③ 情景生成</b></td>
+      <td>情景包 KPI（包数/可推理）</td>
+      <td><code>GET /esg-bridge/packages</code></td>
+      <td><code>prcp_esg_bridge_package</code></td>
+      <td>status='SUCCESS' 计数</td>
+    </tr>
+    <tr><td>生成情景包</td><td><code>POST /esg-bridge/generate</code></td>
+      <td><code>prcp_esg_curve_point</code> → <code>prcp_esg_bridge_package</code> + <code>prcp_esg_bridge_pca</code></td>
+      <td>读曲线 → 导出 CSV → citideepalm 生成 → 解析 market.pt → 包与 PCA 落库</td>
+    </tr>
+    <tr><td>情景包列表 / 详情</td>
+      <td><code>GET /esg-bridge/packages</code><br><code>GET /esg-bridge/packages/{id}</code></td>
+      <td><code>prcp_esg_bridge_package</code></td>
+      <td>详情含 <code>metadata_json</code> 全量</td></tr>
+
+    <tr>
+      <td rowspan="4"><b>④ 结果分析</b></td>
+      <td>全局 KPI（方案数/情景包/曲线数据行/.pt 大小）</td>
+      <td><code>GET /esg/schemes</code> · <code>GET /esg-bridge/packages</code> · <code>GET /esg/curves/sources</code></td>
+      <td><code>prcp_esg_scheme</code> · <code>prcp_esg_bridge_package</code> · <code>prcp_esg_curve_point</code></td>
+      <td>三表并行取数后前端合并</td>
+    </tr>
+    <tr><td>情景包清单（分析对象选择）</td><td><code>GET /esg-bridge/packages</code></td>
+      <td><code>prcp_esg_bridge_package</code></td><td>点行切换 <code>package_id</code></td>
+    </tr>
+    <tr><td><b>PCA 因子</b>（解释方差 / 载荷曲线 / 平均收益率曲线）</td>
+      <td><code>GET /esg-bridge/packages/{id}/pca</code></td>
+      <td><code>prcp_esg_bridge_pca</code></td>
+      <td><code>package_id</code> 一对多（3 因子 × 180 期限 = 540 行）</td>
+    </tr>
+    <tr><td><b>利率情景</b>（曲线族 / 分位数带 / 期限结构 / 因子序列）</td>
+      <td><code>GET /esg-bridge/packages/{id}/scenarios</code></td>
+      <td><code>prcp_esg_bridge_package</code>（定位 market.pt）<br>+ market.pt 实时解析</td>
+      <td>包 → <code>market_pt_path</code> → 解析 yields/factors；进程内缓存按 mtime 失效</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>6.2 表间关联关系（ER）</h3>
+<svg viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="er" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#86909C"/>
+    </marker>
+  </defs>
+  <g font-size="11.5">
+    <!-- scheme -->
+    <rect x="30" y="30" width="215" height="70" rx="8" fill="#E8F3FF" stroke="#165DFF" stroke-width="1.6"/>
+    <text x="42" y="52" font-weight="700" fill="#165DFF">prcp_esg_scheme</text>
+    <text x="42" y="70" fill="#4E5969">id · scheme_code · data_source</text>
+    <text x="42" y="88" fill="#4E5969">n_scenarios · seed · status</text>
+
+    <!-- coa_node -->
+    <rect x="30" y="140" width="215" height="62" rx="8" fill="#F5F0FF" stroke="#534AB7" stroke-width="1.6"/>
+    <text x="42" y="162" font-weight="700" fill="#534AB7">prcp_coa_node</text>
+    <text x="42" y="180" fill="#4E5969">id · node_code · node_name</text>
+    <text x="42" y="196" fill="#4E5969">node_level · is_leaf · category</text>
+
+    <!-- data_basic -->
+    <rect x="30" y="250" width="215" height="86" rx="8" fill="#F5F0FF" stroke="#534AB7" stroke-width="1.6"/>
+    <text x="42" y="272" font-weight="700" fill="#534AB7">prcp_data_basic</text>
+    <text x="42" y="290" fill="#4E5969">node_code · t0_* 口径</text>
+    <text x="42" y="306" fill="#4E5969">orig_* / rem_* / orig_rate_*</text>
+    <text x="42" y="322" fill="#86909C">57 行 / 240 列</text>
+
+    <!-- curve -->
+    <rect x="320" y="30" width="215" height="86" rx="8" fill="#E8FFF3" stroke="#0F7A5A" stroke-width="1.6"/>
+    <text x="332" y="52" font-weight="700" fill="#0F7A5A">prcp_esg_curve_point</text>
+    <text x="332" y="70" fill="#4E5969">curve_date · source · curve_type</text>
+    <text x="332" y="86" fill="#4E5969">theta0~3 · lambda1~2</text>
+    <text x="332" y="102" fill="#4E5969">tenor_months · spot_percent</text>
+
+    <!-- bridge package -->
+    <rect x="610" y="30" width="215" height="100" rx="8" fill="#FFF7E6" stroke="#AD6800" stroke-width="1.6"/>
+    <text x="622" y="52" font-weight="700" fill="#AD6800">prcp_esg_bridge_package</text>
+    <text x="622" y="70" fill="#4E5969">package_code · scheme_id →</text>
+    <text x="622" y="86" fill="#4E5969">source_csv_path</text>
+    <text x="622" y="102" fill="#4E5969">market_pt_path · metadata_json</text>
+    <text x="622" y="118" fill="#4E5969">y1m_mean · y30y_mean · status</text>
+
+    <!-- pca -->
+    <rect x="610" y="180" width="215" height="76" rx="8" fill="#FFF7E6" stroke="#AD6800" stroke-width="1.6"/>
+    <text x="622" y="202" font-weight="700" fill="#AD6800">prcp_esg_bridge_pca</text>
+    <text x="622" y="220" fill="#4E5969">package_id →  1 : N</text>
+    <text x="622" y="236" fill="#4E5969">factor_index · factor_label</text>
+    <text x="622" y="250" fill="#4E5969">tenor_months · loading · ratio</text>
+
+    <!-- run -->
+    <rect x="30" y="360" width="215" height="56" rx="8" fill="#F2F3F5" stroke="#86909C" stroke-width="1.6"/>
+    <text x="42" y="382" font-weight="700" fill="#4E5969">prcp_esg_run</text>
+    <text x="42" y="400" fill="#4E5969">scheme_id · run_type · status · duration_ms</text>
+
+    <!-- account config -->
+    <rect x="320" y="200" width="215" height="86" rx="8" fill="#F2F3F5" stroke="#86909C" stroke-width="1.6"/>
+    <text x="332" y="222" font-weight="700" fill="#4E5969">prcp_esg_account_config</text>
+    <text x="332" y="240" fill="#4E5969">account_code · paper_role</text>
+    <text x="332" y="256" fill="#4E5969">business_growth_rate_annual</text>
+    <text x="332" y="272" fill="#86909C">35 行 · config_version='v1'</text>
+
+    <!-- decision bucket -->
+    <rect x="320" y="320" width="215" height="70" rx="8" fill="#F2F3F5" stroke="#86909C" stroke-width="1.6"/>
+    <text x="332" y="342" font-weight="700" fill="#4E5969">prcp_esg_decision_bucket</text>
+    <text x="332" y="360" fill="#4E5969">bucket_index · label</text>
+    <text x="332" y="376" fill="#4E5969">month_from · month_to</text>
+
+    <!-- 连线 -->
+    <line x1="245" y1="66" x2="316" y2="66" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="280" y="80" text-anchor="middle" font-size="10.5" fill="#86909C">数据源取值</text>
+
+    <line x1="245" y1="172" x2="245" y2="246" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="252" y="212" font-size="10.5" fill="#86909C">1 : 1</text>
+
+    <line x1="245" y1="170" x2="316" y2="170" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="280" y="162" text-anchor="middle" font-size="10.5" fill="#86909C">coa_node_id</text>
+
+    <line x1="245" y1="385" x2="245" y2="340" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="252" y="368" font-size="10.5" fill="#86909C">scheme_id</text>
+
+    <line x1="425" y1="240" x2="425" y2="120" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="432" y="182" font-size="10.5" fill="#86909C">导出 accounts.json</text>
+
+    <line x1="425" y1="355" x2="425" y2="290" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="432" y="326" font-size="10.5" fill="#86909C">config_version</text>
+
+    <path d="M245,42 L262,42 L262,18 L717,18 L717,26" fill="none" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="430" y="13" text-anchor="middle" font-size="10.5" fill="#86909C">scheme_id（可空）</text>
+
+    <line x1="535" y1="76" x2="605" y2="76" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="570" y="68" text-anchor="middle" font-size="10.5" fill="#86909C">查库导出 CSV</text>
+
+    <line x1="717" y1="130" x2="717" y2="176" stroke="#86909C" stroke-width="1.4" marker-end="url(#er)"/>
+    <text x="724" y="156" font-size="10.5" fill="#86909C">package_id  1 : N</text>
+
+  </g>
+</svg>
+<div class="figcap">图 6-1　ESG 工厂表间关联关系（实线为外键/逻辑关联）</div>
+
+<h3>6.3 关联关系清单</h3>
+<table>
+  <thead><tr><th style="width:290px">关联</th><th style="width:80px">基数</th><th style="width:160px">连接字段</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>prcp_esg_bridge_package</code> → <code>prcp_esg_scheme</code></td><td>N : 1</td><td><code>scheme_id</code> → <code>id</code></td><td>可空（手工触发的包无关联方案）</td></tr>
+    <tr><td><code>prcp_esg_bridge_pca</code> → <code>prcp_esg_bridge_package</code></td><td>N : 1</td><td><code>package_id</code> → <code>id</code></td><td>每包 540 行 = 3 因子 × 180 期限</td></tr>
+    <tr><td><code>prcp_esg_run</code> → <code>prcp_esg_scheme</code></td><td>N : 1</td><td><code>scheme_id</code> → <code>id</code></td><td>生成运行历史（<code>run_type='CDA_GENERATE'</code>）</td></tr>
+    <tr><td><code>prcp_data_basic</code> → <code>prcp_coa_node</code></td><td>N : 1</td><td><code>coa_node_id</code> → <code>id</code></td><td>科目节点（名称/层级/类别）</td></tr>
+    <tr><td><code>prcp_data_basic</code> → <code>prcp_esg_account_config</code></td><td>1 : 0..1</td><td><code>node_code</code> = <code>account_code</code></td><td>策略角色与增长率由 accounts.json 补充</td></tr>
+    <tr><td><code>prcp_esg_account_config</code> ↔ <code>prcp_esg_decision_bucket</code></td><td>1 : N</td><td><code>config_version</code></td><td>同版本配置；全局参数冗余在账户配置各行</td></tr>
+    <tr><td><code>prcp_esg_bridge_package</code> → <code>prcp_esg_curve_point</code></td><td>逻辑</td><td>经 <code>source_csv_path</code> 的日期区间</td><td>生成时按区间查 SPOT 行导出 CSV</td></tr>
+    <tr><td><code>prcp_esg_bridge_result</code> → <code>prcp_esg_bridge_package</code></td><td>N : 1</td><td><code>package_id</code> → <code>id</code></td><td>推理侧（本期隐藏）</td></tr>
+    <tr><td><code>prcp_esg_bridge_month/_final</code> → <code>prcp_esg_bridge_result</code></td><td>N : 1</td><td><code>result_id</code> → <code>id</code></td><td>推理侧（本期隐藏）</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 七 ============ -->
+<h2 id="s7">七、接口清单</h2>
+<table>
+  <thead><tr><th style="width:70px">方法</th><th style="width:300px">路径</th><th style="width:220px">对应表</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>GET</td><td><code>/prcp/api/esg/schemes</code></td><td><code>prcp_esg_scheme</code></td><td>方案列表（分页 + 状态/关键词过滤）</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/esg/schemes</code></td><td><code>prcp_esg_scheme</code></td><td>新建方案</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg/schemes/{id}</code></td><td><code>prcp_esg_scheme</code></td><td>方案详情</td></tr>
+    <tr><td>PUT</td><td><code>/prcp/api/esg/schemes/{id}</code></td><td><code>prcp_esg_scheme</code></td><td>更新方案（清缓存）</td></tr>
+    <tr><td>DELETE</td><td><code>/prcp/api/esg/schemes/{id}</code></td><td><code>prcp_esg_scheme</code></td><td>删除方案</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/esg/schemes/{id}/clone</code></td><td><code>prcp_esg_scheme</code></td><td>克隆方案</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg/curves/sources</code></td><td><code>prcp_esg_curve_point</code></td><td>曲线分源统计（count/min_date/max_date）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg/curves/{date}</code></td><td><code>prcp_esg_curve_point</code></td><td>取某日某源的 Svensson 参数</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/esg/curves/{date}/rates</code></td><td><code>prcp_esg_curve_point</code></td><td><b>按期限数组还原收益率曲线</b>（请求体含 source / tenors）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg/runs</code></td><td><code>prcp_esg_run</code></td><td>运行历史（本期未展示）</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/esg-bridge/generate</code></td><td>curve → package + pca</td><td><b>生成情景包</b>（含 market.pt 解析与 PCA 落库）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg-bridge/packages</code></td><td><code>prcp_esg_bridge_package</code></td><td>情景包列表</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg-bridge/packages/{id}</code></td><td><code>prcp_esg_bridge_package</code></td><td>情景包详情（含 metadata）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg-bridge/packages/{id}/pca</code></td><td><code>prcp_esg_bridge_pca</code></td><td><b>PCA 因子</b>（因子/载荷/解释方差/中心路径）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg-bridge/packages/{id}/scenarios</code></td><td>package + market.pt</td><td><b>利率情景分析</b>（curve_limit / month / scenario / quantiles）</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/esg-bridge/packages/{id}/infer</code></td><td>result / month / final</td><td>推理（本期不暴露入口）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg/accounts/t0</code></td><td><code>prcp_data_basic</code></td><td>T0 账户册摘要（保留未挂载）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/esg/accounts/t0/{node_code}</code></td><td><code>prcp_data_basic</code></td><td>T0 单账户 66 桶明细（保留未挂载）</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 八 ============ -->
+<h2 id="s8">八、口径声明与已知边界</h2>
+
+<h3>8.1 报价口径</h3>
+<div class="note warn">
+  中债曲线入库时保留原始口径声明：<code>quote_convention = 'UNCONFIRMED: quote percent / 100 treated as continuous spot'</code>。
+  即：中债 CSV 的百分比被当作连续即期处理，该处理未获外部确认。
+  <b>对外汇报必须保留此说明</b>；<code>metadata_json</code> 中另有
+  <code>production_approved=false</code> / <code>real_bank_accepted=false</code> / <code>scenario_use=research only</code>。
+</div>
+
+<h3>8.2 已知边界</h3>
+<table>
+  <thead><tr><th style="width:210px">事项</th><th>说明与处理</th></tr></thead>
+  <tbody>
+    <tr><td>曲线准备看不到中债</td><td><code>CNYBOND</code> 是即期点值口径（无 Svensson 参数），不参与页面上的 Svensson 还原；真实中债路径在步骤 3 以 CNYBOND 源使用。统计卡已加「点值口径」标签</td></tr>
+    <tr><td>ECB/FRB/CUSTOM/BANK 为替身数据</td><td>除 CNYBOND 外，其余源为演示用数据（575/13/13/12 行），非人民币真实利率；演示应走 CNYBOND</td></tr>
+    <tr><td>情景包 T0 快照单一</td><td>当前仅 <code>2025-12-31</code> 一个快照日，57 行（37 叶子账户）；引擎要求「所有账户同一日期」</td></tr>
+    <tr><td><code>prcp_esg_scenario</code> 为遗留表</td><td>早期 ESG 情景集持久化（paths_blob + 百分位带），0 行；已被桥接链路取代，暂不清理以免影响历史引用</td></tr>
+    <tr><td>推理侧数据保留</td><td><code>prcp_esg_bridge_result/_month/_final</code> 共 5/5,328/176 行历史数据保留，端点保留，启用成本低</td></tr>
+    <tr><td>T0 金额口径差异</td><td>主数据口径与 T0 快照口径数值不同且<b>有意并存</b>（§5.3），对外引用需注明取哪一口径</td></tr>
+    <tr><td>market.pt 为文件</td><td>引擎产物保留文件形态；关键指标（PCA）已入库。首屏解析走线程池 + 预热缓存</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 九 ============ -->
+<h2 id="s9">九、附录</h2>
+
+<h3>9.1 相关代码清单</h3>
+<table>
+  <thead><tr><th style="width:300px">路径</th><th>职责</th></tr></thead>
+  <tbody>
+    <tr><td><code>frontend/src/pages/EsgWorkflow.tsx</code></td><td>流程容器（Steps 四步）</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgStepScheme.tsx</code></td><td>步骤1 方案定义</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgStepCurve.tsx</code></td><td>步骤2 曲线准备</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgStepGenerate.tsx</code></td><td>步骤3 情景生成</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgStepAnalysis.tsx</code></td><td>步骤4 结果分析（PCA + 利率情景）</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgAnalysisPanels.tsx</code></td><td>PcaPanel + ScenarioPanel（可复用图形组件）</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgPackageDetailModal.tsx</code></td><td>情景包详情（元信息 + metadata）</td></tr>
+    <tr><td><code>frontend/src/components/esg/EsgT0Panel.tsx</code></td><td>T0 账户册面板（保留未挂载）</td></tr>
+    <tr><td><code>frontend/src/components/esg/esgShared.ts</code></td><td>共享格式化与常量</td></tr>
+    <tr><td><code>backend/app/routers/esg.py</code></td><td>方案 / 曲线 / 运行历史端点</td></tr>
+    <tr><td><code>backend/app/routers/esg_bridge.py</code></td><td>情景包 / PCA / 情景分析端点</td></tr>
+    <tr><td><code>backend/app/services/esg_bridge.py</code></td><td>桥接编排：CSV 导出、market.pt 解析、PCA 落库、缓存预热</td></tr>
+    <tr><td><code>backend/app/services/esg_t0_export.py</code></td><td>从库还原引擎输入（T0 xlsx + accounts.json）</td></tr>
+    <tr><td><code>backend/app/services/esg_t0_view.py</code></td><td>T0 账户册查询</td></tr>
+    <tr><td><code>backend/scripts/import_t0_workbook.py</code></td><td>T0 xlsx + accounts.json 导入（含逐格校验）</td></tr>
+    <tr><td><code>backend/scripts/import_cn_curve.py</code></td><td>中债 CSV 导入（含抽样校验）</td></tr>
+    <tr><td><code>backend/scripts/migrations/V20261209_0*.sql</code></td><td>表结构扩展迁移（04~06）</td></tr>
+  </tbody>
+</table>
+
+<h3>9.2 数据校验记录</h3>
+<table>
+  <thead><tr><th style="width:230px">校验项</th><th style="width:110px">样本量</th><th>结果</th></tr></thead>
+  <tbody>
+    <tr><td>T0 导入：DB ↔ Excel 逐格核对</td><td>684 项</td><td><span class="tag t-g">0 不一致</span></td></tr>
+    <tr><td>中债导入：行数 / 日期数 / 期限数</td><td>75,459 行</td><td><span class="tag t-g">与源文件一致</span></td></tr>
+    <tr><td>中债导入：抽样逐点比对</td><td>50 点</td><td><span class="tag t-g">0 不一致</span></td></tr>
+    <tr><td>accounts.json 还原：全局字段</td><td>13 项</td><td><span class="tag t-g">全部相等</span></td></tr>
+    <tr><td>accounts.json 还原：账户字段</td><td>35 账户</td><td><span class="tag t-g">差异 0</span></td></tr>
+    <tr><td>引擎读库导出 T0 ↔ 源文件</td><td>逐账户逐桶</td><td><span class="tag t-g">0 差异</span></td></tr>
+    <tr><td>推理对照：库导出×2 + 源文件×1</td><td>3 次</td><td><span class="tag t-g">三者完全一致</span></td></tr>
+    <tr><td>前台浏览器实测（四步 + 各图表）</td><td>—</td><td><span class="tag t-g">控制台零错误</span></td></tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  <b>ESG 场景工厂 · 需求与设计说明书 V1.0</b>　|　编制日期 2026-12-11　|　适用范围：PRCP 组算平台 ESG 模块<br>
+  文档基于实际代码与数据库结构（prcp_db 库 63 张表中的 13 张相关表）编制，所有行数与指标均为实测值。
+</div>
+
+</div>
+</body>
+</html>
