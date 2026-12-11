@@ -1,12 +1,12 @@
 /** ESG 场景工厂 · 情景包详情弹窗
  *
- * 内容：包元信息 + PCA 因子 / 利率情景 / citideepalm 原始 metadata
+ * 内容：包元信息 + citideepalm 原始 metadata
+ * （PCA 因子 / 利率情景属"结果分析"，统一在流程第 4 步呈现）
  */
 import React, { useEffect, useState } from 'react'
 import { Modal, Descriptions, Tabs, Tag, Spin, Empty } from 'antd'
 import { ApiOutlined } from '@ant-design/icons'
 import { esgBridgeApi } from '../../api/esg'
-import { PcaPanel, ScenarioPanel } from './EsgAnalysisPanels'
 import { fmtNum, fmtMs, STATUS_TAG } from './esgShared'
 
 const EsgPackageDetailModal: React.FC<{
@@ -74,8 +74,6 @@ const EsgPackageDetailModal: React.FC<{
           <Tabs
             style={{ marginTop: 10 }}
             items={[
-              { key: 'pca', label: 'PCA 因子', children: <PcaPanel packageId={detail.package_id} /> },
-              { key: 'scn', label: '利率情景', children: <ScenarioPanel packageId={detail.package_id} /> },
               {
                 key: 'meta',
                 label: 'metadata（citideepalm 原始）',
