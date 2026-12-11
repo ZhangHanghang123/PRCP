@@ -47,7 +47,7 @@ const EsgWorkflow: React.FC = () => {
           message={
             <Space size={16} wrap>
               <span style={{ fontSize: 12 }}>
-                方案定义 → 曲线准备（Svensson 还原 / 中债真实曲线 / 账户册 T0）→
+                方案定义 → 曲线准备（Svensson 还原 / 中债真实曲线校对）→
                 情景生成（16 期限 CSV → citideepalm HJM → market.pt）→
                 结果分析（PCA 因子 / 利率情景）
               </span>
