@@ -523,17 +523,21 @@ async def list_curves(source: Optional[str] = None,
 
 @router.get("/curves/sources")
 async def curve_sources(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """曲线库分源统计 —— 按 (source, curve_type) 分组, 曲线库只保留 CNYBOND (SPOT)"""
     rows = db.execute(text("""
-        SELECT source, COUNT(*) AS n, MIN(curve_date) AS min_date, MAX(curve_date) AS max_date
+        SELECT source, curve_type, COUNT(*) AS n,
+               MIN(curve_date) AS min_date, MAX(curve_date) AS max_date
         FROM prcp_esg_curve_point
         WHERE is_deleted=0
-        GROUP BY source
+        GROUP BY source, curve_type
+        ORDER BY source
     """)).fetchall()
     return {"items": [{
         "source": r[0],
-        "count": int(r[1]),
-        "min_date": r[2].isoformat() if r[2] else None,
-        "max_date": r[3].isoformat() if r[3] else None,
+        "curve_type": r[1],
+        "count": int(r[2]),
+        "min_date": r[3].isoformat() if r[3] else None,
+        "max_date": r[4].isoformat() if r[4] else None,
     } for r in rows]}
 
 

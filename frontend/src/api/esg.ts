@@ -56,6 +56,7 @@ export interface YieldCurvePoint {
 
 export interface SourceStat {
   source: string
+  curve_type?: 'SPOT'
   count: number
   min_date?: string
   max_date?: string
