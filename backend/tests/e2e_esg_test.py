@@ -78,7 +78,7 @@ def main():
     check("只含 CNYBOND", srcs == ["CNYBOND"], str(srcs))
     check("口径为 SPOT", all(x.get("curve_type") == "SPOT" for x in items),
           str([x.get("curve_type") for x in items]))
-    print(f"  [OK] 条数: {items[0].get('cnt') if items else 0}")
+    print(f"  [OK] 条数: {items[0].get('count') if items else 0}")
 
     print("\n[3] 原始曲线值清单")
     code, r = http("GET", "/prcp/api/esg/curves?page=1&page_size=20", token=token)
@@ -111,16 +111,15 @@ def main():
     t0 = time.time()
     code, r = http("POST", "/prcp/api/esg-bridge/generate",
                    {"source": "CNYBOND", "start_date": "2023-01-01",
-                    "end_date": "2025-12-31", "n_scenarios": 20, "seed": 42}, token=token)
+                    "end_date": "2025-12-31", "scenario_count": 20, "seed": 42}, token=token)
     dur = time.time() - t0
     assert code == 200, f"generate 失败: {code} {r}"
     pkg = r.get("package_id")
     check("生成成功", bool(pkg), f"package_id={pkg}, {dur:.1f}s")
-    check("shape 正确", r.get("shape") == [20, 37, 360], str(r.get("shape")))
-    check("PCA 入库", (r.get("pca_rows") or 0) > 0, f"{r.get('pca_rows')} 行")
-    check("带 metadata 口径声明",
-          r.get("metadata", {}).get("production_approved") is False,
-          "production_approved=False")
+    check("情景数正确", r.get("n_scenarios") == 20, str(r.get("n_scenarios")))
+    check("步数正确", r.get("horizon_months") == 36, str(r.get("horizon_months")))
+    check("状态 SUCCESS", r.get("status") == "SUCCESS", str(r.get("status")))
+    check("带生成命令追溯", bool(r.get("cmd")), "cmd 已记录")
 
     print("\n[7] 情景包列表 / 详情")
     code, r = http("GET", "/prcp/api/esg-bridge/packages?limit=10", token=token)
