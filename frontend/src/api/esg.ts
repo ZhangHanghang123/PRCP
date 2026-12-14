@@ -45,13 +45,11 @@ export interface EsgRun {
 export interface YieldCurvePoint {
   id: number
   curve_date: string
-  source: 'ECB' | 'FRB' | 'CUSTOM' | 'BANK'
-  theta0: number
-  theta1: number
-  theta2: number
-  theta3: number
-  lambda1: number
-  lambda2: number
+  source: string
+  curve_type: 'SPOT'
+  tenor_months: number
+  spot_percent: number | null
+  quote_convention?: string
   description?: string
   created_at?: string
 }
@@ -109,10 +107,6 @@ export const yieldCurveApi = {
   sources: () => http.get('/esg/curves/sources').then((r) => r.data),
   get: (curveDate: string, source?: string) =>
     http.get(`/esg/curves/${curveDate}`, { params: source ? { source } : {} }).then((r) => r.data),
-  upsert: (point: Omit<YieldCurvePoint, 'id' | 'created_at'>) =>
-    http.post('/esg/curves', point).then((r) => r.data),
-  bulkUpsert: (points: Array<Omit<YieldCurvePoint, 'id' | 'created_at'>>) =>
-    http.post('/esg/curves/bulk', { points }).then((r) => r.data),
   rates: (curveDate: string, body: { tenors: number[]; source?: string }) =>
     http.post(`/esg/curves/${curveDate}/rates`, body).then((r) => r.data),
 }
@@ -122,10 +116,7 @@ export const DEFAULT_MATURITIES_MONTHS = [1, 3, 6, 12, 24, 36, 48, 60, 84, 120, 
 
 // 数据源选项
 export const ESG_SOURCE_OPTIONS = [
-  { value: 'ECB', label: '欧洲央行 (ECB)', color: 'blue' },
-  { value: 'FRB', label: '美联储 (FRB)', color: 'red' },
-  { value: 'CUSTOM', label: '自定义', color: 'cyan' },
-  { value: 'BANK', label: '本行加点', color: 'gold' },
+  { value: 'CNYBOND', label: '中债国债即期曲线', color: 'geekblue' },
 ]
 
 // 状态选项

@@ -26,7 +26,7 @@ const EsgStepCurve: React.FC = () => {
   const [tenors, setTenors] = useState<number[]>(DEFAULT_TENORS)
   const [ratesPct, setRatesPct] = useState<number[]>([])
   const [loading, setLoading] = useState(false)
-  const [curvePoint, setCurvePoint] = useState<YieldCurvePoint | null>(null)
+  const [pointRows, setPointRows] = useState<{ tenor_months: number; spot_percent: number | null }[]>([])
 
   // 该源在库里的实际日期区间
   const sourceRange = useMemo(
@@ -80,8 +80,7 @@ const EsgStepCurve: React.FC = () => {
         return
       }
       setRatesPct(r.items[0].rates_pct)
-      const pt = await yieldCurveApi.get(dateStr, source)
-      setCurvePoint(pt.items?.[0] || null)
+      setPointRows((r.items[0] as any)?.point_rows || [])
     } catch (e: any) {
       message.error(e?.response?.data?.detail || '曲线还原失败')
     } finally {
@@ -175,19 +174,14 @@ const EsgStepCurve: React.FC = () => {
       <Card size="small" title={<Space><LineChartOutlined />Svensson 曲线还原</Space>}>
         <Alert type="info" showIcon style={{ marginBottom: 12 }}
           message={<span style={{ fontSize: 12 }}>
-            曲线库存的是 Svensson 6 参数（θ₀/θ₁/θ₂/θ₃/λ₁/λ₂），本页按指定期限还原成收益率曲线。
+            曲线库为<b>中债国债即期曲线真实点值口径</b>（每个期限一个实测即期收益率），
+            本页按指定期限直接取数，不做模型参数还原、不外推。
             步骤 3 生成时会把选定区间的历史曲线导出为 16 期限 CSV 交给 citideepalm 标定。
-            选 <b>CNYBOND</b> 时直接使用中债国债即期曲线（真实数据，不经 Svensson 还原）。
           </span>} />
 
         <Form layout="inline" style={{ marginBottom: 12 }}>
           <Form.Item label="数据源">
-            <Select
-              value={source}
-              onChange={handleSourceChange}
-              style={{ width: 180 }}
-              options={ESG_SOURCE_OPTIONS.map((x) => ({ value: x.value, label: x.label }))}
-            />
+            <Tag color="geekblue">CNYBOND · 中债国债即期曲线</Tag>
           </Form.Item>
           <Form.Item label="日期"
             extra={sourceRange
@@ -252,28 +246,17 @@ const EsgStepCurve: React.FC = () => {
 
               <ReactECharts option={chartOption} style={{ height: 380 }} />
 
-              {curvePoint && (
-                <Card size="small" style={{ marginTop: 12 }} title="Svensson 6 参数">
-                  <Row gutter={16}>
-                    <Col span={4}><Statistic title="θ₀ 水平" value={curvePoint.theta0.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
-                    <Col span={4}><Statistic title="θ₁ 斜率" value={curvePoint.theta1.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
-                    <Col span={4}><Statistic title="θ₂ 第一曲度" value={curvePoint.theta2.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
-                    <Col span={4}><Statistic title="θ₃ 第二曲度" value={curvePoint.theta3.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
-                    <Col span={4}><Statistic title="λ₁ 衰减1" value={curvePoint.lambda1.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
-                    <Col span={4}><Statistic title="λ₂ 衰减2" value={curvePoint.lambda2.toFixed(4)} valueStyle={{ fontSize: 13 }} /></Col>
-                  </Row>
-                </Card>
-              )}
-
-              <Card size="small" style={{ marginTop: 12 }} title={`${tenors.length} 期限利率表`}>
+              <Card size="small" style={{ marginTop: 12 }} title="各期限即期利率">
                 <Table
                   rowKey={(_, i) => String(i)}
                   size="small"
                   pagination={false}
-                  dataSource={tenors.map((t, i) => ({ key: t, rate: ratesPct[i] }))}
+                  dataSource={pointRows.length
+                    ? pointRows
+                    : tenors.map((t, i) => ({ tenor_months: t, spot_percent: ratesPct[i] }))}
                   columns={[
-                    { title: '期限（月）', dataIndex: 'key', width: 120 },
-                    { title: '利率（%）', dataIndex: 'rate', align: 'right' as const,
+                    { title: '期限（月）', dataIndex: 'tenor_months', width: 120 },
+                    { title: '即期收益率（%）', dataIndex: 'spot_percent', align: 'right' as const,
                       render: (v: number) => v?.toFixed(4) },
                   ]}
                 />

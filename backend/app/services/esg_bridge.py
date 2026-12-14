@@ -64,66 +64,22 @@ def export_history_csv(db: Session, source: str = "ECB",
     WORK.mkdir(parents=True, exist_ok=True)
     out = out_csv or (WORK / f"cny_history_{uuid.uuid4().hex[:8]}.csv")
 
-    if source == "CNYBOND":
-        # 从库里取中债点值（prcp_esg_curve_point，SPOT 口径），
-        # 不再直接读 citideepalm 仓库的 CSV —— 文件已落库为表
-        rows = db.execute(text("""
-            SELECT curve_date, tenor_months, spot_percent
-            FROM prcp_esg_curve_point
-            WHERE source='CNYBOND' AND curve_type='SPOT' AND is_deleted=0
-              AND curve_date BETWEEN :d1 AND :d2
-            ORDER BY curve_date, tenor_months
-        """), {"d1": start_date, "d2": end_date}).fetchall()
-        if len(rows) < 30:
-            raise ValueError(
-                f"中债曲线数据不足（{len(rows)} 行）：{start_date} ~ {end_date}。"
-                f"请先执行 scripts/import_cn_curve.py 导入")
-        import pandas as pd
-        df = pd.DataFrame(rows, columns=["date", "tenor_months", "spot_percent"])
-        df.to_csv(out, index=False)
-        return out
-
+    # 曲线库只保留 CNYBOND 中债国债即期曲线 (SPOT 口径, 真实点值)
     rows = db.execute(text("""
-        SELECT curve_date, theta0, theta1, theta2, theta3, lambda1, lambda2
+        SELECT curve_date, tenor_months, spot_percent
         FROM prcp_esg_curve_point
-        WHERE source=:s AND is_deleted=0
+        WHERE source='CNYBOND' AND curve_type='SPOT' AND is_deleted=0
           AND curve_date BETWEEN :d1 AND :d2
-        ORDER BY curve_date
-    """), {"s": source, "d1": start_date, "d2": end_date}).fetchall()
-
-    if len(rows) < 3:
+        ORDER BY curve_date, tenor_months
+    """), {"d1": start_date, "d2": end_date}).fetchall()
+    if len(rows) < 30:
         raise ValueError(
-            f"曲线历史不足（{len(rows)} 个日期，需 ≥3 才能 PCA 标定）；"
-            f"source={source} 请先在曲线管理页灌入数据"
-        )
-
+            f"中债曲线数据不足（{len(rows)} 行）：{start_date} ~ {end_date}。"
+            f"请先执行 scripts/import_cn_curve.py 导入")
     import pandas as pd
-    records = []
-    for r in rows:
-        pct = _svensson_pct(r[1], r[2], r[3], r[4], r[5], r[6], QUOTE_TENORS)
-        for t, v in zip(QUOTE_TENORS, pct):
-            records.append({"date": r[0], "tenor_months": int(t), "spot_percent": float(v)})
-    df = pd.DataFrame(records)
-    df["date"] = pd.to_datetime(df["date"])
-    df = df.sort_values(["date", "tenor_months"]).reset_index(drop=True)
-
+    df = pd.DataFrame(rows, columns=["date", "tenor_months", "spot_percent"])
     df.to_csv(out, index=False)
     return out
-
-
-def _svensson_pct(theta0, theta1, theta2, theta3, lambda1, lambda2,
-                  tenors) -> np.ndarray:
-    """Svensson 6 参数 → 指定期限利率（百分比）。与 services/esg/svensson.py 同公式"""
-    T = np.asarray(tenors, dtype=float) / 12.0
-    l1 = float(max(lambda1 or 1e-9, 1e-9))
-    l2 = float(max(lambda2 or 1e-9, 1e-9))
-    x1 = np.where(T > 1e-12, T / l1, 1e-12)
-    x2 = np.where(T > 1e-12, T / l2, 1e-12)
-    e1, e2 = np.exp(-x1), np.exp(-x2)
-    H1 = np.where(x1 > 1e-12, (1 - e1) / x1, 1.0)
-    H2 = np.where(x2 > 1e-12, (1 - e2) / x2, 1.0)
-    return (float(theta0) + float(theta1) * H1
-            + float(theta2) * (H1 - e1) + float(theta3) * (H2 - e2))
 
 
 # ============================================================

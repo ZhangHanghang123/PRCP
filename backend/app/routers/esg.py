@@ -30,10 +30,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user
 from app.services import esg_bridge
-from app.services.esg import (
-    SvenssonYieldCurve,
-    DEFAULT_MATURITIES_MONTHS,
-)
+# 默认 13 期限点 (与前端 api/esg.ts DEFAULT_MATURITIES_MONTHS 对齐)
+DEFAULT_MATURITIES_MONTHS = [1, 3, 6, 12, 24, 36, 48, 60, 84, 120, 180, 240, 360]
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/esg", tags=["ESG 场景工厂"])
@@ -82,24 +80,8 @@ class EsgCloneIn(BaseModel):
     new_scheme_name: Optional[str] = None
 
 
-class SvenssonCurveIn(BaseModel):
-    curve_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
-    source: str = Field("ECB", pattern="^(ECB|FRB|CUSTOM|BANK)$")
-    theta0: float
-    theta1: float
-    theta2: float
-    theta3: float
-    lambda1: float = Field(..., gt=0)
-    lambda2: float = Field(..., gt=0)
-    raw_data_json: Optional[dict] = None
-    description: Optional[str] = None
-
-
-class SvenssonBulkIn(BaseModel):
-    points: List[SvenssonCurveIn]
-
-
-class SvenssonRatesIn(BaseModel):
+class CurveRatesIn(BaseModel):
+    """按期限数组查询某日的即期点值 (中债曲线, SPOT 口径)"""
     tenors: List[int] = Field(..., min_items=1)
     source: Optional[str] = None
 
@@ -517,23 +499,24 @@ async def list_curves(source: Optional[str] = None,
     if end_date:
         where.append("curve_date<=:ed")
         params["ed"] = end_date
+    where.append("curve_type='SPOT'")
     rows = db.execute(text(f"""
-        SELECT id, curve_date, source, theta0, theta1, theta2, theta3, lambda1, lambda2,
-               description, created_at
+        SELECT id, curve_date, source, tenor_months, spot_percent,
+               quote_convention, description, created_at
         FROM prcp_esg_curve_point
         WHERE {' AND '.join(where)}
-        ORDER BY curve_date DESC, source
+        ORDER BY curve_date DESC, tenor_months
         LIMIT :lim OFFSET :off
     """), params).fetchall()
     total = db.execute(text(f"SELECT COUNT(*) FROM prcp_esg_curve_point WHERE {' AND '.join(where)}"),
                        params).scalar() or 0
     items = [{
         "id": r[0], "curve_date": r[1].isoformat() if r[1] else None,
-        "source": r[2], "theta0": float(r[3]), "theta1": float(r[4]),
-        "theta2": float(r[5]), "theta3": float(r[6]),
-        "lambda1": float(r[7]), "lambda2": float(r[8]),
-        "description": r[9],
-        "created_at": r[10].isoformat() if r[10] else None,
+        "source": r[2], "curve_type": "SPOT",
+        "tenor_months": r[3], "spot_percent": float(r[4]) if r[4] is not None else None,
+        "quote_convention": r[5],
+        "description": r[6],
+        "created_at": r[7].isoformat() if r[7] else None,
     } for r in rows]
     return {"items": items, "total": int(total), "page": page, "page_size": page_size}
 
@@ -564,11 +547,13 @@ async def get_curve(curve_date: str,
     if source:
         where.append("source=:s")
         params["s"] = source
+    where.append("curve_type='SPOT'")
     rows = db.execute(text(f"""
-        SELECT id, curve_date, source, theta0, theta1, theta2, theta3, lambda1, lambda2,
-               raw_data_json, description, created_at
+        SELECT id, curve_date, source, tenor_months, spot_percent,
+               quote_convention, description, created_at
         FROM prcp_esg_curve_point
         WHERE {' AND '.join(where)}
+        ORDER BY tenor_months
     """), params).fetchall()
     if not rows:
         raise HTTPException(404, f"curve_date={curve_date} source={source} 未找到")
@@ -576,103 +561,53 @@ async def get_curve(curve_date: str,
     for r in rows:
         items.append({
             "id": r[0], "curve_date": r[1].isoformat() if r[1] else None,
-            "source": r[2], "theta0": float(r[3]), "theta1": float(r[4]),
-            "theta2": float(r[5]), "theta3": float(r[6]),
-            "lambda1": float(r[7]), "lambda2": float(r[8]),
-            "raw_data_json": json.loads(r[9]) if r[9] else None,
-            "description": r[10],
-            "created_at": r[11].isoformat() if r[11] else None,
+            "source": r[2], "curve_type": "SPOT",
+            "tenor_months": r[3],
+            "spot_percent": float(r[4]) if r[4] is not None else None,
+            "quote_convention": r[5],
+            "description": r[6],
+            "created_at": r[7].isoformat() if r[7] else None,
         })
     return {"items": items}
 
 
-@router.post("/curves")
-async def upsert_curve(p: SvenssonCurveIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    uid = _uid(user)
-    try:
-        rid = db.execute(text("""
-            INSERT INTO prcp_esg_curve_point
-            (curve_date, source, theta0, theta1, theta2, theta3, lambda1, lambda2,
-             raw_data_json, description, created_by, updated_by)
-            VALUES (:d, :s, :t0, :t1, :t2, :t3, :l1, :l2, :raw, :desc, :u, :u)
-            ON DUPLICATE KEY UPDATE
-              theta0=VALUES(theta0), theta1=VALUES(theta1), theta2=VALUES(theta2), theta3=VALUES(theta3),
-              lambda1=VALUES(lambda1), lambda2=VALUES(lambda2),
-              raw_data_json=VALUES(raw_data_json), description=VALUES(description), updated_by=VALUES(updated_by)
-        """), {
-            "d": p.curve_date, "s": p.source,
-            "t0": p.theta0, "t1": p.theta1, "t2": p.theta2, "t3": p.theta3,
-            "l1": p.lambda1, "l2": p.lambda2,
-            "raw": json.dumps(p.raw_data_json) if p.raw_data_json else None,
-            "desc": p.description, "u": uid,
-        }).lastrowid
-        db.commit()
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(400, f"upsert 失败：{e}")
-    return {"id": rid, "curve_date": p.curve_date, "source": p.source}
-
-
-@router.post("/curves/bulk")
-async def bulk_upsert_curves(p: SvenssonBulkIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    uid = _uid(user)
-    n_success = 0
-    n_fail = []
-    for pt in p.points:
-        try:
-            db.execute(text("""
-                INSERT INTO prcp_esg_curve_point
-                (curve_date, source, theta0, theta1, theta2, theta3, lambda1, lambda2,
-                 raw_data_json, description, created_by, updated_by)
-                VALUES (:d, :s, :t0, :t1, :t2, :t3, :l1, :l2, :raw, :desc, :u, :u)
-                ON DUPLICATE KEY UPDATE
-                  theta0=VALUES(theta0), theta1=VALUES(theta1), theta2=VALUES(theta2), theta3=VALUES(theta3),
-                  lambda1=VALUES(lambda1), lambda2=VALUES(lambda2),
-                  raw_data_json=VALUES(raw_data_json), description=VALUES(description), updated_by=VALUES(updated_by)
-            """), {
-                "d": pt.curve_date, "s": pt.source,
-                "t0": pt.theta0, "t1": pt.theta1, "t2": pt.theta2, "t3": pt.theta3,
-                "l1": pt.lambda1, "l2": pt.lambda2,
-                "raw": json.dumps(pt.raw_data_json) if pt.raw_data_json else None,
-                "desc": pt.description, "u": uid,
-            })
-            n_success += 1
-        except Exception as e:
-            n_fail.append({"curve_date": pt.curve_date, "source": pt.source, "error": str(e)})
-    db.commit()
-    return {"success": n_success, "failed": len(n_fail), "fail_details": n_fail}
-
-
 @router.post("/curves/{curve_date}/rates")
-async def svensson_rates_endpoint(curve_date: str,
-                                   p: SvenssonRatesIn,
-                                   db: Session = Depends(get_db),
-                                   user=Depends(get_current_user)):
-    where = ["is_deleted=0", "curve_date=:d"]
+async def curve_rates_endpoint(curve_date: str,
+                                p: CurveRatesIn,
+                                db: Session = Depends(get_db),
+                                user=Depends(get_current_user)):
+    """按期限数组取某日的即期点值 (中债曲线, SPOT 口径) —— 不做参数还原, 不外推"""
+    where = ["is_deleted=0", "curve_date=:d", "curve_type='SPOT'"]
     params: dict = {"d": curve_date}
     if p.source:
         where.append("source=:s")
         params["s"] = p.source
     rows = db.execute(text(f"""
-        SELECT theta0, theta1, theta2, theta3, lambda1, lambda2, source
+        SELECT curve_date, source, tenor_months, spot_percent, quote_convention
         FROM prcp_esg_curve_point WHERE {' AND '.join(where)}
+        ORDER BY tenor_months
     """), params).fetchall()
     if not rows:
         raise HTTPException(404, f"curve_date={curve_date} 未找到")
 
-    results = []
-    for r in rows:
-        curve = SvenssonYieldCurve(
-            theta0=float(r[0]), theta1=float(r[1]),
-            theta2=float(r[2]), theta3=float(r[3]),
-            lambda1=float(r[4]), lambda2=float(r[5]),
-        )
-        yields = curve.yields_pct(p.tenors)
-        results.append({
-            "source": r[6],
-            "curve_date": curve_date,
-            "tenors_months": p.tenors,
-            "rates_pct": yields.tolist(),
-            "rates_decimal": (yields / 100.0).tolist(),
-        })
-    return {"items": results}
+    spot_map = {int(r[2]): float(r[3]) for r in rows if r[2] is not None and r[3] is not None}
+    pct, dec, missing = [], [], []
+    for t in p.tenors:
+        v = spot_map.get(int(t))
+        pct.append(v)
+        dec.append(v / 100.0 if v is not None else None)
+        if v is None:
+            missing.append(int(t))
+
+    return {"items": [{
+        "source": rows[0][1],
+        "curve_date": curve_date,
+        "curve_type": "SPOT",
+        "tenors_months": p.tenors,
+        "rates_pct": pct,
+        "rates_decimal": dec,
+        "point_rows": [{"tenor_months": r[2], "spot_percent": float(r[3]) if r[3] is not None else None}
+                       for r in rows],
+        "quote_convention": rows[0][4],
+        "missing_tenors": missing,
+    }]}
