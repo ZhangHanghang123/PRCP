@@ -69,4 +69,11 @@ add, _, _ = compute_month_new_v2(
 print(f"7) float_value=0    : add={add:,.2f}  (0 视为不限制)")
 assert abs(add - RAW) < 1, "0 应视为不限制"
 
-print("\n✓ 全部 7 个场景通过：上下对称、不设即不限制、比例/绝对额都生效")
+# 场景 8：float_type=0（不限制）→ 即使 float_value 有值也不约束
+add, _, _ = compute_month_new_v2(
+    growth_type=1, base_balance=BB, year_target=YT,
+    rhythm_weight=W, release=0, float_type=0, float_value=5)
+print(f"8) float_type=0     : add={add:,.2f}  (类型=不限制，即使有值也不约束)")
+assert abs(add - RAW) < 1, "float_type=0 应完全跳过约束"
+
+print("\n✓ 全部 8 个场景通过：上下对称、不设即不限制、类型 0 明确跳过、比例/绝对额都生效")

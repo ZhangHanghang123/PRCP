@@ -84,15 +84,19 @@ out2 = call(tok, "PUT", f"/sim/growth/{cfg_id}", {
 print("  ", {k: out2.get(k) for k in ("float_type", "float_value", "float_unit")})
 assert out2["float_type"] == 2 and out2["float_unit"] == "WAN"
 
-print("\n== 5. 还原为不限制（float_value=null）==")
+print("\n== 5. 还原为不限制（float_type=0，应强制清空值）==")
 out3 = call(tok, "PUT", f"/sim/growth/{cfg_id}", {
     "growth_type": gtype, "year1_value": y1, "year2_value": 0, "year3_value": 0,
     "year4_value": 0, "year5_value": 0,
     "amount_unit": "WAN", "remark": None,
-    "float_type": 1, "float_value": None, "float_unit": None,
+    "float_type": 0, "float_value": 8, "float_unit": "WAN",
 })
+print("  保存返回:", {k: out3.get(k) for k in ("float_type", "float_value", "float_unit")})
+assert out3["float_type"] == 0, "float_type 应为 0"
+assert out3["float_value"] is None, "float_type=0 时 float_value 应被清空"
+assert out3["float_unit"] is None, "float_type=0 时 float_unit 应被清空"
 back3 = call(tok, "GET", f"/sim/growth/{cfg_id}")
-print("  ", {k: back3.get(k) for k in ("float_type", "float_value", "float_unit")})
-assert back3["float_value"] is None, "null 应表示不限制"
+print("  回读:", {k: back3.get(k) for k in ("float_type", "float_value", "float_unit")})
+assert back3["float_type"] == 0 and back3["float_value"] is None
 
-print("\n✓ 保存 / 回读 / 落库 / 类型切换 / 置空 五项全部通过")
+print("\n✓ 保存 / 回读 / 落库 / 类型切换 / 选 0 自动清空 五项全部通过")
