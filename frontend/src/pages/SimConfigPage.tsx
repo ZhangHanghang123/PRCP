@@ -1028,8 +1028,8 @@ const SimConfigPage: React.FC = () => {
 
                   {/* 浮动范围：框住未来业务浮动幅度 */}
                   <Row gutter={16} align="middle" style={{ marginTop: 12, marginBottom: 4 }}>
-                    <Col span={8}>
-                      <Space size={8}>
+                    <Col span={24}>
+                      <Space size={8} wrap>
                         <span style={{ fontSize: 13, color: '#666', whiteSpace: 'nowrap' }}>浮动范围</span>
                         <DictSelect
                           dictType="PRCP_SIM_FLOAT_TYPE"
@@ -1057,15 +1057,13 @@ const SimConfigPage: React.FC = () => {
                             style={{ width: 100 }}
                           />
                         )}
+                        <span style={{ color: '#666', fontSize: 13 }}>
+                          💡 {growth.float_type === '1'
+                            ? <>每月新业务净投放额（上下浮动）不超过上月末该节点余额的 <strong>{growth.float_value ?? 0}%</strong></>
+                            : <>每月新业务净投放额（上下浮动）不超过 <strong>{growth.float_value ?? 0}</strong> 元</>}
+                          ，留空 = 不限制
+                        </span>
                       </Space>
-                    </Col>
-                    <Col span={16}>
-                      <span style={{ color: '#666', fontSize: 13 }}>
-                        💡 {growth.float_type === '1'
-                          ? <>每月新业务净投放额（上下浮动）不超过上月末该节点余额的 <strong>{growth.float_value ?? 0}%</strong></>
-                          : <>每月新业务净投放额（上下浮动）不超过 <strong>{growth.float_value ?? 0}</strong> 元</>}
-                        ，留空 = 不限制
-                      </span>
                     </Col>
                   </Row>
 
