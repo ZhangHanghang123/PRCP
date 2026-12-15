@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新业务模拟方案 · 业务需求数据书</title>
+<style>
+  :root{
+    --brand:#1F5FA8; --brand-l:#5B8FD4; --brand-d:#16416F;
+    --ok:#1D9E75; --warn:#BA7517; --err:#D32029; --info:#165DFF;
+    --ink:#1F2329; --ink2:#4E5969; --ink3:#86909C; --line:#E5E6EB;
+    --bg:#F7F8FA; --card:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1200px;margin:0 auto;padding:32px 28px 80px}
+  header.top{background:linear-gradient(135deg,#16416F 0%,#1F5FA8 55%,#1D9E75 135%);
+    color:#fff;padding:36px 40px;border-radius:14px;margin-bottom:26px}
+  header.top h1{margin:0 0 8px;font-size:27px;letter-spacing:.5px}
+  header.top .sub{opacity:.9;font-size:14px}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:18px;font-size:12.5px}
+  .meta div{background:rgba(255,255,255,.16);padding:6px 13px;border-radius:6px}
+  .meta b{opacity:.75;font-weight:400;margin-right:6px}
+  h2{font-size:20px;margin:38px 0 14px;padding-left:12px;border-left:4px solid var(--brand);color:var(--brand-d)}
+  h3{font-size:16px;margin:26px 0 10px;color:var(--ink)}
+  h4{font-size:14px;margin:18px 0 8px;color:var(--ink2)}
+  p{margin:8px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.8px;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#F2F3F5;font-weight:600;color:var(--ink2);white-space:nowrap}
+  tbody tr:nth-child(even){background:#FAFAFB}
+  td code,p code,li code{background:#F2F3F5;padding:1px 5px;border-radius:4px;
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;color:#C7254E}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;
+    border:1px solid transparent;white-space:nowrap}
+  .t-b{background:#E8F3FF;color:#165DFF;border-color:#B3D4FF}
+  .t-g{background:#E8FFF3;color:#0F7A5A;border-color:#B3EBD0}
+  .t-o{background:#FFF7E6;color:#AD6800;border-color:#FFD591}
+  .t-r{background:#FFECE8;color:#CB2634;border-color:#FFA39E}
+  .t-p{background:#F5F0FF;color:#534AB7;border-color:#D3C6FF}
+  .t-n{background:#F2F3F5;color:#4E5969;border-color:#D9DBE0}
+  .note{background:#F7F8FA;border-left:3px solid var(--info);padding:11px 15px;
+    margin:12px 0;border-radius:0 7px 7px 0;font-size:13px;color:var(--ink2)}
+  .note.warn{border-color:var(--warn);background:#FFFBF2}
+  .note.err{border-color:var(--err);background:#FFF7F6}
+  .note.ok{border-color:var(--ok);background:#F5FFFA}
+  .note b{color:var(--ink)}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:4px 0}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 22px;margin-bottom:20px}
+  .toc ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:34px;font-size:13px}
+  .toc a{color:var(--brand-d);text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}.toc ol{columns:1}}
+  svg{display:block;max-width:100%;height:auto;margin:10px auto}
+  .figcap{text-align:center;font-size:12px;color:var(--ink3);margin-top:-4px}
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+  .reqid{font-family:Consolas,monospace;font-weight:700;color:var(--brand);
+    background:#E8F3FF;padding:1px 6px;border-radius:4px;font-size:12px;white-space:nowrap}
+  .fml{background:#F7F8FA;border-left:3px solid var(--brand-l);padding:9px 14px;margin:8px 0;
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:12.3px;color:#16416F;border-radius:0 6px 6px 0}
+  .fml .cm{color:var(--ink3);font-family:inherit}
+  .kv{font-size:13px}
+  .kv td:first-child{width:160px;background:#FAFAFB;color:var(--ink2);font-weight:600}
+  .stepbox{border:1px solid var(--line);border-radius:9px;padding:14px 18px;margin:12px 0;background:var(--card)}
+  .stepbox .st{font-weight:700;color:var(--brand-d);font-size:14px;margin-bottom:4px}
+  .stepbox .sd{font-size:12.6px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>新业务模拟方案 · 业务需求数据书</h1>
+  <div class="sub">PRCP 组算平台 · 新业务模拟（资产负债滚动计量）</div>
+  <div class="meta">
+    <div><b>文档版本</b>V1.0</div>
+    <div><b>编制日期</b>2026-12-15</div>
+    <div><b>模块路由</b>/prcp/sim</div>
+    <div><b>核心引擎</b>new_business/engine.py</div>
+    <div><b>外部引擎</b>citideepalm（BMD / neural）</div>
+    <div><b>计量方式</b>存量求解 + 模型决策 双分支</div>
+  </div>
+</header>
+
+<div class="toc">
+  <b style="font-size:13.5px">目录</b>
+  <ol>
+    <li><a href="#s1">模块定位与业务范围</a></li>
+    <li><a href="#s2">业务需求</a></li>
+    <li><a href="#s3">计量逻辑（核心）</a></li>
+    <li><a href="#s4">双分支衔接设计</a></li>
+    <li><a href="#s5">数据模型</a></li>
+    <li><a href="#s6">数据来源与口径</a></li>
+    <li><a href="#s7">接口清单</a></li>
+    <li><a href="#s8">现状与目标差距</a></li>
+    <li><a href="#s9">附录：关键公式与代码索引</a></li>
+  </ol>
+</div>
+
+<!-- ══════════ 一 ══════════ -->
+<h2 id="s1">一、模块定位与业务范围</h2>
+
+<div class="card">
+  <p><b>新业务模拟</b>在存量账户册（<code>prcp_data_basic</code>，基准日 2025-12-31）基础上，按节点配置的<b>新业务增长方式</b>做逐月滚动计量，产出未来 N 个月的余额、利息与加权平均利率快照，用于年度经营预算编制与资产负债管理。</p>
+  <p>每个末级节点按<b>新业务增长方式</b>分为两类，走两条不同的计量链路：</p>
+</div>
+
+<table>
+  <thead><tr><th style="width:130px">增长方式</th><th style="width:80px">取值</th><th style="width:230px">计量路径</th><th>业务含义</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag t-g">存量求解</span></td><td><code>is_model_calc=2</code></td><td><b>现有新业务模拟引擎</b><br>（PRCP Python，配置驱动）</td><td>该节点不做新业务投放，仅做存量按期限桶到期滚动与余额结转</td></tr>
+    <tr><td><span class="tag t-b">模型决策</span></td><td><code>is_model_calc=1</code></td><td><b>citideepalm 引擎模型推理</b><br>（BMD 期限分配策略 / neural MM 神经网络）<br>或<b>蚁群算法</b>优化</td><td>该节点的新业务投放额由模型/算法决策，而非人工配置</td></tr>
+  </tbody>
+</table>
+
+<div class="note ok">
+  <b>分支判定的权威口径</b>（引擎 <code>_run_engine</code> 与 <code>NewBusinessEngine.initNodesData</code> 一致）：
+  <code>is_configured = (cfg_id != null) &amp;&amp; (is_model_calc == 1)</code>。<br>
+  <span style="color:var(--err)">早期版本只看 <code>cfg_id != null</code>，会把「存量求解」节点误判为「模型决策」节点</span>——
+  Java 版（prcp-java）与 Python 版均已修正。
+</div>
+
+<h3>1.1 模块边界</h3>
+<table>
+  <thead><tr><th style="width:130px">维度</th><th>属于新业务模拟</th><th>不属于</th></tr></thead>
+  <tbody>
+    <tr><td>数据</td><td>模拟方案、节点配置、增长配置、节奏权重、期限占比、运行记录、计量结果</td><td>账户册基础数据（数据维护模块）、科目节点（prcp_coa_node）</td></tr>
+    <tr><td>计量</td><td>存量滚动计量逻辑；模型决策的调度与对接</td><td>模型训练本身（citideepalm training/ 或 PRCP 模型管理）</td></tr>
+    <tr><td>配置</td><td>增长方式、增长参数、浮动范围、节奏、期限占比</td><td>模型参数（模型管理模块）、checkpoint 文件</td></tr>
+  </tbody>
+</table>
+
+<!-- ══════════ 二 ══════════ -->
+<h2 id="s2">二、业务需求</h2>
+
+<h3>2.1 业务背景</h3>
+<p>银行五年期经营预算编制需要回答：<b>在既有资产/负债结构上，按业务规划投放新业务，未来 60 个月（或 12 个月）各节点的余额、利息与收益率如何演化？</b>
+其中多数节点只是<b>存量到期滚动</b>（不再投放），少数关键节点需要<b>模型辅助决策</b>投放规模与期限结构（例如同业负债摆布、央行工具运用、司库债券配置）。本模块即为这两类节点提供统一的计量框架。</p>
+
+<h3>2.2 功能需求</h3>
+<table>
+  <thead><tr><th style="width:78px">编号</th><th style="width:120px">能力域</th><th>需求描述</th><th style="width:190px">实现位置</th></tr></thead>
+  <tbody>
+    <tr><td><span class="reqid">FR-01</span></td><td>方案管理</td><td>模拟方案 CRUD：方案编码、名称、基准科目体系（coa_scheme_id）、基准数据日（data_date）、状态</td><td><code>prcp_sim_scheme</code></td></tr>
+    <tr><td><span class="reqid">FR-02</span></td><td>账户册树</td><td>按科目体系展示末级节点树，标注每个节点的配置状态（已配置 / 未配置 / 不适用）</td><td><code>GET /sim/coa-tree</code></td></tr>
+    <tr><td><span class="reqid">FR-03</span></td><td>节点配置</td><td>为末级节点配置：年化增长率、期限单位、<b>新业务增长方式</b>、节奏配置类型</td><td><code>prcp_sim_node_config</code></td></tr>
+    <tr><td><span class="reqid">FR-04</span></td><td>增长配置</td><td>选择增长方式（4 种）+ 填写 Y1~Y5 增长参数 + 金额单位；可一键同值填充、线性节奏填充</td><td><code>prcp_sim_growth_config</code></td></tr>
+    <tr><td><span class="reqid">FR-05</span></td><td>浮动范围</td><td>限定每月新业务净投放额（上下浮动对称）：0=不限制 / 1=浮动比例 / 2=绝对金额</td><td><code>float_type/float_value/float_unit</code></td></tr>
+    <tr><td><span class="reqid">FR-06</span></td><td>节奏配置</td><td>12 个月投放节奏权重（和 = 100%）；线性（均匀 8.3333%）或自定义</td><td><code>prcp_sim_rhythm</code></td></tr>
+    <tr><td><span class="reqid">FR-07</span></td><td>期限占比</td><td>期限占比子表（1~60 月），含业务占比（和 = 100%）与新业务利率</td><td><code>prcp_sim_term_ratio</code></td></tr>
+    <tr><td><span class="reqid">FR-08</span></td><td>计量执行</td><td>按方案触发引擎执行（滚动月数 1~60），记录运行状态、进度、节点统计与耗时</td><td><code>prcp_sim_run</code></td></tr>
+    <tr><td><span class="reqid">FR-09</span></td><td>结果查询</td><td>按方案/日期/节点查询计量结果，含余额、均值、加权利率、利息、当月投放/释放等</td><td><code>prcp_sim_result</code></td></tr>
+    <tr><td><span class="reqid">FR-10</span></td><td>模型决策调度</td><td>模型决策节点由 citideepalm 推理或蚁群算法给出投放决策，PRCP 负责准备输入、调用、回收结果并落库</td><td><i>目标态，见 §4</i></td></tr>
+    <tr><td><span class="reqid">FR-11</span></td><td>口径可追溯</td><td>每个计量结果标明该节点当期是否参与投放（<code>is_configured</code>）与是否汇总节点（<code>is_aggregated</code>）</td><td><code>prcp_sim_result</code> 双标记</td></tr>
+    <tr><td><span class="reqid">FR-12</span></td><td>存量求解不投放</td><td>存量求解节点即使留有增长配置，引擎也不投放新业务（仅滚动存量）</td><td>引擎分支判定</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3 非功能需求</h3>
+<table>
+  <thead><tr><th style="width:120px">类别</th><th>要求</th></tr></thead>
+  <tbody>
+    <tr><td>性能</td><td>60 个月 × 57 末级节点单方案计量在可接受时延内完成；引擎单线程（torch.set_num_threads(1)）保证数值可复现</td></tr>
+    <tr><td>可复现</td><td>同方案 + 同配置 + 同基础数据 → 同结果；随机性来源仅限 seed（增长配置不引入随机）</td></tr>
+    <tr><td>可追溯</td><td>结果行带 run_id / data_date / date_offset，可回溯到具体一次运行的具体月份</td></tr>
+    <tr><td>数值精度</td><td>金额以「元」为基准单位存储，展示层按亿元换算；桶权重计算保留 6 位小数</td></tr>
+    <tr><td>幂等</td><td>同一方案重复执行生成独立 run_id 与结果集，不覆盖历史</td></tr>
+  </tbody>
+</table>
+
+<!-- ══════════ 三 ══════════ -->
+<h2 id="s3">三、计量逻辑（核心）</h2>
+
+<h3>3.1 总体计量流程</h3>
+<svg viewBox="0 0 1000 468" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5B8FD4"/>
+    </marker>
+  </defs>
+  <g font-size="11.5">
+    <rect x="16" y="16" width="968" height="56" rx="9" fill="#E8F3FF" stroke="#B3D4FF"/>
+    <text x="30" y="38" font-weight="700" fill="#165DFF">① 读取基础状态</text>
+    <text x="30" y="58" fill="#4E5969">get_initial_state：按 prcp_data_basic 取基准日 2025-12-31 的 orig_*/rem_* 桶余额、余额、加权利率、风险权重 → 构建每个末级节点的初始 state</text>
+
+    <path d="M500,72 L500,96" stroke="#5B8FD4" stroke-width="1.6" marker-end="url(#ar)"/>
+
+    <rect x="16" y="98" width="968" height="66" rx="9" fill="#F5F0FF" stroke="#D3C6FF"/>
+    <text x="30" y="120" font-weight="700" fill="#534AB7">② 分支判定　is_configured = (cfg_id ≠ null) &amp;&amp; (is_model_calc = 1)</text>
+    <text x="30" y="140" fill="#4E5969">模型决策节点 → 读 growth_config / rhythm / term_ratio，进入「③ 模型决策分支」</text>
+    <text x="30" y="157" fill="#4E5969">存量求解节点 → 不投放新业务，直接进入「④ 存量滚动分支」</text>
+
+    <path d="M300,164 L300,190" stroke="#5B8FD4" stroke-width="1.6" marker-end="url(#ar)"/>
+    <path d="M700,164 L700,190" stroke="#5B8FD4" stroke-width="1.6" marker-end="url(#ar)"/>
+
+    <rect x="60" y="192" width="480" height="112" rx="9" fill="#E8FFF3" stroke="#B3EBD0"/>
+    <text x="76" y="214" font-weight="700" fill="#0F7A5A">③ 模型决策分支（is_model_calc = 1）</text>
+    <text x="76" y="234" fill="#4E5969">a) 年目标增量：compute_year_target（4 种增长方式）</text>
+    <text x="76" y="252" fill="#4E5969">b) 节奏分摊：add = year_target × w(m)/100</text>
+    <text x="76" y="270" fill="#4E5969">c) 浮动范围截断（|add| ≤ 上限，上下对称）</text>
+    <text x="76" y="288" fill="#4E5969">d) 目标类回补到期 → month_new = release + add</text>
+
+    <rect x="560" y="192" width="424" height="112" rx="9" fill="#FFF7E6" stroke="#FFD591"/>
+    <text x="576" y="214" font-weight="700" fill="#AD6800">④ 存量滚动分支（is_model_calc = 2）</text>
+    <text x="576" y="234" fill="#4E5969">a) 不计算年目标增量（year_target = 0）</text>
+    <text x="576" y="252" fill="#4E5969">b) 不投放新业务（add = 0）</text>
+    <text x="576" y="270" fill="#4E5969">c) 仍按 rem_mk 到期释放（存量自然出表）</text>
+    <text x="576" y="288" fill="#4E5969">d) 余额/均值/利息按滚动结转</text>
+
+    <path d="M300,304 L300,326 L480,326 L480,342" stroke="#5B8FD4" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+    <path d="M700,304 L700,326 L520,326 L520,342" stroke="#5B8FD4" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+
+    <rect x="16" y="344" width="968" height="52" rx="9" fill="#E8F3FF" stroke="#B3D4FF"/>
+    <text x="30" y="366" font-weight="700" fill="#165DFF">⑤ 落桶与重算</text>
+    <text x="30" y="385" fill="#4E5969">apply_term_split：按期限占比拆分并落 rem_{M+v}（绝对到期月）→ 余额/均值/利息重算 → 汇总节点递归聚合（加权平均利率）</text>
+
+    <path d="M500,396 L500,408" stroke="#5B8FD4" stroke-width="1.6" marker-end="url(#ar)"/>
+    <rect x="16" y="410" width="968" height="46" rx="9" fill="#E8F3FF" stroke="#B3D4FF"/>
+    <text x="30" y="430" font-weight="700" fill="#165DFF">⑥ 月份推进与结果落库</text>
+    <text x="30" y="448" fill="#4E5969">m = 1..month_count 逐月重复 ③~⑤；全部完成后批量 INSERT prcp_sim_result（带 is_configured / is_aggregated 双标记）</text>
+  </g>
+</svg>
+<div class="figcap">图 3-1　新业务模拟计量主流程</div>
+
+<h3>3.2 存量求解的计量逻辑（现有新业务模拟功能）</h3>
+<p>存量求解分支复用 PRCP 现有 Python 引擎 <code>calculate_engine/new_business/engine.py</code>，完整计量链路如下。</p>
+
+<div class="stepbox">
+  <div class="st">步骤 1 · 初始状态构建</div>
+  <div class="sd">从 <code>prcp_data_basic</code> 读取基准日各末级节点：<code>current_balance</code>、<code>avg_balance</code>、<code>weighted_rate</code>、<code>interest_amount</code>、<code>risk_weight</code>，以及 <b>orig_*</b>（原始期限桶，只进不出）与 <b>rem_*</b>（剩余期限桶，按月到期释放）两组余额。桶口径为 m1..m60 + y10/y15/y20/y30。</div>
+</div>
+
+<div class="stepbox">
+  <div class="st">步骤 2 · 年目标增量（compute_year_target）</div>
+  <div class="sd">按增长方式 <code>growth_type</code> 把「第 N 年增长参数」换算成<b>当年目标增量（元）</b>：</div>
+  <div class="fml">type 1 目标增长百分比：increment = base_balance × param% <span class="cm">// base_balance = 上月末余额</span>
+type 2 目标增长绝对值：increment = param × unit_scale <span class="cm">// unit_scale: WAN=1e4, YI=1e8</span>
+type 3 增长百分比　　：increment = base_balance × param%
+type 4 增长值　　　　：increment = param × unit_scale − 年初余额 <span class="cm">// 可为负（缩表）</span></div>
+</div>
+
+<div class="stepbox">
+  <div class="st">步骤 3 · 节奏分摊（rhythm，12 个月）</div>
+  <div class="sd">固定年增量按 12 个月权重分摊到月，<b>全年投放额恒等于年目标增量</b>，不因余额漂移而放大或衰减：</div>
+  <div class="fml">add(m) = year_target × w(m) / 100　　Σ add = year_target × Σw/100 = year_target</div>
+  <div class="sd">节奏类型：<code>rhythm_type=1</code> 线性（每月 8.3333%）、<code>rhythm_type=2</code> 自定义（<code>prcp_sim_rhythm</code> 的 12 行权重，和必须 = 100%）。</div>
+</div>
+
+<div class="stepbox">
+  <div class="st">步骤 4 · 浮动范围约束（2026-12 新增）</div>
+  <div class="sd">框住未来业务浮动幅度，约束对象为<b>当月净投放额 add</b>（可正可负，负数 = 缩表），<b>上下浮动对称受限</b>：</div>
+  <div class="fml">float_type = 1 浮动比例：|add| ≤ |上月末余额| × float_value%
+float_type = 2 绝对金额：|add| ≤ float_value × float_unit 换算系数
+float_type = 0 不限制　：跳过约束（float_value 为空或 0 同样视为不限制）</div>
+  <div class="sd">超限时截断到 ±上限：<code>add = cap if add &gt; 0 else −cap</code>。该约束在计算 <code>month_new</code> 之前执行，故回补口径下释放额不受影响。</div>
+</div>
+
+<div class="stepbox">
+  <div class="st">步骤 5 · 到期释放与回补（take_due / 目标类判定）</div>
+  <div class="sd">每月先取出 <code>rem_M</code>（本月到期释放额）并清零，再按增长方式名称是否含「目标」决定是否回补：</div>
+  <div class="fml">目标类（type 1 / 2）：month_new = release + add　　<span class="cm">// 回补到期，保证余额净增长达到目标</span>
+非目标类（type 3 / 4）：month_new = add　　　　　 <span class="cm">// 不回补，到期自然出表</span></div>
+</div>
+
+<div class="stepbox">
+  <div class="st">步骤 6 · 期限占比拆分与落桶（apply_term_split）</div>
+  <div class="sd">按配置的期限占比把 <code>month_new</code> 拆到各期限 v，并按<b>绝对到期月</b>直接落桶（第 M 月投放期限 v → 落 <code>rem_{M+v}</code>）：</div>
+  <div class="fml">amount_v = month_new × business_ratio(v) / 100
+orig_v += amount_v　　<span class="cm">// 原始期限桶：只进不出</span>
+rem_{M+v} += amount_v　<span class="cm">// 剩余期限桶：距基准日第 M+v 个月到期</span></div>
+  <div class="sd">同时记录该笔的利率（<code>interest_rate</code>），用于后续加权平均利率计算。</div>
+</div>
+
+<div class="stepbox">
+  <div class="st">步骤 7 · 余额/均值/利息重算与汇总聚合</div>
+  <div class="sd">节点级：<code>new_balance = base_balance + add</code>、<code>new_avg = avg_balance + add/2</code>、利息按剩余桶余额 × 对应利率重算。汇总节点（SUMMARY，非末级）递归查全部后代叶子按 <code>date_offset</code> 聚合，<b>加权利率按当前余额加权</b>：</div>
+  <div class="fml">weighted_rate = Σ(current_i × wr_i) / Σ(current_i)</div>
+</div>
+
+<h4>存量求解分支的关键约束</h4>
+<div class="note warn">
+  存量求解节点<b>不投放新业务</b>：<code>year_target = 0</code>、<code>add = 0</code>，仅执行到期释放与余额结转。
+  即使该节点仍保留着 <code>prcp_sim_growth_config</code> 记录（便于将来改回模型决策时无需重填），
+  引擎也<b>不会读取</b>这些配置——因为分支判定为 <code>is_configured = false</code> 时直接跳过三类配置的加载。
+</div>
+
+<h3>3.3 模型决策的计量逻辑（citideepalm 引擎）</h3>
+<p>模型决策节点的新业务投放额由 <b>citideepalm</b> 引擎给出，PRCP 侧负责准备输入、调度、回收结果与落库。推理契约见 <code>citideepalm/inference/INFERENCE_INTERFACE.md</code>。</p>
+
+<h4>3.3.1 两种模型</h4>
+<table>
+  <thead><tr><th style="width:130px">模型</th><th style="width:180px">脚本 / checkpoint</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><b>BMD</b><br>期限分配策略</td><td><code>run_bmd.py</code><br><code>bmd_policy.pt</code></td><td>把「账户 × 65 期限桶」的分配概率作为策略网络输出，由 <code>AccountBMD</code> 在每月决策时给出各桶投放金额。state dict 含 <code>allocation_logits.*</code>，horizon &lt; 36 时按 horizon 截断加载</td></tr>
+    <tr><td><b>neural</b><br>MM 神经网络</td><td><code>run_neural.py</code><br><code>mm_policy.pt</code></td><td>MM 策略网络，输入含决策状态、收益曲线、初始资产、账户簿特征；checkpoint 内含 <code>policy</code> 与 <code>pca</code>（市场曲线主成分）</td></tr>
+  </tbody>
+</table>
+
+<h4>3.3.2 推理接口契约</h4>
+<p><b>输入</b>——每月从 <code>session.engine.decision</code> 读取：</p>
+<table>
+  <thead><tr><th style="width:230px">字段</th><th style="width:180px">维度 / 类型</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td><code>decision.state12</code></td><td>Tensor <code>[1,12]</code></td><td>决策状态（12 维）</td></tr>
+    <tr><td><code>decision.curve</code></td><td>Tensor <code>[1,N]</code></td><td>市场收益曲线，模型取前 180 个期限点做 PCA</td></tr>
+    <tr><td><code>decision.initial_assets</code></td><td>Tensor <code>[1]</code></td><td>初始资产规模</td></tr>
+    <tr><td><code>decision.month</code> / <code>decision.horizon</code></td><td>整数标量</td><td>决策月 / 预测期</td></tr>
+    <tr><td><code>decision.books</code></td><td>账户列表</td><td>每个 book 含 <code>spec.account_id / group / spread_bps_65</code>、<code>cashflows</code>、<code>principal</code>、<code>balance</code>、<code>original_tenor_weights_65</code></td></tr>
+    <tr><td><code>session.decision_account_ids</code></td><td>长度 12 的账户码序列</td><td>动作第二维<b>严格按此顺序</b></td></tr>
+  </tbody>
+</table>
+
+<p><b>输出</b>——每个决策月输出浮点 Tensor <code>[1, 12, 65]</code>，轴为 <code>[情景, 决策账户, 期限桶]</code>，元素是<b>人民币元本金金额</b>；动作有限且非负，65 桶保持 Engine 原定义，<b>不得再乘 1e6</b>、重排账户或扩桶。</p>
+
+<p><b>推进</b>：从月份 1 到 H−1 每月调用一次 <code>session.step(action)</code>，之后 Engine 自动终点结算。T0 由引擎预处理并保留为 <code>session.initial_month_result</code>，不调用模型、也不向 <code>session.step()</code> 提交动作。</p>
+
+<div class="fml">provider = build_our_provider(session, "checkpoints/mm_policy.pt", config)
+while not session.done:                    # 首次决策即月份 1；T0 在 session 创建时已预处理
+    action = provider(session.engine.decision) * 1e6   # [1,12,65] → 人民币元，仅乘一次
+    step = session.step(action, include_balance_sheets=False, include_account_details=False)
+    month_result = step["result"]           # post / executed_actions / movements
+final_result = session.engine.result
+terminal = step.get("terminal_settlement")</div>
+
+<div class="note">
+  <b>口径要点</b>：① <code>step["result"]["executed_actions"]</code> 是<b>引擎实际执行</b>的动作（可能受引擎约束而不同于模型请求），两者应分别记录；
+  ② 12 个月 rollout 要求 session <code>horizon=12</code> 且 checkpoint 与账户布局、期限兼容（当前仓库配置样例为 36 个月，不能仅改配置冒用 12 个月 checkpoint）；
+  ③ 独立命令行方式 <code>run_neural.py --market --checkpoint --output</code> 的结果写入
+  <code>months/month_NNN/{result.csv, post.csv, summary.csv}</code> 与 <code>final_balance_sheet.csv</code>。
+</div>
+
+<h3>3.4 蚁群算法的计量逻辑（能力边界）</h3>
+<div class="note err">
+  <b>当前状态：已注册、未实现。</b>PRCP 模型管理模块的算法注册表（<code>app/routers/model.py → ALGORITHMS</code>）中
+  <code>ANT_COLONY</code>（蚁群算法，类别「智能优化」，engine 声明 <code>services/ant_colony_engine</code>）已登记，
+  但：<br>
+  ① <code>app/services/ant_colony_engine.py</code> <b>文件不存在</b>；<br>
+  ② 训练引擎 <code>model_train_engine.py → ALGO_REGISTRY</code> 只实现了
+  <code>LINEAR_REGRESSION / LOGISTIC_GROWTH / MONTE_CARLO / LINEAR_PROGRAM</code> 四项，<b>无 ANT_COLONY</b>；<br>
+  ③ <code>reverse_calc_engine.py</code> 注释明确：<code>ANT_COLONY / DNN_NEURAL_NETWORK / NONLINEAR_SOLVER
+  目前尚无专属实现</code>，反算侧标称 ANT_COLONY 时实际走 QP 求解器。<br>
+  ④ citideepalm 仓库内<b>未检索到</b>任何蚁群算法实现（grep <code>ant.?colony|蚁群</code> 无命中）。<br>
+  <b>结论：模型决策的「蚁群算法」分支目前没有可执行的实现路径，需要立项开发。</b>
+</div>
+
+<table>
+  <thead><tr><th style="width:180px">若采用蚁群算法（目标设计）</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>决策变量</td><td>各决策账户 × 65 期限桶的投放金额（与 neural 输出同构，便于统一落库）</td></tr>
+    <tr><td>目标函数</td><td>最大化 NPV / 净息差 / 资本占用收益（与模型决策的目标口径一致）</td></tr>
+    <tr><td>约束</td><td>各桶非负；账户投放上限；期限占比；浮动范围上限；资本与流动性约束</td></tr>
+    <tr><td>与模型决策的关系</td><td>同为「投放额决策器」，可替换；接口契约建议与 neural 对齐（输出 <code>[1,12,65]</code>）</td></tr>
+    <tr><td>落地前提</td><td>实现 <code>ant_colony_engine</code> 并注册进 <code>ALGO_REGISTRY</code>；定义目标函数与约束的参数化方式</td></tr>
+  </tbody>
+</table>
+
+<!-- ══════════ 四 ══════════ -->
+<h2 id="s4">四、双分支衔接设计</h2>
+
+<h3>4.1 两条链路的职责边界</h3>
+<table>
+  <thead><tr><th style="width:140px">对比项</th><th>存量求解</th><th>模型决策</th></tr></thead>
+  <tbody>
+    <tr><td>计量引擎</td><td>PRCP Python（<code>new_business/engine.py</code>）</td><td>citideepalm（BMD / neural）+ 蚁群算法（待建）</td></tr>
+    <tr><td>投放额来源</td><td>人工配置（增长方式 + 5 年参数 + 节奏 + 期限占比）</td><td>模型/算法输出，配置只作边界与约束</td></tr>
+    <tr><td>是否读 growth_config</td><td>否</td><td>是（读作上限与校验）</td></tr>
+    <tr><td>是否读 rhythm</td><td>否（仅存量到期节奏）</td><td>是（节奏约束或权重）</td></tr>
+    <tr><td>是否读 term_ratio</td><td>否</td><td>是（期限结构边界）</td></tr>
+    <tr><td>是否投放新业务</td><td>否</td><td>是</td></tr>
+    <tr><td>浮动范围约束</td><td>不适用</td><td>适用（约束模型输出的投放幅度）</td></tr>
+    <tr><td>结果落表</td><td colspan="2"><code>prcp_sim_result</code>（同一张表，<code>is_configured</code> 标记区分）</td></tr>
+  </tbody>
+</table>
+
+<h3>4.2 目标态的统一计量时序</h3>
+<svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#165DFF"/>
+    </marker>
+  </defs>
+  <g font-size="11.5">
+    <rect x="14" y="24" width="150" height="56" rx="8" fill="#E8F3FF" stroke="#165DFF"/>
+    <text x="89" y="46" text-anchor="middle" font-weight="700" fill="#165DFF">PRCP 引擎</text>
+    <text x="89" y="64" text-anchor="middle" fill="#4E5969">读基础状态 + 分支判定</text>
+
+    <rect x="196" y="24" width="180" height="56" rx="8" fill="#E8FFF3" stroke="#1D9E75"/>
+    <text x="286" y="46" text-anchor="middle" font-weight="700" fill="#0F7A5A">存量求解分支</text>
+    <text x="286" y="64" text-anchor="middle" fill="#4E5969">到期释放 + 余额滚动</text>
+
+    <rect x="408" y="24" width="196" height="56" rx="8" fill="#F5F0FF" stroke="#534AB7"/>
+    <text x="506" y="46" text-anchor="middle" font-weight="700" fill="#534AB7">模型决策分支</text>
+    <text x="506" y="64" text-anchor="middle" fill="#4E5969">准备 decision 输入 + 约束</text>
+
+    <rect x="636" y="24" width="176" height="56" rx="8" fill="#FFF7E6" stroke="#BA7517"/>
+    <text x="724" y="46" text-anchor="middle" font-weight="700" fill="#AD6800">citideepalm 推理</text>
+    <text x="724" y="64" text-anchor="middle" fill="#4E5969">BMD / neural / 蚁群</text>
+
+    <rect x="844" y="24" width="142" height="56" rx="8" fill="#E8F3FF" stroke="#165DFF"/>
+    <text x="915" y="46" text-anchor="middle" font-weight="700" fill="#165DFF">落库</text>
+    <text x="915" y="64" text-anchor="middle" fill="#4E5969">prcp_sim_result</text>
+
+    <path d="M164,52 L192,52" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M376,52 L404,52" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M604,52 L632,52" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+    <path d="M812,52 L840,52" stroke="#165DFF" stroke-width="1.6" marker-end="url(#ar2)"/>
+
+    <rect x="14" y="112" width="972" height="66" rx="9" fill="#F7F8FA" stroke="#E5E6EB"/>
+    <text x="30" y="134" font-weight="700" fill="#16416F">决策输出如何回流到 PRCP 的计量链路（关键衔接点）</text>
+    <text x="30" y="154" fill="#4E5969">模型输出的 [1,12,65] 投放金额 → 作为该节点当月的 month_new 注入 → 复用 apply_term_split 落桶 → 与存量求解节点</text>
+    <text x="30" y="170" fill="#4E5969">在同一套 rem_mk 到期机制下滚动。即：模型只决定「投多少、投多久」，账本滚动机制两分支共用，保证结果表口径一致。</text>
+
+    <rect x="14" y="196" width="972" height="86" rx="9" fill="#FFF7E6" stroke="#FFD591"/>
+    <text x="30" y="218" font-weight="700" fill="#AD6800">约束与校验（模型决策分支必须施加）</text>
+    <text x="30" y="238" fill="#4E5969">① 浮动范围上限：模型输出不得超过配置上限（比例 / 绝对金额），超出则截断并记录</text>
+    <text x="30" y="256" fill="#4E5969">② 期限占比一致性：模型给出的期限结构与配置的 term_ratio 偏差超阈值时告警</text>
+    <text x="30" y="274" fill="#4E5969">③ 执行值与请求值分离：记录模型请求的 action 与引擎实际 executed_actions，差异可追溯</text>
+  </g>
+</svg>
+<div class="figcap">图 4-1　双分支衔接（目标态）</div>
+
+<div class="note">
+  <b>衔接设计的核心主张</b>：模型决策与存量求解<b>共用账本滚动机制</b>（到期释放、期限落桶、加权利率聚合、结果落表），
+  只在「当月投放额 month_new 从哪来」这一个点上分叉：
+  存量求解恒为 0，模型决策由模型/算法给出。这样两条链路的结果表结构、口径与可比性完全一致，
+  不会出现「两种口径的结果混在一张表里无法对比」的问题。
+</div>
+
+<!-- ══════════ 五 ══════════ -->
+<h2 id="s5">五、数据模型</h2>
+
+<h3>5.1 表清单</h3>
+<table>
+  <thead><tr><th style="width:230px">表名</th><th style="width:60px">行数</th><th style="width:66px">列数</th><th>用途</th><th style="width:110px">数据来源</th></tr></thead>
+  <tbody>
+    <tr><td><code>prcp_sim_scheme</code></td><td>4</td><td>13</td><td>模拟方案：方案编码、科目体系、基准数据日、状态</td><td>人工创建</td></tr>
+    <tr><td><code>prcp_sim_node_config</code></td><td>38</td><td>15</td><td>节点配置：<b>新业务增长方式</b>、节奏类型、年化增长率</td><td>人工配置</td></tr>
+    <tr><td><code>prcp_sim_growth_config</code></td><td>37</td><td>25</td><td>增长配置：增长方式、Y1~Y5 参数、金额单位、<b>浮动范围三字段</b></td><td>人工配置</td></tr>
+    <tr><td><code>prcp_sim_rhythm</code></td><td>444</td><td>14</td><td>12 个月节奏权重（和 = 100%）</td><td>人工配置 / 线性默认</td></tr>
+    <tr><td><code>prcp_sim_term_ratio</code></td><td>128</td><td>13</td><td>期限占比明细（1~60 月）+ 新业务利率</td><td>人工配置</td></tr>
+    <tr><td><code>prcp_sim_run</code></td><td>21</td><td>20</td><td>运行记录：状态、进度、节点统计、耗时</td><td>引擎写入</td></tr>
+    <tr><td><code>prcp_sim_result</code></td><td>61,503</td><td>164</td><td>计量结果：逐月逐节点余额/均值/利率/利息/投放</td><td>引擎写入</td></tr>
+    <tr><td><code>prcp_data_basic</code></td><td>57</td><td>240</td><td><b>基础数据源</b>：账户册基准日余额与期限桶</td><td>T0 工作簿导入</td></tr>
+  </tbody>
+</table>
+
+<h3>5.2 核心表结构</h3>
+
+<h4>① prcp_sim_scheme —— 模拟方案</h4>
+<table class="kv">
+  <tr><td>主键 / 唯一键</td><td><code>id</code> / <code>uk_scheme_code(scheme_code, is_deleted)</code></td></tr>
+</table>
+<table>
+  <thead><tr><th style="width:160px">字段</th><th style="width:150px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>bigint AI</td><td>主键</td></tr>
+    <tr><td><code>scheme_code</code></td><td>varchar(32)</td><td>方案编码，如 <code>BUDGET_2026_5Y</code></td></tr>
+    <tr><td><code>scheme_name</code></td><td>varchar(64)</td><td>方案名称</td></tr>
+    <tr><td><code>coa_scheme_id</code></td><td>bigint</td><td>关联科目体系（<code>prcp_coa_scheme</code>）</td></tr>
+    <tr><td><code>data_date</code></td><td>date</td><td><b>基准数据日</b>（= <code>prcp_data_basic.data_date</code>，当前 2025-12-31）</td></tr>
+    <tr><td><code>config_node_count</code></td><td>int</td><td>已配置节点数（冗余计数）</td></tr>
+    <tr><td><code>status</code></td><td>varchar(16)</td><td>ACTIVE / INACTIVE</td></tr>
+  </tbody>
+</table>
+
+<h4>② prcp_sim_node_config —— 节点配置（分支判定的载体）</h4>
+<table>
+  <thead><tr><th style="width:180px">字段</th><th style="width:150px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>bigint AI</td><td>主键；<code>prcp_sim_growth_config.config_id</code> 等子表的外键</td></tr>
+    <tr><td><code>scheme_id</code> / <code>coa_node_id</code></td><td>bigint</td><td>方案与账户册节点</td></tr>
+    <tr><td><code>coa_node_code</code></td><td>varchar(32)</td><td>冗余节点编码</td></tr>
+    <tr><td><code><b>is_model_calc</b></code></td><td>tinyint(1) NOT NULL</td><td><b>新业务增长方式：1=模型决策 2=存量求解</b>（与 <code>is_model_calc==1</code> 共同决定分支）</td></tr>
+    <tr><td><code><b>rhythm_type</b></code></td><td>tinyint(1) NOT NULL</td><td>节奏配置类型：1=线性 2=自定义</td></tr>
+    <tr><td><code>annual_growth_rate</code></td><td>decimal(8,4)</td><td>年化目标增长率（%）；作为 <code>growth_config.year1_value</code> 的镜像（仅百分比类同步）</td></tr>
+    <tr><td><code>term_unit</code> / <code>term_count</code></td><td>varchar(8) / int</td><td>期限单位（固定 MONTH）/ 期限条数冗余</td></tr>
+    <tr><td>唯一键</td><td><code>uk_scheme_node(scheme_id, coa_node_id, is_deleted)</code></td><td>软删除 + UNIQUE 复活</td></tr>
+  </tbody>
+</table>
+
+<h4>③ prcp_sim_growth_config —— 增长配置（含浮动范围）</h4>
+<table>
+  <thead><tr><th style="width:180px">字段</th><th style="width:150px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code> / <code>config_id</code></td><td>bigint AI / bigint</td><td>主键 / 关联节点配置</td></tr>
+    <tr><td><code><b>growth_type</b></code></td><td>tinyint(1) NOT NULL</td><td><b>增长方式：1=目标增长百分比 2=目标增长绝对值 3=增长百分比 4=增长值</b></td></tr>
+    <tr><td><code>year1_value</code> ~ <code>year5_value</code></td><td>decimal(20,4)</td><td>Y1~Y5 增长参数（% 或金额，随 growth_type）</td></tr>
+    <tr><td><code>unit</code> / <code>amount_unit</code></td><td>varchar(16)</td><td><code>unit</code>：% / ABS；<code>amount_unit</code>：WAN / YI（growth_type 2/4 生效）</td></tr>
+    <tr><td><code><b>float_type</b></code></td><td>tinyint(1) NOT NULL DEFAULT 0</td><td><b>浮动范围类型：0=不限制 1=浮动比例 2=绝对金额</b></td></tr>
+    <tr><td><code><b>float_value</b></code></td><td>decimal(20,4) NULL</td><td>浮动范围值（比例 % 或金额）；NULL/0 = 不限制</td></tr>
+    <tr><td><code><b>float_unit</b></code></td><td>varchar(16) NULL</td><td>浮动范围金额单位 WAN/YI（float_type=2 生效）；<b>独立于 amount_unit</b>，避免口径串味</td></tr>
+  </tbody>
+</table>
+
+<h4>④ prcp_sim_rhythm —— 12 个月节奏</h4>
+<table>
+  <thead><tr><th style="width:150px">字段</th><th style="width:140px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>config_id</code> / <code>scheme_id</code> / <code>coa_node_id</code></td><td>bigint</td><td>关联节点配置（冗余便于按方案查询）</td></tr>
+    <tr><td><code>month_no</code> / <code>month_label</code></td><td>int / varchar(16)</td><td>月份序号 1~12 / 标签（如「1月」）</td></tr>
+    <tr><td><code>weight</code></td><td>decimal(8,4)</td><td>权重（%），<b>12 行之和必须 = 100</b></td></tr>
+    <tr><td><code>sort_order</code></td><td>int</td><td>显示顺序</td></tr>
+  </tbody>
+</table>
+
+<h4>⑤ prcp_sim_term_ratio —— 期限占比</h4>
+<table>
+  <thead><tr><th style="width:150px">字段</th><th style="width:140px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>config_id</code></td><td>bigint</td><td>关联节点配置</td></tr>
+    <tr><td><code>term_value</code> / <code>term_unit</code></td><td>int / varchar(8)</td><td>期限值 1~60 月 / 期限单位</td></tr>
+    <tr><td><code>business_ratio</code></td><td>decimal(8,4)</td><td>业务占比（%），<b>所有行之和必须 = 100</b>（应用层校验）</td></tr>
+    <tr><td><code>interest_rate</code></td><td>decimal(8,4)</td><td>该期限新业务利率（%），用于加权平均利率计算</td></tr>
+  </tbody>
+</table>
+
+<h4>⑥ prcp_sim_run —— 运行记录</h4>
+<table>
+  <thead><tr><th style="width:190px">字段</th><th style="width:140px">类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code> / <code>run_id</code></td><td>bigint</td><td>主键；<code>prcp_sim_result.run_id</code> 外键</td></tr>
+    <tr><td><code>sim_scheme_id</code> / <code>sim_scheme_code</code></td><td>bigint / varchar</td><td>关联方案</td></tr>
+    <tr><td><code>base_data_date</code> / <code>target_data_date</code></td><td>date</td><td>基准日 / 目标日（= 基准日 + month_count 月）</td></tr>
+    <tr><td><code>month_count</code></td><td>int</td><td>滚动月数 1~60（默认 60）</td></tr>
+    <tr><td><code>status</code> / <code>progress</code></td><td>varchar / int</td><td>RUNNING / SUCCESS / FAILED · 进度百分比</td></tr>
+    <tr><td><code>total_nodes</code> / <code>processed_nodes</code></td><td>int</td><td>总节点数 / 已处理数</td></tr>
+    <tr><td><code>configured_node_count</code></td><td>int</td><td><b>参与投放的节点数</b>（is_model_calc=1 且有配置）</td></tr>
+    <tr><td><code>rolled_node_count</code></td><td>int</td><td><b>仅滚动存量的节点数</b>（存量求解）</td></tr>
+    <tr><td><code>aggregated_node_count</code></td><td>int</td><td>汇总节点数</td></tr>
+    <tr><td><code>duration_ms</code> / <code>error_message</code></td><td>int / text</td><td>耗时 / 失败原因</td></tr>
+  </tbody>
+</table>
+
+<h4>⑦ prcp_sim_result —— 计量结果（164 列）</h4>
+<table>
+  <thead><tr><th style="width:190px">字段组</th><th style="width:200px">代表列</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>定位维度</td><td><code>run_id</code>, <code>data_date</code>, <code>date_offset</code>, <code>coa_node_id</code>, <code>node_code</code></td><td>可回溯到「某次运行的某月某节点」</td></tr>
+    <tr><td>分支标记</td><td><code>is_configured</code>, <code>is_aggregated</code></td><td><b>双标记</b>：是否参与投放 / 是否汇总节点 —— 两种口径在同表可对比</td></tr>
+    <tr><td>桶快照</td><td><code>orig_m1</code>~<code>orig_m60</code>, <code>orig_y10/y15/y20/y30</code><br><code>rem_m1</code>~<code>rem_m60</code>, <code>rem_y10/y15/y20/y30</code></td><td>原始期限桶（只进不出）与剩余期限桶（按月到期）</td></tr>
+    <tr><td>计量指标</td><td><code>current_balance</code>, <code>avg_balance</code>, <code>weighted_rate</code>, <code>interest_amount</code>, <code>risk_weight</code></td><td>余额 / 月均余额 / 加权利率 / 利息 / 风险权重</td></tr>
+    <tr><td>投放明细</td><td><code>growth_type</code>, <code>year_target</code>, <code>rhythm_weight</code>, <code>month_add</code>, <code>month_release</code>, <code>planned_due</code>, <code>cum_planned</code></td><td>当月增长方式 / 年目标 / 节奏权重 / 新增 / 释放 / 计划到期 / 累计投放</td></tr>
+  </tbody>
+</table>
+
+<!-- ══════════ 六 ══════════ -->
+<h2 id="s6">六、数据来源与口径</h2>
+
+<h3>6.1 数据来源链路</h3>
+<table>
+  <thead><tr><th style="width:210px">来源</th><th style="width:220px">落库位置</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>T0 工作簿<br><code>t0_correct_restored_checked.xlsx</code></td><td><code>prcp_data_basic</code>（240 列）</td><td>基准日账户册：余额、加权利率、orig/rem 期限桶（66 桶口径）、风险权重等；<code>t0_*</code> 列与 PRCP 主数据口径<b>并存不覆盖</b></td></tr>
+    <tr><td>人工配置</td><td>node_config / growth_config / rhythm / term_ratio</td><td>新业务增长方式、增长参数、浮动范围、节奏、期限占比</td></tr>
+    <tr><td>引擎写入</td><td>prcp_sim_run / prcp_sim_result</td><td>运行记录与逐月计量结果</td></tr>
+    <tr><td>citideepalm checkpoint</td><td>文件（<code>training/runs/*/bmd|mm/*_policy.pt</code>）</td><td>模型决策分支的推理产物，<b>目前未接入</b>（见 §8）</td></tr>
+  </tbody>
+</table>
+
+<h3>6.2 关键口径</h3>
+<table>
+  <thead><tr><th style="width:160px">口径项</th><th>约定</th></tr></thead>
+  <tbody>
+    <tr><td>金额单位</td><td>存储与计算统一用<b>元</b>；展示层按亿元换算（÷1e8）。绝对值类参数按 <code>amount_unit</code>/<code>float_unit</code> 换算（WAN=1e4 / YI=1e8）</td></tr>
+    <tr><td>期限桶</td><td>PRCP 侧 m1..m60 + y10/y15/y20/y30（64 桶）；引擎内部 rem_mk 为<b>距基准日第 k 个月到期</b>（绝对到期月），非剩余期限</td></tr>
+    <tr><td>节奏权重</td><td>12 个月之和 = 100%（应用层校验）；线性默认每月 8.3333%</td></tr>
+    <tr><td>期限占比</td><td>所有行 business_ratio 之和 = 100%（应用层校验）</td></tr>
+    <tr><td>加权平均利率</td><td>汇总节点按当前余额加权：<code>Σ(current_i × wr_i) / Σ(current_i)</code></td></tr>
+    <tr><td>回补判定</td><td>按<b>增长方式名称是否含「目标」</b>：type 1/2 回补到期，type 3/4 不回补</td></tr>
+    <tr><td>浮动范围</td><td>约束当月净投放额，<b>上下对称</b>；比例基数 = 上月末余额</td></tr>
+  </tbody>
+</table>
+
+<!-- ══════════ 七 ══════════ -->
+<h2 id="s7">七、接口清单</h2>
+<table>
+  <thead><tr><th style="width:70px">方法</th><th style="width:230px">路径</th><th style="width:170px">对应表</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>GET</td><td><code>/prcp/api/sim/coa-schemes</code></td><td><code>prcp_coa_scheme</code></td><td>可选科目体系列表</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/sim/coa-tree</code></td><td><code>prcp_coa_node</code></td><td>账户册树（标注配置状态）</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/sim/node-info/{coa_node_id}</code></td><td><code>prcp_data_basic</code></td><td>节点基础数据摘要</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/sim/schemes</code></td><td><code>prcp_sim_scheme</code></td><td>模拟方案列表</td></tr>
+    <tr><td>POST/PUT/DELETE</td><td><code>/prcp/api/sim/schemes[/{sid}]</code></td><td><code>prcp_sim_scheme</code></td><td>方案增改删</td></tr>
+    <tr><td>GET</td><td><code>/prcp/api/sim/node-config</code></td><td><code>prcp_sim_node_config</code></td><td>节点配置查询</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/sim/node-config</code></td><td><code>prcp_sim_node_config</code></td><td><b>保存节点配置（含新业务增长方式、节奏类型）</b></td></tr>
+    <tr><td>GET/PUT/DELETE</td><td><code>/prcp/api/sim/growth/{cfg_id}</code></td><td><code>prcp_sim_growth_config</code></td><td><b>增长配置（含浮动范围三字段）</b></td></tr>
+    <tr><td>GET/PUT</td><td><code>/prcp/api/sim/rhythm/{cfg_id}</code></td><td><code>prcp_sim_rhythm</code></td><td>12 个月节奏权重</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/sim/rhythm/{cfg_id}/reset-linear</code></td><td><code>prcp_sim_rhythm</code></td><td>重置为线性节奏</td></tr>
+    <tr><td>DELETE</td><td><code>/prcp/api/sim/node-config/{cfg_id}</code></td><td>—</td><td>删除节点配置（级联清理子表）</td></tr>
+    <tr><td>POST</td><td><code>/prcp/api/sim/{sid}/run</code>（引擎入口）</td><td><code>prcp_sim_run</code> + <code>prcp_sim_result</code></td><td>触发计量执行</td></tr>
+  </tbody>
+</table>
+
+<!-- ══════════ 八 ══════════ -->
+<h2 id="s8">八、现状与目标差距</h2>
+<div class="note err">
+  <b>诚实说明</b>：以下三点是「目标设计」与「当前实现」的差距，写在文档里是为了让评审者清楚边界，避免误认为已具备。
+</div>
+
+<table>
+  <thead><tr><th style="width:170px">能力</th><th style="width:120px">状态</th><th>现状与差距</th><th style="width:180px">落地前提</th></tr></thead>
+  <tbody>
+    <tr><td>存量求解计量</td><td><span class="tag t-g">已实现</span></td><td>PRCP Python 引擎完整实现：7 步计量链路、浮动范围约束、期限落桶、汇总聚合、结果落表（61,503 行结果）</td><td>—</td></tr>
+    <tr><td>新业务增长方式（模型决策 / 存量求解）</td><td><span class="tag t-g">已实现</span></td><td>字段、字典、界面、引擎分支判定均已落地；分支判定与 Java 版一致</td><td>—</td></tr>
+    <tr><td><b>模型决策 → citideepalm 模型推理</b></td><td><span class="tag t-o">未接入</span></td><td>citideepalm 侧推理链完备（<code>run_bmd.py</code> / <code>run_neural.py</code> + 明确接口契约），但 <b>PRCP 新业务模拟引擎目前没有调用它</b>——PRCP 仅在 ESG 桥接链调用过 citideepalm。当前「模型决策」节点走的是<b>配置驱动的规则投放</b>（growth_config + rhythm + term_ratio），与 BM/neural 的决策输出无关</td><td>实现 PRCP → citideepalm 的推理调度层：准备 decision 输入、调用推理、回收 <code>[1,12,65]</code> 并注入计量链路（见 §4.2）</td></tr>
+    <tr><td><b>模型决策 → 蚁群算法</b></td><td><span class="tag t-r">未实现</span></td><td>算法已在模型管理注册表登记（<code>ANT_COLONY</code>，engine 声明 <code>services/ant_colony_engine</code>），但该<b>引擎文件不存在</b>、训练注册表无此项、citideepalm 内亦无实现；反算侧标称 ANT_COLONY 时实际走 QP</td><td>立项实现 <code>ant_colony_engine</code> 并注册进 <code>ALGO_REGISTRY</code>，定义目标函数与约束的参数化方式</td></tr>
+  </tbody>
+</table>
+
+<div class="note warn">
+  <b>因此当前的实际状态是</b>：BUDGET_2026_5Y 方案中 12 个「模型决策」节点，
+  其投放额由<b>人工配置</b>（增长方式 + 5 年参数 + 节奏 + 期限占比）决定，
+  并受浮动范围约束；「模型决策」这一标签当前表达的是<b>业务归属</b>（该节点的新业务由模型/算法负责决策，属目标态），
+  <b>而非已经接入了模型</b>。若评审或对外汇报需要严格区分，建议在界面上对该分支加「待接入模型」标识。
+</div>
+
+<!-- ══════════ 九 ══════════ -->
+<h2 id="s9">九、附录：关键公式与代码索引</h2>
+
+<h3>9.1 公式速查</h3>
+<table>
+  <thead><tr><th style="width:220px">名称</th><th>公式</th></tr></thead>
+  <tbody>
+    <tr><td>年目标增量</td><td><code>type 1/3: base_balance × param%</code>　<code>type 2: param × unit_scale</code>　<code>type 4: param × unit_scale − 年初余额</code></td></tr>
+    <tr><td>当月投放</td><td><code>add = year_target × w(m) / 100</code>，Σadd = year_target</td></tr>
+    <tr><td>浮动上限</td><td><code>比例: |base_balance| × float_value%</code>　<code>绝对: float_value × unit_scale</code></td></tr>
+    <tr><td>截断</td><td><code>if |add| &gt; cap: add = ±cap</code></td></tr>
+    <tr><td>当月新增加值</td><td><code>目标类: month_new = release + add</code>　<code>非目标类: month_new = add</code></td></tr>
+    <tr><td>到期释放</td><td><code>release = take_due(state, M)</code>（取 <code>rem_M</code> 并清零）</td></tr>
+    <tr><td>期限拆分</td><td><code>amount_v = month_new × ratio_v / 100</code></td></tr>
+    <tr><td>落桶</td><td><code>orig_v += amount_v</code>　<code>rem_{M+v} += amount_v</code></td></tr>
+    <tr><td>新余额 / 均值</td><td><code>new_balance = base_balance + add</code>　<code>new_avg = avg_balance + add/2</code></td></tr>
+    <tr><td>汇总加权利率</td><td><code>Σ(current_i × wr_i) / Σ(current_i)</code></td></tr>
+    <tr><td>模型动作</td><td><code>action = provider(decision) × 1e6</code>，形状 <code>[1,12,65]</code>，元素为人民币元</td></tr>
+  </tbody>
+</table>
+
+<h3>9.2 代码索引</h3>
+<table>
+  <thead><tr><th style="width:330px">路径</th><th>职责</th></tr></thead>
+  <tbody>
+    <tr><td><code>backend/app/services/calculate_engine/new_business/engine.py</code></td><td>存量求解计量引擎（1316 行）：<code>_run_engine</code> 主流程、<code>compute_year_target</code>、<code>compute_month_new_v2</code>（含浮动范围）、<code>apply_term_split</code>、<code>take_due</code>、汇总聚合</td></tr>
+    <tr><td><code>backend/app/routers/sim.py</code></td><td>新业务模拟全部接口 + GrowthIn / NodeConfigIn 校验</td></tr>
+    <tr><td><code>backend/scripts/update_budget_growth_way.py</code></td><td>方案增长方式批量更新（--dry-run / --backup）</td></tr>
+    <tr><td><code>backend/scripts/verify_float_range.py</code></td><td>浮动范围引擎级验证（8 场景）</td></tr>
+    <tr><td><code>frontend/src/pages/SimConfigPage.tsx</code></td><td>配置页：账户册树 + 增长方式 + 增长配置 + 浮动范围 + 节奏 + 期限占比</td></tr>
+    <tr><td><code>frontend/src/pages/SimSchemeList.tsx</code> / <code>SimResultTable.tsx</code></td><td>方案列表 / 结果查询</td></tr>
+    <tr><td><code>citideepalm/inference/INFERENCE_INTERFACE.md</code></td><td><b>推理接口契约（权威）</b>：decision 输入 / action 输出 / session.step 推进</td></tr>
+    <tr><td><code>citideepalm/inference/run_bmd.py</code> / <code>run_neural.py</code></td><td>BMD / neural 推理入口</td></tr>
+    <tr><td><code>citideepalm/engine/src/prcp_alm/workbook_layout.py</code></td><td>T0 工作簿读取契约（215 列固定位置）</td></tr>
+    <tr><td><code>backend/app/routers/model.py</code></td><td>模型管理算法注册表（含 ANT_COLONY 声明）</td></tr>
+    <tr><td><code>backend/app/services/model_train_engine.py</code></td><td>训练引擎（当前仅 4 个算法落地）</td></tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  <b>新业务模拟方案 · 业务需求数据书 V1.0</b>　|　编制日期 2026-12-15　|　适用范围：PRCP 组算平台 新业务模拟模块<br>
+  文档基于实际代码与数据库结构编制（prcp_db 实测行数与列数），计量逻辑与接口契约引自代码与 citideepalm 官方接口文档；
+  §8 已如实标注「目标设计 vs 当前实现」的差距。
+</div>
+
+</div>
+</body>
+</html>
