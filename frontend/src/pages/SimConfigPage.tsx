@@ -82,8 +82,8 @@ const SimConfigPage: React.FC = () => {
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([])
 
   // ============== 配置面板状态 ==============
-  // 是否模型测算（1=是 2=否）— 用 string 存，因为 DictSelect 的 dict_key 是字符串
-  const [isModelCalc, setIsModelCalc] = useState<string>('2')  // 默认"否"
+  // 新业务增长方式（1=模型决策 2=存量求解）— 用 string 存，因为 DictSelect 的 dict_key 是字符串
+  const [isModelCalc, setIsModelCalc] = useState<string>('2')  // 默认"存量求解"
   // 节奏配置类型（1=线性 2=自定义）— string 同理
   const [rhythmType, setRhythmType] = useState<string>('1')  // 默认"线性"
   const [rhythmRows, setRhythmRows] = useState<RhythmRow[]>([])
@@ -874,14 +874,14 @@ const SimConfigPage: React.FC = () => {
                   </Row>
                 </Card>
 
-                {/* 是否模型测算 */}
+                {/* 新业务增长方式 */}
                 <Card
                   size="small" type="inner"
                   title={
                     <Space>
                       <ExperimentOutlined style={{ color: '#722ed1' }} />
-                      <span>是否模型测算</span>
-                      <Tooltip title="标记该节点是否参与新业务模拟引擎的滚动测算。1=是（参与） 2=否（仅维护基础数据，不进入模型计算）">
+                      <span>新业务增长方式</span>
+                      <Tooltip title="决定该节点的新业务余额如何得出：1=模型决策（进入新业务模型测算分支，生成 prcp_sim_result 余额快照）；2=存量求解（节点按存量保持，仅做时间桶滚动，不投放新业务）">
                         <ExclamationCircleOutlined style={{ color: '#999' }} />
                       </Tooltip>
                     </Space>
@@ -891,7 +891,7 @@ const SimConfigPage: React.FC = () => {
                   <Row gutter={16} align="middle">
                     <Col span={12}>
                       <DictSelect
-                        dictType="PRCP_BIZ_YES_NO"
+                        dictType="PRCP_SIM_GROWTH_WAY"
                         value={isModelCalc}
                         onChange={(v) => { setIsModelCalc(String(v ?? '2')); setDirty(true) }}
                         style={{ width: 200 }}
@@ -901,9 +901,9 @@ const SimConfigPage: React.FC = () => {
                       <span style={{ color: '#666', fontSize: 13 }}>
                         💡 当前节点：<strong>{selectedNode.code}</strong>，
                         {isModelCalc === '1' ? (
-                          <>该节点将进入新业务模拟引擎的滚动测算（生成 prcp_sim_result 快照）</>
+                          <>该节点进入新业务模型的余额指标（生成 prcp_sim_result 快照）</>
                         ) : (
-                          <>该节点不进入模型测算（仅维护配置数据）</>
+                          <>该节点按存量求解，不参与新业务模型测算（仅滚动存量）</>
                         )}
                       </span>
                     </Col>

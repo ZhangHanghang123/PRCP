@@ -48,7 +48,7 @@ class NodeConfigIn(BaseModel):
     coa_node_id: int
     annual_growth_rate: float = Field(0.0, ge=0, le=100, description="年化目标增长率（%）")
     term_unit: str = "MONTH"
-    is_model_calc: int = Field(2, ge=1, le=2, description="是否模型测算 (1=是, 2=否)")
+    is_model_calc: int = Field(2, ge=1, le=2, description="新业务增长方式 (1=模型决策, 2=存量求解)")
     rhythm_type: int = Field(1, ge=1, le=2, description="节奏配置类型 (1=线性, 2=自定义)")
     remark: Optional[str] = None
     ratios: List[TermRatioIn] = []

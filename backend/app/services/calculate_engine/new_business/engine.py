@@ -854,8 +854,8 @@ def _run_engine(
             if init_state is None:
                 continue
 
-            # v2.1：分支判定改为「是否模型测算」，而非「有无配置」
-            #   is_model_calc=1 → 走模型测算分支（读 3 类配置）
+            # v2.1：分支判定依据「新业务增长方式」，而非「有无配置」
+            #   is_model_calc=1（模型决策）→ 走模型测算分支（读 3 类配置）
             #   is_model_calc=2 → 走存量保持分支（只滚桶不投放）
             is_configured = (cfg_id is not None) and (int(is_model_calc) == 1)
             if is_configured:
