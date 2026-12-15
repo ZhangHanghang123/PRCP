@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>citideepalm 引擎 × 应用数据库 · 整合方案</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --line:#e5e6eb; --line2:#f0f1f3;
+    --tx:#1d2129; --tx2:#4e5969; --tx3:#86909c;
+    --blue:#165dff; --blue-bg:#e8f3ff; --blue-bd:#bedaff;
+    --green:#0f7a5a; --green-bg:#e8fff3; --green-bd:#b3ebd0;
+    --orange:#d25f00; --orange-bg:#fff7e6; --orange-bd:#ffcf8b;
+    --red:#cb2634; --red-bg:#ffece8; --red-bd:#ffbcb2;
+    --purple:#534ab7; --purple-bg:#f0efff; --purple-bd:#c5c0f5;
+    --mono:'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1280px;margin:0 auto;padding:32px 28px 80px}
+  header.doc{background:linear-gradient(135deg,#165dff 0%,#534ab7 100%);color:#fff;
+    border-radius:14px;padding:32px 36px;margin-bottom:26px;
+    box-shadow:0 6px 22px rgba(22,93,255,.18)}
+  header.doc h1{margin:0 0 8px;font-size:25px;letter-spacing:.4px}
+  header.doc .sub{opacity:.92;font-size:13.5px;line-height:1.9}
+  header.doc .meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:18px;
+    padding-top:16px;border-top:1px solid rgba(255,255,255,.24);font-size:12.5px}
+  header.doc .meta b{display:block;opacity:.75;font-weight:500;margin-bottom:2px}
+  h2{font-size:19px;margin:38px 0 14px;padding-left:12px;border-left:4px solid var(--blue);
+    line-height:1.4}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--tx);
+    display:flex;align-items:center;gap:8px}
+  h3::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+  h4{font-size:14px;margin:18px 0 8px;color:var(--tx2)}
+  p{margin:8px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:18px 22px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  .note{background:var(--blue-bg);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;
+    padding:13px 18px;margin:14px 0;font-size:13.3px;color:var(--tx2)}
+  .warn{background:var(--orange-bg);border-left:4px solid var(--orange);border-radius:0 8px 8px 0;
+    padding:13px 18px;margin:14px 0;font-size:13.3px;color:var(--tx2)}
+  .danger{background:var(--red-bg);border-left:4px solid var(--red);border-radius:0 8px 8px 0;
+    padding:13px 18px;margin:14px 0;font-size:13.3px;color:var(--tx2)}
+  .ok{background:var(--green-bg);border-left:4px solid var(--green);border-radius:0 8px 8px 0;
+    padding:13px 18px;margin:14px 0;font-size:13.3px;color:var(--tx2)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.8px;
+    background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th{background:#f2f3f5;color:var(--tx2);font-weight:600;text-align:left;
+    padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.3px}
+  td{padding:9px 11px;border-bottom:1px solid var(--line2);vertical-align:top;line-height:1.65}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafbfc}
+  code{font-family:var(--mono);font-size:11.8px;background:#f2f3f5;padding:1.5px 5px;
+    border-radius:4px;color:#0a5cad;white-space:nowrap}
+  .tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--line);margin:12px 0}
+  .tbl-wrap table{border:none;margin:0}
+  .tbl-wrap table th{position:sticky;top:0;z-index:1}
+  ul,ol{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .tag{display:inline-block;padding:1.5px 8px;border-radius:4px;font-size:11.5px;
+    font-weight:500;white-space:nowrap;line-height:1.7}
+  .t-p0{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+  .t-p1{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange-bd)}
+  .t-p2{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+  .t-ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+  .t-no{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+  .t-part{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-bd)}
+  .t-file{background:#f2f3f5;color:var(--tx2);border:1px solid var(--line)}
+  .t-new{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+  .mod{border:1px solid var(--line);border-radius:10px;margin:18px 0;background:var(--card);
+    box-shadow:0 1px 3px rgba(0,0,0,.03);overflow:hidden}
+  .mod>.hd{padding:13px 20px;background:#fafbfc;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .mod>.hd .no{width:26px;height:26px;border-radius:6px;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+  .mod>.hd h3{margin:0;font-size:15px}
+  .mod>.bd{padding:16px 20px}
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin:14px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:13px 15px}
+  .kpi .n{font-size:22px;font-weight:700;color:var(--blue);line-height:1.3}
+  .kpi .l{font-size:12px;color:var(--tx3);margin-top:3px}
+  .kpi .s{font-size:11.5px;color:var(--tx3);margin-top:5px;line-height:1.6}
+  .flow{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;
+    margin:14px 0;text-align:center}
+  .flow svg{max-width:100%;height:auto}
+  .cap{font-size:12px;color:var(--tx3);text-align:center;margin-top:8px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--tx3);margin:10px 0 4px}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 22px;
+    margin-bottom:22px;columns:2;column-gap:34px}
+  .toc a{display:block;color:var(--tx2);text-decoration:none;font-size:13px;padding:3.5px 0;
+    border-bottom:1px dashed var(--line2)}
+  .toc a:hover{color:var(--blue)}
+  .toc .n{color:var(--tx3);font-family:var(--mono);font-size:11.5px;margin-right:8px}
+  .foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--tx3);line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <h1>citideepalm 引擎 × 应用数据库 · 整合方案</h1>
+  <div class="sub">
+    把 citideepalm 引擎中所有读 Excel / CSV / JSON 的地方改为读应用数据库；<br>
+    把引擎产物按应用展示口径直接算完落库，形成「单一数据源 + 结果即展示」闭环。
+  </div>
+  <div class="meta">
+    <div><b>文档版本</b>V1.0</div>
+    <div><b>编制日期</b>2026-12-15</div>
+    <div><b>引擎仓库</b>citideepalm（commit 13a8a25）</div>
+    <div><b>应用仓库</b>PRCP（Python，prcp_db 63 表）</div>
+    <div><b>编制方式</b>全仓代码扫描 + 线上库表实测</div>
+  </div>
+</header>
+
+<div class="toc">
+  <a href="#s1"><span class="n">01</span>目标与边界</a>
+  <a href="#s2"><span class="n">02</span>扫描结论：引擎文件依赖全清单</a>
+  <a href="#s3"><span class="n">03</span>扫描结论：引擎产物与落库缺口</a>
+  <a href="#s4"><span class="n">04</span>应用侧六模块 → 表清单</a>
+  <a href="#s5"><span class="n">05</span>逐模块整合清单（核心）</a>
+  <a href="#s6"><span class="n">06</span>结果落库口径设计</a>
+  <a href="#s7"><span class="n">07</span>实施顺序与改造分层</a>
+  <a href="#s8"><span class="n">08</span>风险与能力边界</a>
+  <a href="#s9"><span class="n">09</span>附录：证据与复核命令</a>
+</div>
+
+<!-- ═══════════════ 01 ═══════════════ -->
+<h2 id="s1">一、目标与边界</h2>
+
+<div class="card">
+<h3>1.1 三条改造目标</h3>
+<table>
+<thead><tr><th style="width:52px">#</th><th style="width:230px">目标</th><th>具体内容</th><th style="width:120px">验收标准</th></tr></thead>
+<tbody>
+<tr><td><b>G1</b></td><td>引擎输入去文件化</td><td>citideepalm 读取的 <b>T0 工作簿、中债曲线 CSV、accounts.json、四份规则 JSON</b>，全部改为从应用数据库（prcp_db）读取</td><td>引擎运行目录下不再需要任何 xlsx / csv 数据文件</td></tr>
+<tr><td><b>G2</b></td><td>结果即展示</td><td>引擎推理产物（账户余额与 65 桶明细、模型分配、月度指标、期末资产负债表）按应用展示口径<b>算完后直接落库</b>，页面不再做二次计算</td><td>应用表能直接支撑当前全部图表，无缺列</td></tr>
+<tr><td><b>G3</b></td><td>单一数据源</td><td>同一份数据在应用库与引擎侧只有一处权威副本，引擎侧由应用<b>按需导出/注入</b>，并留存文件指纹（sha256）实现血缘可追溯</td><td>库表是唯一权威副本，引擎无独立数据资产</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="warn">
+<b>改造边界（重要）：</b>本次整合<b>不改 citideepalm 的算法实现</b>（HJM 标定、账本滚动、策略网络、评分映射的数学逻辑一律不动），
+只改<b>数据出入口</b>——即「输入从哪来、结果到哪去」。具体做法是优先复用引擎已有的注入参数
+（<code>--t0</code> / <code>--config</code> / <code>--market</code>），引擎读不到的规则类配置
+（评分档、账户系数、调整因子）才需要新增一个「配置注入」层。
+</div>
+
+<div class="flow">
+<svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#165DFF"/>
+    </marker>
+    <marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#0F7A5A"/>
+    </marker>
+  </defs>
+  <rect x="20" y="40" width="200" height="110" rx="10" fill="#E8F3FF" stroke="#BEDAFF"/>
+  <text x="120" y="66" text-anchor="middle" font-weight="700" fill="#0A4FB0" font-size="13">应用数据库 prcp_db</text>
+  <text x="120" y="88" text-anchor="middle" fill="#4E5969" font-size="11">prcp_data_basic（240 列）</text>
+  <text x="120" y="106" text-anchor="middle" fill="#4E5969" font-size="11">prcp_esg_curve_point（76k）</text>
+  <text x="120" y="124" text-anchor="middle" fill="#4E5969" font-size="11">prcp_kpi_* / prcp_*_param</text>
+  <text x="120" y="140" text-anchor="middle" fill="#86909C" font-size="10.5">63 张表</text>
+
+  <rect x="330" y="26" width="230" height="138" rx="10" fill="#FFFFFF" stroke="#C9CDD4"/>
+  <text x="445" y="50" text-anchor="middle" font-weight="700" fill="#1D2129" font-size="13">citideepalm 引擎</text>
+  <text x="445" y="72" text-anchor="middle" fill="#4E5969" font-size="11">prcp_alm · prcp_engine</text>
+  <text x="445" y="90" text-anchor="middle" fill="#4E5969" font-size="11">prcp_rules · prcp_esg</text>
+  <text x="445" y="112" text-anchor="middle" fill="#86909C" font-size="10.5">算法逻辑一行不改</text>
+  <text x="445" y="130" text-anchor="middle" fill="#86909C" font-size="10.5">仅换数据出入口</text>
+  <text x="445" y="150" text-anchor="middle" fill="#86909C" font-size="10.5">--t0 / --config / --market</text>
+
+  <rect x="660" y="40" width="200" height="110" rx="10" fill="#E8FFF3" stroke="#B3EBD0"/>
+  <text x="760" y="66" text-anchor="middle" font-weight="700" fill="#0F7A5A" font-size="13">结果落库</text>
+  <text x="760" y="88" text-anchor="middle" fill="#4E5969" font-size="11">prcp_esg_bridge_month（桶明细）</text>
+  <text x="760" y="106" text-anchor="middle" fill="#4E5969" font-size="11">prcp_esg_bridge_indicator</text>
+  <text x="760" y="124" text-anchor="middle" fill="#4E5969" font-size="11">prcp_kpi_value（月度序列）</text>
+  <text x="760" y="140" text-anchor="middle" fill="#86909C" font-size="10.5">按展示口径算完再落</text>
+
+  <path d="M220,95 L326,95" stroke="#165DFF" stroke-width="2" marker-end="url(#a1)"/>
+  <text x="273" y="84" text-anchor="middle" font-size="10.5" fill="#0A4FB0">导出 / 注入</text>
+  <path d="M560,95 L656,95" stroke="#0F7A5A" stroke-width="2" marker-end="url(#a2)"/>
+  <text x="608" y="84" text-anchor="middle" font-size="10.5" fill="#0F7A5A">解析落库</text>
+
+  <path d="M445,164 L445,205 L120,205 L120,154" stroke="#86909C" stroke-width="1.5"
+        stroke-dasharray="5 4" fill="none" marker-end="url(#a1)"/>
+  <text x="280" y="222" text-anchor="middle" font-size="10.5" fill="#86909C">回写：余额快照 / 指标值 / 评分，构成引擎下一次运行的 T0 与曲线输入</text>
+
+  <rect x="330" y="240" width="230" height="46" rx="8" fill="#FFF7E6" stroke="#FFCF8B"/>
+  <text x="445" y="260" text-anchor="middle" font-weight="700" fill="#D25F00" font-size="12">结果即下一轮输入</text>
+  <text x="445" y="277" text-anchor="middle" fill="#4E5969" font-size="10.5">滚动闭环，无需人工搬文件</text>
+</svg>
+</div>
+<div class="cap">图 1　整合后的目标形态：库是唯一权威副本，引擎只做计算，结果算完直接落库并回流为下一轮输入</div>
+
+<!-- ═══════════════ 02 ═══════════════ -->
+<h2 id="s2">二、扫描结论：引擎文件依赖全清单</h2>
+
+<p>对 citideepalm 全仓（<code>engine/</code> <code>esg/</code> <code>inference/</code> <code>training/</code>）扫描
+<code>load_workbook</code> / <code>read_excel</code> / <code>read_csv</code> / <code>json.load</code> / <code>Path(...).xlsx</code>，
+共命中 <b>8 类文件依赖</b>、<b>21 处代码读取点</b>。仓库内实际存在的数据文件只有 <b>2 个</b>：</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th style="width:40px">#</th><th style="width:210px">文件 / 目录</th><th style="width:150px">代码读取点</th><th>业务含义</th><th style="width:96px">类别</th><th style="width:64px">处理</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td><code>engine/data/t0/t0_correct_restored_checked.xlsx</code><br><span class="tag t-file">Excel · 62×215 · 12 sheet</span></td><td><code>workbook_layout.py:32,77</code></td><td><b>T0 账户册快照</b>：57 个账户的余额、加权利率、66 期限桶本金（原始/剩余）与 66 桶利率</td><td><span class="tag t-file">文件</span></td><td><span class="tag t-ok">已通</span></td></tr>
+<tr><td>F2</td><td><code>engine/config/accounts.json</code><br><span class="tag t-file">JSON · 35 账户 + 全局</span></td><td><code>accounts.py:16</code> <code>cash_policy.py:7</code> <code>roe_config.py:9</code> <code>dividends.py:10</code> <code>common.py:16</code></td><td>账户级 <code>paper_role</code>/增长率、全局估值基准、<code>minimum_cash_cny</code>、分红规则、ROE 口径、<b>65 个决策档</b></td><td><span class="tag t-file">文件</span></td><td><span class="tag t-ok">已通</span></td></tr>
+<tr><td>F3</td><td><code>esg/data/CNY/chinabond_spot_20000101_20251231.csv</code><br><span class="tag t-file">CSV · 75459 行 × 16 期限</span></td><td><code>esg/src/prcp_esg/curves.py:48</code></td><td><b>中债国债即期曲线</b>（真实 CNY 数据），HJM 情景标定的历史窗口</td><td><span class="tag t-file">文件</span></td><td><span class="tag t-ok">已通</span></td></tr>
+<tr><td>F4</td><td><code>engine/src/prcp_rules/engine_params_real.json</code><br><span class="tag t-file">JSON · 38KB · 23 字段/账户</span></td><td><code>account_indicator_module.py:10</code></td><td><b>账户级计量参数</b>：<code>cet1_cat/coef</code>、<code>rwa_cat/w</code>、<code>lcr_num/den/op</code>、<code>nsfr_asf/rsf</code>、<code>is_ea/il + rate</code>、<code>roe_profit/equity</code></td><td><span class="tag t-file">文件</span></td><td><span class="tag t-p0">待改</span></td></tr>
+<tr><td>F5</td><td><code>engine/src/prcp_rules/third_party_score_reference.json</code><br><span class="tag t-file">JSON · 43KB · 8 指标 × 23/7/115 段</span></td><td><code>score_mapping.py:15</code></td><td><b>第三方评分档</b>：LCR/NSFR/EVE/ROE/IBL/LR/CAR/CET1 的分段区间与上下限分数（0–500）</td><td><span class="tag t-file">文件</span></td><td><span class="tag t-p0">待改</span></td></tr>
+<tr><td>F6</td><td><code>engine/src/prcp_rules/rule_score_weights.json</code><br><span class="tag t-file">JSON · 4 指标权重</span></td><td><code>score_mapping.py:21</code></td><td>规则惩罚权重（LCR/NSFR/EVE/CAR 各 0.25）</td><td><span class="tag t-file">文件</span></td><td><span class="tag t-p1">待改</span></td></tr>
+<tr><td>F7</td><td><code>engine/src/prcp_rules/indicator_config.json</code><br><span class="tag t-file">JSON · 6 个调整因子</span></td><td><code>account_indicator_module.py</code></td><td>指标最终调整因子：<code>owner_equity_adjustment_factor</code>、<code>lcr_final_adjustment_factor</code>、<code>nsfr_final_adjustment_factor</code>、<code>car_credit_rwa_denominator_multiplier</code>、<code>car_numerator_adjustment_factor</code>、<code>eve_result_multiplier</code></td><td><span class="tag t-file">文件</span></td><td><span class="tag t-p1">待改</span></td></tr>
+<tr><td>F8</td><td><code>esg/config/scenarios.json</code>、<code>training/config/prcp/pipeline.json</code>、训练 split 配置</td><td><code>run_all_training.py:24,46,54</code>、<code>run_prcp_mm.py:85</code></td><td>训练侧：HJM 情景生成参数、训练/验证切分、模型超参</td><td><span class="tag t-file">文件</span></td><td><span class="tag t-p2">评估</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="ok">
+<b>F1 / F2 / F3 已在本轮之前的改造中打通：</b>
+T0 工作簿 → <code>prcp_data_basic</code>（扩展至 240 列）+ <code>prcp_esg_account_config</code> + <code>prcp_esg_decision_bucket</code>；
+中债曲线 → <code>prcp_esg_curve_point</code>（SPOT 口径 75459 行）。
+引擎侧通过 <code>--t0</code> / <code>--config</code> 参数接收应用导出的文件，<b>引擎仓库本身未做任何修改</b>，
+已用引擎自身的 <code>read_layout</code> 验证导出与源文件<b>逐账户逐桶 0 差异</b>，推理结果完全一致。
+</div>
+
+<div class="warn">
+<b>F4~F7 是本方案的主战场。</b>这四份 JSON 是「指标口径的唯一来源」，而应用库<b>已经完整存在对应数据</b>：
+<code>prcp_cet1_param</code> / <code>prcp_lcr_param</code> / <code>prcp_nsfr_param</code> / <code>prcp_eve_param</code> / <code>prcp_roe_param</code>
+（各 57 行）与 <code>prcp_kpi_score_rule</code> + <code>prcp_kpi_score_segment</code>。
+也就是说，<b>当前是「库与引擎各存一份口径」的重复状态</b>，改完即消除。
+</div>
+
+<!-- ═══════════════ 03 ═══════════════ -->
+<h2 id="s3">三、扫描结论：引擎产物与落库缺口</h2>
+
+<p>引擎推理入口 <code>inference/common.py::run_rollout</code> 产出 4 类文件。当前应用侧
+<code>esg_bridge.py::import_inference_output</code> 只解析了其中<b>两类的一部分</b>：</p>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th style="width:40px">#</th><th style="width:200px">产物文件</th><th style="width:230px">内容与字段</th><th style="width:220px">当前落库情况</th><th>缺口</th></tr></thead>
+<tbody>
+<tr><td>O1</td><td><code>months/month_NNN/post.csv</code><br><span class="tag t-file">37 行 × 133 列 / 月</span></td><td><code>month, account_code, balance, p_i</code> + <code>principal_01..65</code> + <code>interest_01..65</code></td><td><code>prcp_esg_bridge_month</code>（5328 行）：只存 <code>balance</code> + <code>principal_p01</code> + <code>principal_p65</code> + <code>interest_m</code>(合计)</td><td><b>65 桶只落首末 2 个</b>，<b>逐桶利息全部丢弃</b>，<code>p_i</code> 未落 → 页面无法展示期限结构</td></tr>
+<tr><td>O2</td><td><code>months/month_NNN/result.csv</code><br><span class="tag t-file">37 行 / 月</span></td><td><code>model_allocation_01..65</code>（模型给出的 65 档投放额）</td><td><b>完全未落库</b></td><td>模型决策轨迹不可见、不可审计，「模型决策」节点无法与「存量求解」对比</td></tr>
+<tr><td>O3</td><td><code>monthly_indicators.csv</code><br><span class="tag t-file">逐月指标</span></td><td><code>{LCR,NSFR,EVE,CAR}_raw</code> + <code>_mapped</code>（0–500 分）+ <code>assets/liabilities/equity/cash/dividend_CNY</code></td><td><b>完全未落库</b>；应用侧 <code>prcp_kpi_value</code> 只有 <b>8 行单期存量值</b></td><td>指标<b>时间序列</b>缺失 → 曲线、趋势、同比全做不出来</td></tr>
+<tr><td>O4</td><td><code>final_balance_sheet.csv</code><br><span class="tag t-file">长表</span></td><td><code>scenario_index, month, account_code, field, bucket_index, value_CNY</code></td><td><code>prcp_esg_bridge_final</code>（176 行）：只存账户级 <code>balance</code> + 7 个 <code>__field__</code> 汇总行</td><td><b>bucket 展开行未落</b> → 期末期限结构缺失</td></tr>
+<tr><td>O5</td><td><code>market.pt</code> / <code>calibration_*.json</code> / <code>source_manifest_*.json</code> / <code>availability_*.json</code></td><td>HJM 情景包、标定结果、来源清单与可用性指纹</td><td><code>prcp_esg_bridge_package.metadata_json</code>（含部分）+ <code>prcp_esg_bridge_pca</code>（1080 行）</td><td>标定中间量未结构化落库，重算成本高</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="danger">
+<b>结论：</b>引擎算了完整结果，应用只落了「骨架」。G2「结果即展示」的核心工作就是
+<b>把 O1 的 130 个桶列、O2 的模型分配、O3 的月度指标序列、O4 的桶展开行</b> 全部结构化落库。
+</div>
+
+<!-- ═══════════════ 04 ═══════════════ -->
+<h2 id="s4">四、应用侧六模块 → 表清单</h2>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th style="width:130px">模块</th><th style="width:150px">页面</th><th>后台表（实测行数 / 列数）</th><th style="width:180px">与引擎的关系</th></tr></thead>
+<tbody>
+<tr>
+  <td><b>基础数据</b></td><td>账户册维护<br>数据维护 / 基础数据表</td>
+  <td><code>prcp_data_basic</code>（57 / 240）· <code>prcp_coa_node</code>（57 / 16）· <code>prcp_coa_scheme</code>（1 / 11）· <code>prcp_data_balance</code>（0 / 40）</td>
+  <td><span class="tag t-ok">已打通</span> T0 已落库并可反向导出喂引擎</td>
+</tr>
+<tr>
+  <td><b>ESG 情景</b></td><td>ESG 场景工厂<br>（方案定义→曲线准备→情景生成→结果分析）</td>
+  <td><code>prcp_esg_scheme</code>（5 / 19）· <code>prcp_esg_curve_point</code>（76072 / 15）· <code>prcp_esg_bridge_package</code>（2 / 26）· <code>prcp_esg_bridge_pca</code>（1080 / 9）· <code>prcp_esg_bridge_result</code>（5 / 12）· <code>prcp_esg_bridge_month</code>（5328 / 10）· <code>prcp_esg_bridge_final</code>（176 / 7）· <code>prcp_esg_run</code>（5 / 12）· <code>prcp_esg_account_config</code>（35 / 35）· <code>prcp_esg_decision_bucket</code>（65 / 14）· <code>prcp_esg_scenario</code>（1 / 28，遗留）</td>
+  <td><span class="tag t-ok">部分打通</span> 曲线已落库；<b>推理产物落库不完整</b></td>
+</tr>
+<tr>
+  <td><b>指标评分</b></td><td>指标管理（KPI）</td>
+  <td><code>prcp_kpi_definition</code>（14 / 27）· <code>prcp_kpi_score_rule</code>（31 / 14）· <code>prcp_kpi_score_segment</code>（1396 / 11）· <code>prcp_kpi_value</code>（8 / 15）· <code>prcp_kpi_calc_rule</code>（0 / 14）· <code>prcp_kpi_scheme</code>（2 / 11）</td>
+  <td><span class="tag t-p0">重复口径</span> 评分档与引擎 <code>third_party_score_reference.json</code> 双份并存</td>
+</tr>
+<tr>
+  <td><b>指标计量参数</b></td><td>数据维护 / 关键参数指标<br>指标计量系数维护<br>LCR/NSFR/CET1/EVE/NIM/ROE 参数页</td>
+  <td><code>prcp_metric_coefficient</code>（8281 / 22）· <code>prcp_lcr_param</code>（57 / 21）· <code>prcp_nsfr_param</code>（57 / 20）· <code>prcp_cet1_param</code>（57 / 23）· <code>prcp_eve_param</code>（57 / 24）· <code>prcp_nim_param</code>（57 / 23）· <code>prcp_roe_param</code>（57 / 23）· <code>prcp_model_param</code>（37 / 20）</td>
+  <td><span class="tag t-p0">重复口径</span> 账户级系数与引擎 <code>engine_params_real.json</code> 双份并存</td>
+</tr>
+<tr>
+  <td><b>新业务模拟</b></td><td>新业务模拟<br>（模拟方案 / 配置 / 结果查询）</td>
+  <td><code>prcp_sim_scheme</code>（4 / 13）· <code>prcp_sim_node_config</code>（38 / 15）· <code>prcp_sim_growth_config</code>（37 / 25）· <code>prcp_sim_rhythm</code>（444 / 14）· <code>prcp_sim_term_ratio</code>（128 / 13）· <code>prcp_sim_run</code>（21 / 20）· <code>prcp_sim_result</code>（61503 / 164）</td>
+  <td><span class="tag t-part">未接入</span> 「模型决策」当前走配置驱动规则投放，<b>未调用 citideepalm</b></td>
+</tr>
+<tr>
+  <td><b>测算方案</b><br><span style="font-size:11.5px;color:#86909C">= 组合反算</span></td><td>组合反算<br>（测算方案 / 目标设置 / 测算结果 / 运行记录）</td>
+  <td><code>prcp_reverse_scheme</code>（5 / 17）· <code>prcp_reverse_target</code>（19 / 16）· <code>prcp_reverse_run</code>（23 / 17）· <code>prcp_reverse_run_round</code>（26 / 20）· <code>prcp_reverse_run_log</code>（229 / 10）· <code>prcp_reverse_result</code>（6044 / 11）· <code>prcp_data_reverse</code>（10083 / 156）</td>
+  <td><span class="tag t-part">未接入</span> 自有 QP/蒙特卡洛引擎；<b>ANT_COLONY 已注册未实现</b></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- ═══════════════ 05 ═══════════════ -->
+<h2 id="s5">五、逐模块整合清单（核心）</h2>
+
+<p class="cap" style="text-align:left;margin-bottom:14px">
+每个模块给出四件事：<b>① 引擎侧要改哪里</b> · <b>② 从应用库哪些表取数</b> · <b>③ 结果落到哪些表</b> · <b>④ 优先级</b>。
+</p>
+
+<!-- 模块 1 -->
+<div class="mod">
+  <div class="hd"><span class="no">1</span><h3>基础数据（T0 账户册）</h3>
+    <span class="tag t-ok">已完成 · 保持</span></div>
+  <div class="bd">
+  <table>
+  <thead><tr><th style="width:170px">环节</th><th style="width:230px">引擎侧现状</th><th style="width:210px">应用库取数表</th><th>改造方式</th></tr></thead>
+  <tbody>
+  <tr><td>T0 账户册快照</td><td><code>workbook_layout.py</code> 读 xlsx（215 列）</td><td><code>prcp_data_basic</code>（240 列）+ <code>prcp_esg_account_config</code></td><td>已改为 <code>esg_t0_export.export_t0_workbook</code> 按引擎列契约导出，推理传 <code>--t0</code></td></tr>
+  <tr><td>账户策略配置</td><td><code>accounts.json</code></td><td><code>prcp_esg_account_config</code>（35 行）+ <code>prcp_esg_decision_bucket</code>（65 行）</td><td>已改为 <code>export_accounts_config</code> 导出，推理传 <code>--config</code></td></tr>
+  <tr><td><b>缺口</b></td><td>—</td><td>—</td><td>这两张表<b>仅服务 citideepalm</b>，建议后续合入 <code>prcp_data_basic</code> 或迁到基础数据模块，避免「账户册两处维护」</td></tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- 模块 2 -->
+<div class="mod">
+  <div class="hd"><span class="no">2</span><h3>ESG 情景（中债曲线 · HJM 情景包 · PCA · 推理结果）</h3>
+    <span class="tag t-p0">P0 · 主要缺口</span></div>
+  <div class="bd">
+  <table>
+  <thead><tr><th style="width:170px">环节</th><th style="width:230px">引擎侧现状</th><th style="width:210px">应用库取数表</th><th>改造方式 / 结果落库</th></tr></thead>
+  <tbody>
+  <tr>
+    <td>中债曲线读取</td>
+    <td><code>esg/src/prcp_esg/curves.py:48</code> <code>pd.read_csv</code></td>
+    <td><code>prcp_esg_curve_point</code><br><span style="font-size:11.5px;color:#86909C">source='CNYBOND', curve_type='SPOT'</span></td>
+    <td>已改：<code>esg_bridge.export_history_csv</code> 查库产出 CSV，引擎行为不变，产出<b>逐点一致</b></td>
+  </tr>
+  <tr>
+    <td>HJM 情景生成</td>
+    <td><code>esg/scripts/generate_prcp_training_scenarios.py</code> → <code>market.pt</code></td>
+    <td><code>prcp_esg_bridge_package</code>（包元信息 + <code>metadata_json</code>）</td>
+    <td>已通；建议补 <code>calibration_json</code> 列结构化存标定中间量</td>
+  </tr>
+  <tr>
+    <td>PCA 标定</td>
+    <td>引擎侧 <code>prcp_engine/pca.py</code></td>
+    <td><code>prcp_esg_bridge_pca</code>（1080 行 = 3 因子 × 180 期限 × 2 包）</td>
+    <td>已通；<b>解释方差已随包落 metadata</b>，建议独立成列以便聚合分析</td>
+  </tr>
+  <tr style="background:#FFF7E6">
+    <td><b>① 账户余额与桶明细</b><br><span style="font-size:11.5px;color:#D25F00">O1</span></td>
+    <td><code>post.csv</code> 每账户 65 桶本金 + 65 桶利息 + <code>p_i</code></td>
+    <td>读源：<code>prcp_data_basic</code></td>
+    <td><b>落库缺口</b>：<code>prcp_esg_bridge_month</code> 扩列存
+      <code>principal_01..65</code> + <code>interest_01..65</code> + <code>p_i</code>；<br>
+      建议改为<b>行转列的宽表 + 桶明细子表</b>两套（见 §6.2）</td>
+  </tr>
+  <tr style="background:#FFF7E6">
+    <td><b>② 模型分配轨迹</b><br><span style="font-size:11.5px;color:#D25F00">O2</span></td>
+    <td><code>result.csv</code> 的 <code>model_allocation_01..65</code></td>
+    <td>—</td>
+    <td><b>新建</b> <code>prcp_esg_bridge_allocation</code>（result_id × month × account × bucket × amount）<br>
+      用途：模型决策轨迹审计、与存量求解节点对比</td>
+  </tr>
+  <tr style="background:#FFF7E6">
+    <td><b>③ 月度指标序列</b><br><span style="font-size:11.5px;color:#D25F00">O3</span></td>
+    <td><code>monthly_indicators.csv</code>：4 指标 raw + mapped + 资产负债现金股利</td>
+    <td>读源：<code>prcp_kpi_score_segment</code>（评分档）</td>
+    <td><b>新建</b> <code>prcp_esg_bridge_indicator</code>（result_id × month × kpi_code × raw_value × mapped_score × 四项 CNY 科目）</td>
+  </tr>
+  <tr style="background:#FFF7E6">
+    <td><b>④ 期末明细</b><br><span style="font-size:11.5px;color:#D25F00">O4</span></td>
+    <td><code>final_balance_sheet.csv</code> 长表含 bucket 展开行</td>
+    <td>—</td>
+    <td><code>prcp_esg_bridge_final</code> 扩列存 <code>field</code> / <code>bucket_index</code> / <code>value_cny</code></td>
+  </tr>
+  <tr>
+    <td>引擎并发瓶颈</td>
+    <td>—</td>
+    <td>—</td>
+    <td>已修：<code>asyncio.to_thread</code> + 启动预热缓存（<code>warm_all_scenario_caches</code>）</td>
+  </tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- 模块 3 -->
+<div class="mod">
+  <div class="hd"><span class="no">3</span><h3>指标评分（8 个 REG 指标 · 23/7/115 段评分档）</h3>
+    <span class="tag t-p0">P0 · 口径重复</span></div>
+  <div class="bd">
+  <table>
+  <thead><tr><th style="width:170px">环节</th><th style="width:230px">引擎侧现状</th><th style="width:210px">应用库取数表</th><th>改造方式</th></tr></thead>
+  <tbody>
+  <tr>
+    <td>评分档区间</td>
+    <td><code>third_party_score_reference.json</code><br><span style="font-size:11.5px;color:#86909C">LCR/NSFR/EVE/CAR 各 23 段，ROE/IBL/LR 各 7 段，CET1 115 段</span></td>
+    <td><code>prcp_kpi_score_segment</code>（1396 行）<br>+ <code>prcp_kpi_score_rule</code>（31 行）</td>
+    <td><b>新增配置注入层</b>：引擎加 <code>--score-reference</code> 参数，<br>
+      应用侧从 <code>prcp_kpi_score_segment</code> 组装成同结构 JSON 注入，<b>不再读仓库内 JSON</b></td>
+  </tr>
+  <tr>
+    <td>规则权重</td>
+    <td><code>rule_score_weights.json</code>（4 × 0.25）</td>
+    <td><code>prcp_kpi_score_rule</code>（<code>total_score</code> / 权重字段）</td>
+    <td>同上加 <code>--rule-weights</code>，或并入评分档注入包</td>
+  </tr>
+  <tr>
+    <td>指标定义</td>
+    <td>引擎侧按 code 硬编码</td>
+    <td><code>prcp_kpi_definition</code>（14 行，含 <code>kpi_code</code>/<code>is_scored</code>/<code>value_source</code>）</td>
+    <td>应用侧已完备；引擎不需要改，改的是<b>应用</b>：把引擎算出的值回写 <code>prcp_kpi_value</code></td>
+  </tr>
+  <tr style="background:#FFF7E6">
+    <td><b>指标值回写</b></td>
+    <td>推理产出 <code>monthly_indicators.csv</code></td>
+    <td>—</td>
+    <td><b>新建</b> <code>prcp_kpi_value</code> 的时间序列扩展（加 <code>run_id</code>/<code>result_id</code>/<code>month_no</code> 维度），<br>
+      使 8 个 REG 指标从「单期 8 行」变成「按月序列」，页面可直接出曲线</td>
+  </tr>
+  <tr>
+    <td>口径一致性</td>
+    <td colspan="2"><b>风险点</b>：应用库评分档 1396 段 vs 引擎 227 段（8 指标合计），数量不对等，需先做一次<b>逐档比对</b>，确认多出的段是历史版本还是不同粒度</td>
+    <td>改造前先出<b>比对报告</b>（见 §7 P0-0），确认一致后再切换数据源</td>
+  </tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- 模块 4 -->
+<div class="mod">
+  <div class="hd"><span class="no">4</span><h3>指标计量参数（六套账户级参数 + 调整因子）</h3>
+    <span class="tag t-p0">P0 · 口径重复</span></div>
+  <div class="bd">
+  <table>
+  <thead><tr><th style="width:170px">环节</th><th style="width:230px">引擎侧现状</th><th style="width:210px">应用库取数表</th><th>改造方式</th></tr></thead>
+  <tbody>
+  <tr>
+    <td>CET1 / RWA 分类与系数</td>
+    <td><code>engine_params_real.json</code><br><code>cet1_cat, cet1_coef, rwa_cat, rwa_w</code></td>
+    <td><code>prcp_cet1_param</code>（57 行）<br><code>numerator_category / numerator_factor / rwa_category / rwa_weight</code></td>
+    <td rowspan="4" style="vertical-align:middle;background:#F0EFFF">
+      <b>新增配置注入层</b>：引擎加 <code>--engine-params</code> 参数，<br>
+      应用侧从六张 param 表<b>按账户码左连接</b>组装成 23 字段的扁平结构注入<br><br>
+      <b>字段映射</b>：<br>
+      <code>cet1_cat</code> ← <code>prcp_cet1_param.numerator_category</code><br>
+      <code>cet1_coef</code> ← <code>prcp_cet1_param.numerator_factor</code><br>
+      <code>rwa_cat</code> ← <code>prcp_cet1_param.rwa_category</code><br>
+      <code>rwa_w</code> ← <code>prcp_cet1_param.rwa_weight</code><br>
+      <code>lcr_num/lcr_num_coef/lcr_den/lcr_den_coef/lcr_op</code> ← <code>prcp_lcr_param</code><br>
+      <code>nsfr_asf/nsfr_asf_coef/nsfr_rsf/nsfr_rsf_coef</code> ← <code>prcp_nsfr_param</code><br>
+      <code>is_ea/asset_rate/is_il/liab_rate</code> ← <code>prcp_eve_param</code><br>
+      <code>roe_profit/roe_profit_sign/roe_equity/roe_equity_sign</code> ← <code>prcp_roe_param</code><br>
+      <code>name/is_leaf</code> ← <code>prcp_data_basic</code><br><br>
+      <b>NIM</b> 在引擎侧<b>无对应</b>（<code>prcp_nim_param</code> 不参与规则评分，仅报表用），保持库侧独立
+    </td>
+  </tr>
+  <tr><td>LCR 分子/分母/操作符</td><td><code>lcr_num, lcr_num_coef, lcr_den, lcr_den_coef, lcr_op</code></td><td><code>prcp_lcr_param</code>（57 行）</td></tr>
+  <tr><td>NSFR ASF / RSF</td><td><code>nsfr_asf, nsfr_asf_coef, nsfr_rsf, nsfr_rsf_coef</code></td><td><code>prcp_nsfr_param</code>（57 行）</td></tr>
+  <tr><td>EVE 资产/负债利率<br>ROE 利润/净资产</td><td><code>is_ea, asset_rate, is_il, liab_rate</code><br><code>roe_profit, roe_profit_sign, roe_equity, roe_equity_sign</code></td><td><code>prcp_eve_param</code>（57 行）<br><code>prcp_roe_param</code>（57 行）</td></tr>
+  <tr style="background:#FFF7E6">
+    <td><b>指标调整因子</b></td>
+    <td><code>indicator_config.json</code> 6 个因子</td>
+    <td><code>prcp_metric_coefficient</code>（8281 行）<br><span style="font-size:11.5px;color:#86909C">metric_type ∈ {CET1, LCR, NSFR, ROE, DELTA_EVE}</span></td>
+    <td>从 <code>prcp_metric_coefficient</code> 按 <code>metric_code</code> 取「全局级」行（<code>node_id IS NULL</code> 或约定 key）组装注入；<br>
+      <b>需先确认</b>：库里 6 个因子与 JSON 的<b>数值是否已对齐</b>（JSON 中 <code>nsfr_final_adjustment_factor=0.988</code>，而 WORKBOOK_INDICATORS.md 提到当前按 T0 校准为 <code>0.9378891164914956</code>）</td>
+  </tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- 模块 5 -->
+<div class="mod">
+  <div class="hd"><span class="no">5</span><h3>新业务模拟（模型决策接入 citideepalm）</h3>
+    <span class="tag t-p1">P1 · 能力建设</span></div>
+  <div class="bd">
+  <table>
+  <thead><tr><th style="width:170px">环节</th><th style="width:230px">引擎侧现状</th><th style="width:210px">应用库取数表</th><th>改造方式 / 结果落库</th></tr></thead>
+  <tbody>
+  <tr>
+    <td>分支判定</td>
+    <td>—（判定在应用侧）</td>
+    <td><code>prcp_sim_node_config.is_model_calc</code><br>1=模型决策 / 2=存量求解</td>
+    <td>已通：<code>is_configured = (cfg_id ≠ null) &amp;&amp; (is_model_calc == 1)</code></td>
+  </tr>
+  <tr>
+    <td>存量求解</td>
+    <td>—（应用自有引擎）</td>
+    <td><code>prcp_sim_growth_config</code>（含浮动范围三字段）<br><code>prcp_sim_rhythm</code> · <code>prcp_sim_term_ratio</code></td>
+    <td>已通，61,503 行结果在 <code>prcp_sim_result</code>（164 列）</td>
+  </tr>
+  <tr style="background:#FFF7E6">
+    <td><b>模型决策</b><br><span style="font-size:11.5px;color:#D25F00">当前未接入</span></td>
+    <td>citideepalm <code>run_bmd.py</code> / <code>run_neural.py</code><br>输出 <code>action [1,12,65]</code>（人民币元）</td>
+    <td>读源：<code>prcp_esg_account_config</code>（账户决策身份）<br><code>prcp_data_basic</code>（T0）<br><code>prcp_esg_bridge_package</code>（market.pt）</td>
+    <td><b>需建调度层</b>：应用侧起子进程调引擎，<br>
+      把 <code>action</code> 作为该节点当月 <code>month_new</code> 注入，<br>
+      <b>复用</b> <code>apply_term_split</code> 落桶 → 两分支共用同一套到期机制</td>
+  </tr>
+  <tr>
+    <td>结果落库</td>
+    <td><code>post.csv</code> / <code>result.csv</code></td>
+    <td>—</td>
+    <td>复用 §6 的新表（<code>prcp_sim_ledger_month</code> + <code>prcp_sim_allocation</code>），<br>
+      <b>不与 ESG 的表混用</b>（口径不同：ESG 是市场情景侧，模拟是账本推演侧）</td>
+  </tr>
+  <tr>
+    <td>蚁群算法</td>
+    <td colspan="2"><b>能力边界</b>：citideepalm 内<b>零命中</b>；应用侧 <code>model.py</code> 注册了 <code>ANT_COLONY</code>，但 <code>ant_colony_engine.py</code> <b>文件不存在</b>，训练注册表只有 4 个算法</td>
+    <td>要么落地实现，要么在 UI 上明确标注「未实现」，避免评审时被误认为已有</td>
+  </tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- 模块 6 -->
+<div class="mod">
+  <div class="hd"><span class="no">6</span><h3>测算方案（组合反算）</h3>
+    <span class="tag t-p2">P2 · 评估</span></div>
+  <div class="bd">
+  <table>
+  <thead><tr><th style="width:170px">环节</th><th style="width:230px">引擎侧现状</th><th style="width:210px">应用库取数表</th><th>改造方式 / 结论</th></tr></thead>
+  <tbody>
+  <tr>
+    <td>测算方案</td>
+    <td>citideepalm <b>无对应</b>（其定位是账户账本推演，非组合优化）</td>
+    <td><code>prcp_reverse_scheme</code>（5 行）</td>
+    <td>本次<b>不纳入</b>引擎整合</td>
+  </tr>
+  <tr>
+    <td>目标设置</td>
+    <td>—</td>
+    <td><code>prcp_reverse_target</code>（19 行，含 <code>constraint_type</code>/<code>weight</code>）</td>
+    <td>保持应用侧独立</td>
+  </tr>
+  <tr>
+    <td>测算结果</td>
+    <td>—</td>
+    <td><code>prcp_reverse_result</code>（6044 行）+ <code>prcp_data_reverse</code>（10083 × 156）</td>
+    <td>保持应用侧独立；<b>可复用</b>引擎的评分映射口径做校验</td>
+  </tr>
+  <tr>
+    <td>算法</td>
+    <td>—</td>
+    <td><code>prcp_reverse_run_round.algo</code></td>
+    <td><code>ANT_COLONY</code> 标称存在但实际走 QP，<b>口径需澄清</b></td>
+  </tr>
+  <tr>
+    <td>可复用点</td>
+    <td colspan="3">
+      <b>正向可借鉴</b>：citideepalm 的 <code>prcp_rules</code>（指标→评分档→0–500 分→平方惩罚）是一套成熟的口径实现，
+      测算方案若要做「目标达成度评分」，可以复用同一套评分档（届时评分档只有一份，来自库）。
+    </td>
+  </tr>
+  </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- ═══════════════ 06 ═══════════════ -->
+<h2 id="s6">六、结果落库口径设计</h2>
+
+<h3>6.1 落库表清单（新增 / 扩展）</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th style="width:56px">动作</th><th style="width:250px">表名</th><th style="width:250px">结构</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><span class="tag t-new">扩展</span></td><td><code>prcp_esg_bridge_month</code></td><td>加 <code>p_i</code>；<code>principal_p01..p65</code> 列组；<code>interest_01..65</code> 列组</td><td>当前 10 列 → <b>约 132 列</b>，直接对齐 <code>post.csv</code>，页面出期限结构图无需再算</td></tr>
+<tr><td><span class="tag t-new">新建</span></td><td><code>prcp_esg_bridge_allocation</code></td><td><code>result_id, month_no, account_code, bucket_index, amount_cny</code></td><td>模型分配轨迹（65 档 × 账户 × 月），长表存储便于对比</td></tr>
+<tr><td><span class="tag t-new">新建</span></td><td><code>prcp_esg_bridge_indicator</code></td><td><code>result_id, month_no, kpi_code, raw_value, mapped_score, assets_cny, liabilities_cny, equity_cny, cash_cny, dividend_cny</code></td><td>月度指标序列（raw + 0–500 分），对应 <code>monthly_indicators.csv</code></td></tr>
+<tr><td><span class="tag t-new">扩展</span></td><td><code>prcp_esg_bridge_final</code></td><td>加 <code>field</code> · <code>bucket_index</code> · <code>value_cny</code>；保留 <code>balance</code> 兼容旧视图</td><td>期末长表结构化</td></tr>
+<tr><td><span class="tag t-new">扩展</span></td><td><code>prcp_kpi_value</code></td><td>加 <code>run_id</code> · <code>result_id</code> · <code>month_no</code>，唯一键从 (kpi_id,data_date) 扩展</td><td>8 个 REG 指标从单期变时间序列</td></tr>
+<tr><td><span class="tag t-new">扩展</span></td><td><code>prcp_esg_bridge_package</code></td><td>加 <code>calibration_json</code> · <code>source_sha256</code> · <code>engine_version</code></td><td>标定中间量与血缘指纹</td></tr>
+<tr><td><span class="tag t-new">新建</span></td><td><code>prcp_engine_config_snapshot</code></td><td><code>config_type, config_key, config_value_json, source_sha256, applied_at</code></td><td><b>配置注入留痕</b>：每次运行记录注入给引擎的评分档/账户参数/调整因子快照与哈希</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>6.2 落库原则</h3>
+<div class="card">
+<ul>
+<li><b>算完再落</b>：引擎侧已算好的量（raw 指标、mapped 分数、桶余额）直接落库，<b>页面不再二次计算</b>，避免两侧口径漂移。</li>
+<li><b>血缘可追</b>：每条结果带 <code>result_id</code>（→ package_id → market.pt 路径 + sha256）；每次引擎运行的注入配置写入 <code>prcp_engine_config_snapshot</code>。</li>
+<li><b>幂等重跑</b>：以 (result_id, month_no, account_code) 为唯一键，重跑先按 result_id 清空再批量写入，避免重复。</li>
+<li><b>单位显式</b>：金额列统一 <code>*_cny</code> 后缀或 <code>amount_unit='CNY'</code> 标记，比例列统一小数比率，评分列统一 0–500。</li>
+<li><b>双口径并存</b>：与 T0 一样，引擎口径与库内主数据口径<b>不互相覆盖</b>，用不同表或不同列承载（如 <code>t0_current_balance</code> vs <code>current_balance</code>）。</li>
+</ul>
+</div>
+
+<h3>6.3 引擎注入包结构（新增约定）</h3>
+<div class="note">
+建议引擎新增<b>一个</b>统一注入参数 <code>--prcp-config</code>（指向一个 JSON），内部包含
+<b>scores</b>（评分档）、<b>weights</b>（规则权重）、<b>engine_params</b>（账户级 23 字段）、
+<b>indicator_factors</b>（6 个调整因子）四段。
+这样只需改一处参数拼装，应用侧维护一份「注入包组装器」，
+并且该注入包<b>原样快照进 <code>prcp_engine_config_snapshot</code></b>，保证可复现。
+</div>
+
+<!-- ═══════════════ 07 ═══════════════ -->
+<h2 id="s7">七、实施顺序与改造分层</h2>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr><th style="width:64px">阶段</th><th style="width:190px">工作项</th><th>内容</th><th style="width:130px">前置条件</th></tr></thead>
+<tbody>
+<tr>
+  <td><span class="tag t-p0">P0-0</span></td>
+  <td>口径比对报告</td>
+  <td>逐项比对「库表 vs 引擎 JSON」：① <code>prcp_kpi_score_segment</code>(1396) vs 评分档(227) ② 五张 param 表 vs <code>engine_params_real.json</code> ③ <code>prcp_metric_coefficient</code> 全局行 vs <code>indicator_config.json</code> ④ <code>prcp_esg_account_config</code> vs <code>accounts.json</code>。产出差异清单</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td><span class="tag t-p0">P0-1</span></td>
+  <td>配置注入层</td>
+  <td>引擎加 <code>--prcp-config</code>；应用侧写「注入包组装器」（从库表生成 JSON）＋ 快照落 <code>prcp_engine_config_snapshot</code>；保留原 JSON 为回退开关</td>
+  <td>P0-0 完成</td>
+</tr>
+<tr>
+  <td><span class="tag t-p0">P0-2</span></td>
+  <td>结果落库补齐</td>
+  <td>扩 <code>prcp_esg_bridge_month</code>（132 列）、建 <code>prcp_esg_bridge_allocation</code> / <code>prcp_esg_bridge_indicator</code>、扩 <code>prcp_esg_bridge_final</code> 与 <code>prcp_kpi_value</code></td>
+  <td>P0-1（指标评分要用同一套档）</td>
+</tr>
+<tr>
+  <td><span class="tag t-p1">P1-1</span></td>
+  <td>模型决策接入</td>
+  <td>应用侧建 citideepalm 推理调度层；<code>action [1,12,65]</code> 注入 <code>month_new</code>，复用 <code>apply_term_split</code>；落 <code>prcp_sim_ledger_month</code> / <code>prcp_sim_allocation</code></td>
+  <td>P0-2（结果表就绪）</td>
+</tr>
+<tr>
+  <td><span class="tag t-p1">P1-2</span></td>
+  <td>页面取数切换</td>
+  <td>结果分析页改读库（不再前端聚合）；指标管理页出时间序列；补充「请求值 vs 执行值」对比视图</td>
+  <td>P0-2 / P1-1</td>
+</tr>
+<tr>
+  <td><span class="tag t-p2">P2-1</span></td>
+  <td>收敛与清理</td>
+  <td>确认无引用后清理引擎仓库内 4 份规则 JSON 与 2 个数据文件；清理 <code>prcp_esg_scenario</code> 遗留表；把 <code>prcp_esg_account_config</code> 迁入基础数据模块</td>
+  <td>P1-2 稳定运行后</td>
+</tr>
+<tr>
+  <td><span class="tag t-p2">P2-2</span></td>
+  <td>测算方案口径统一</td>
+  <td>澄清 ANT_COLONY 实际算法；如做目标达成度评分，复用同一套评分档</td>
+  <td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- ═══════════════ 08 ═══════════════ -->
+<h2 id="s8">八、风险与能力边界</h2>
+
+<div class="danger">
+<b>风险 1｜评分档数量不对等。</b>应用 <code>prcp_kpi_score_segment</code> 1396 行，引擎 <code>third_party_score_reference.json</code>
+8 指标合计 227 段（23/23/23/7/7/23/115）。切换数据源前<b>必须先出比对报告</b>，否则会出现指标分数静默变化。
+</div>
+
+<div class="danger">
+<b>风险 2｜调整因子数值存疑。</b>引擎 <code>indicator_config.json</code> 里 <code>nsfr_final_adjustment_factor = 0.988</code>，
+而同仓 <code>WORKBOOK_INDICATORS.md</code> 写「当前按 T0 校准为 <code>0.9378891164914956</code>」——<b>同一仓库内两处口径不一致</b>。
+以库为准前，必须先确认哪个是当前生效值。
+</div>
+
+<div class="danger">
+<b>风险 3｜"-" 与 NaN 的语义。</b>引擎 JSON 中大量字段是字符串 <code>"-"</code> 或浮点 <code>nan</code>，应用库用 <code>NULL</code>。
+转换时必须区分「不适用」（→ NULL）与「适用但为 0」（→ 0），否则 CAR / NSFR 分母会被算错。
+</div>
+
+<div class="warn">
+<b>能力边界 1｜新业务模拟的「模型决策」目前仍是标签。</b>PRCP 引擎里 <code>is_configured</code> 分支走的是
+配置驱动的规则投放（<code>growth_rate</code> × <code>term_ratios</code>），<b>并未调用 citideepalm 推理</b>。
+BUDGET_2026_5Y 方案那 12 个「模型决策」节点，投放额目前是人工配置算出来的。
+</div>
+
+<div class="warn">
+<b>能力边界 2｜蚁群算法未实现。</b>citideepalm 内零命中；应用侧注册了 <code>ANT_COLONY</code> 但 <code>ant_colony_engine.py</code> 不存在，
+训练注册表只有 4 个算法，<code>reverse_calc_engine.py</code> 注释亦注明 ANT_COLONY / DNN / NONLINEAR_SOLVER 尚无专属实现。
+</div>
+
+<div class="warn">
+<b>能力边界 3｜研究口径声明必须保留。</b>citideepalm 的情景包 metadata 硬编码
+<code>production_approved=false</code> / <code>real_bank_accepted=false</code> / <code>quote_convention=UNCONFIRMED</code>。
+改造后这三项<b>不应因为「进了数据库」而被抹掉</b>——它们必须随结果一起落库并在前台可见。
+</div>
+
+<!-- ═══════════════ 09 ═══════════════ -->
+<h2 id="s9">九、附录：证据与复核命令</h2>
+
+<h3>9.1 本方案的扫描命令</h3>
+<div class="card">
+<pre style="font-family:var(--mono);font-size:11.5px;line-height:1.9;margin:0;overflow-x:auto;color:#4E5969"># 引擎文件依赖
+cd citideepalm && grep -rn "read_excel|load_workbook|ExcelFile" --include="*.py" .
+cd citideepalm && grep -rn "read_csv|csv.DictReader|np.loadtxt"   --include="*.py" .
+cd citideepalm && grep -rn "json.load|json.loads"                    --include="*.py" .
+
+# 引擎产物写出
+cd citideepalm && grep -rn "to_csv|csv.writer|write_text|json.dump" --include="*.py" .
+
+# 规则 JSON 结构
+cd citideepalm/engine/src/prcp_rules && python -c "
+import json;d=json.load(open('third_party_score_reference.json',encoding='utf-8'))
+print({k:len(v) for k,v in d['segments'].items()})"
+
+# 应用库表清单与行数
+ssh almd@43.143.253.186 '/home/almd/venv/bin/python -c "
+import pymysql,os
+conn=pymysql.connect(host=\"127.0.0.1\",user=\"prcp\",password=os.environ[\"MP\"],database=\"prcp_db\",charset=\"utf8mb4\")
+cur=conn.cursor(); cur.execute(\"SHOW TABLES\")
+for (t,) in cur.fetchall():
+    cur.execute(f\"SELECT COUNT(*) FROM \`{t}\`\"); print(t, cur.fetchone()[0])"'</pre>
+</div>
+
+<h3>9.2 关键事实速查</h3>
+<div class="kpi-row">
+  <div class="kpi"><div class="n">8</div><div class="l">引擎文件依赖类别</div><div class="s">其中 3 类已打通，4 类待改（F4~F7）</div></div>
+  <div class="kpi"><div class="n">21</div><div class="l">代码读取点</div><div class="s">workbook_layout / curves / rules 等</div></div>
+  <div class="kpi"><div class="n">5</div><div class="l">引擎产物类别</div><div class="s">O1~O5，其中 3 类落库不完整</div></div>
+  <div class="kpi"><div class="n">63</div><div class="l">应用库总表数</div><div class="s">6 个模块涉及 40+ 张表</div></div>
+  <div class="kpi"><div class="n">227</div><div class="l">引擎评分档总段数</div><div class="s">8 指标；库侧 1396 段待比对</div></div>
+  <div class="kpi"><div class="n">4</div><div class="l">待新增落库表</div><div class="s">allocation / indicator / snapshot 等</div></div>
+</div>
+
+<h3>9.3 涉及的关键代码位置</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th style="width:340px">位置</th><th style="width:150px">角色</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>citideepalm/engine/src/prcp_alm/workbook_layout.py</code></td><td>引擎</td><td>T0 xlsx 读取契约（215 列，列位置严格约定）</td></tr>
+<tr><td><code>citideepalm/engine/src/prcp_rules/score_mapping.py</code></td><td>引擎</td><td>评分档 → 0–500 分映射（F5/F6 读取点）</td></tr>
+<tr><td><code>citideepalm/engine/src/prcp_rules/account_indicator_module.py</code></td><td>引擎</td><td>账户级计量参数使用（LCR/NSFR/EVE/CAR 计算）</td></tr>
+<tr><td><code>citideepalm/inference/common.py::run_rollout</code></td><td>引擎</td><td>推理主循环 + 4 类产物写出</td></tr>
+<tr><td><code>citideepalm/esg/src/prcp_esg/curves.py::load_history</code></td><td>引擎</td><td>中债曲线 CSV 读取</td></tr>
+<tr><td><code>PRCP/backend/app/services/esg_t0_export.py</code></td><td>应用</td><td>库 → 引擎 T0/config 导出（已实现）</td></tr>
+<tr><td><code>PRCP/backend/app/services/esg_bridge.py::import_inference_output</code></td><td>应用</td><td>引擎产物 → 库（本次要扩的主要位置）</td></tr>
+<tr><td><code>PRCP/backend/app/services/calculate_engine/new_business/engine.py</code></td><td>应用</td><td>新业务模拟引擎（存量求解已实现；模型决策待接）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="foot">
+<b>citideepalm 引擎 × 应用数据库 · 整合方案　V1.0</b><br>
+编制日期 2026-12-15　·　编制方式：全仓代码扫描 + 线上库表实测 + 引擎自身 <code>read_layout</code> 验证<br>
+本文档所有表名、行数、列数、字段名、段数均为实测值，非估算。<br>
+关联文档：<code>docs/ESG场景工厂_需求与设计说明书.html</code>、<code>docs/新业务模拟方案_业务需求数据书.html</code>
+</div>
+
+</div>
+</body>
+</html>
