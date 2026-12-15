@@ -28,6 +28,20 @@ const MainLayout: React.FC = () => {
   const menuItems = [
     { key: '/dashboard', icon: <DashboardOutlined />, label: '结果驾驶舱' },
     { key: '/coa', icon: <PartitionOutlined />, label: '账户册维护' },
+    {
+      key: '/sim',
+      icon: <PlayCircleOutlined />,
+      label: '新业务模拟',
+      children: [
+        { key: '/sim/list', label: '① 模拟方案' },
+        { key: '/sim/results-table', label: '② 结果查询' },
+      ],
+    },
+    {
+      key: '/esg',
+      icon: <AreaChartOutlined />,
+      label: 'ESG 场景工厂',
+    },
     { key: '/reports', icon: <FileDoneOutlined />, label: '报表表项管理' },
     { key: '/kpi', icon: <FunctionOutlined />, label: '指标管理' },
     {
@@ -51,20 +65,6 @@ const MainLayout: React.FC = () => {
     { key: '/model', icon: <ExperimentOutlined />, label: '模型管理' },
     { key: '/reverse', icon: <AimOutlined />, label: '组合反算' },
     { key: '/rate', icon: <LineChartOutlined />, label: '利率管理' },
-    {
-      key: '/sim',
-      icon: <PlayCircleOutlined />,
-      label: '新业务模拟',
-      children: [
-        { key: '/sim/list', label: '① 模拟方案' },
-        { key: '/sim/results-table', label: '② 结果查询' },
-      ],
-    },
-    {
-      key: '/esg',
-      icon: <AreaChartOutlined />,
-      label: 'ESG 场景工厂',
-    },
     { key: '/system', icon: <SettingOutlined />, label: '系统管理' },
   ]
 
