@@ -40,7 +40,7 @@ interface RhythmRow {
   remark?: string | null
 }
 
-/** 新业务增长配置（增长方式 + 5 年分期增长参数） */
+/** 新业务增长配置（增长方式 + 5 年分期增长参数 + 浮动范围） */
 interface GrowthConfig {
   /** 增长方式：1=目标增长百分比 2=目标增长绝对值 3=增长百分比 4=增长值 */
   growth_type: string
@@ -51,7 +51,19 @@ interface GrowthConfig {
   year5_value: number
   /** 绝对值单位：WAN=万元 / YI=亿元（growth_type=2/4 生效） */
   amount_unit?: string | null
+  /** 浮动范围类型：1=浮动比例 2=绝对金额 */
+  float_type?: string
+  /** 浮动范围值（比例%或金额）；null/0 = 不限制 */
+  float_value?: number | null
+  /** 浮动范围金额单位：WAN=万元 / YI=亿元（float_type=2 生效） */
+  float_unit?: string | null
   remark?: string | null
+}
+
+/** 浮动范围元信息（单位联动 + 提示文案） */
+const FLOAT_TYPE_META: Record<string, { label: string; unit: string; hint: string; isAbs: boolean }> = {
+  '1': { label: '浮动比例', unit: '%',    hint: '按上月末该节点余额的百分比限制每月净投放额', isAbs: false },
+  '2': { label: '绝对金额', unit: '金额', hint: '按固定金额限制每月净投放额', isAbs: true },
 }
 
 /** 增长方式元信息（用于单位联动 + 提示文案） */
@@ -94,6 +106,7 @@ const SimConfigPage: React.FC = () => {
     growth_type: '1',
     year1_value: 0, year2_value: 0, year3_value: 0, year4_value: 0, year5_value: 0,
     amount_unit: 'WAN', remark: null,
+    float_type: '1', float_value: null, float_unit: 'WAN',
   })
   const [growthSaving, setGrowthSaving] = useState(false)
   const [ratios, setRatios] = useState<RatioRow[]>([])
@@ -204,6 +217,9 @@ const SimConfigPage: React.FC = () => {
           year5_value: g.year5_value ?? 0,
           amount_unit: g.amount_unit || 'WAN',
           remark: g.remark ?? null,
+          float_type: String(g.float_type ?? 1),
+          float_value: g.float_value ?? null,
+          float_unit: g.float_unit || 'WAN',
         })
         setConfigId(r.config.id)
       } else {
@@ -224,6 +240,7 @@ const SimConfigPage: React.FC = () => {
           growth_type: '1',
           year1_value: 0, year2_value: 0, year3_value: 0, year4_value: 0, year5_value: 0,
           amount_unit: 'WAN', remark: null,
+          float_type: '1', float_value: null, float_unit: 'WAN',
         })
         setConfigId(null)
       }
@@ -324,6 +341,9 @@ const SimConfigPage: React.FC = () => {
         year5_value: growth.year5_value,
         amount_unit: growth.amount_unit || null,
         remark: growth.remark || null,
+        float_type: Number(growth.float_type) || 1,
+        float_value: growth.float_value ?? null,
+        float_unit: growth.float_unit || null,
       })
       message.success(
         `增长配置已保存（${r.action === 'created' ? '新建' : '更新'} · ` +
@@ -1004,6 +1024,49 @@ const SimConfigPage: React.FC = () => {
                         </div>
                       </Col>
                     ))}
+                  </Row>
+
+                  {/* 浮动范围：框住未来业务浮动幅度 */}
+                  <Row gutter={16} align="middle" style={{ marginTop: 12, marginBottom: 4 }}>
+                    <Col span={8}>
+                      <Space size={8}>
+                        <span style={{ fontSize: 13, color: '#666', whiteSpace: 'nowrap' }}>浮动范围</span>
+                        <DictSelect
+                          dictType="PRCP_SIM_FLOAT_TYPE"
+                          value={growth.float_type}
+                          onChange={(v) => { setGrowth(p => ({ ...p, float_type: String(v ?? '1') })); setDirty(true) }}
+                          style={{ width: 130 }}
+                        />
+                        <InputNumber
+                          min={0}
+                          step={growth.float_type === '1' ? 0.1 : 1000}
+                          precision={growth.float_type === '1' ? 4 : 2}
+                          value={growth.float_value ?? undefined}
+                          onChange={(v) => { setGrowth(p => ({ ...p, float_value: v ?? null })); setDirty(true) }}
+                          addonAfter={growth.float_type === '1'
+                            ? '%'
+                            : (growth.float_unit === 'YI' ? '亿' : '万')}
+                          style={{ width: 150 }}
+                          placeholder="不限制"
+                        />
+                        {growth.float_type === '2' && (
+                          <DictSelect
+                            dictType="PRCP_AMOUNT_UNIT"
+                            value={growth.float_unit || 'WAN'}
+                            onChange={(v) => { setGrowth(p => ({ ...p, float_unit: String(v ?? 'WAN') })); setDirty(true) }}
+                            style={{ width: 100 }}
+                          />
+                        )}
+                      </Space>
+                    </Col>
+                    <Col span={16}>
+                      <span style={{ color: '#666', fontSize: 13 }}>
+                        💡 {growth.float_type === '1'
+                          ? <>每月新业务净投放额（上下浮动）不超过上月末该节点余额的 <strong>{growth.float_value ?? 0}%</strong></>
+                          : <>每月新业务净投放额（上下浮动）不超过 <strong>{growth.float_value ?? 0}</strong> 元</>}
+                        ，留空 = 不限制
+                      </span>
+                    </Col>
                   </Row>
 
                   {/* 快捷填充 */}

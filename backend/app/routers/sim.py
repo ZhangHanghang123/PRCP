@@ -94,6 +94,12 @@ class GrowthIn(BaseModel):
     year5_value: float = Field(0.0, description="第 5 年增长参数")
     amount_unit: Optional[str] = Field(None, description="绝对值单位 (WAN=万元 / YI=亿元)，growth_type=2/4 生效")
     remark: Optional[str] = None
+    # ── 浮动范围（框住未来业务浮动幅度）──
+    # float_type：1=浮动比例（按上月末余额百分比）2=绝对金额（按 float_unit 换算）
+    # float_value：NULL 或 0 = 不限制（存量方案行为不变）
+    float_type: int = Field(1, ge=1, le=2, description="浮动范围类型 (1=浮动比例, 2=绝对金额)")
+    float_value: Optional[float] = Field(None, ge=0, description="浮动范围值（比例%或金额），NULL/0 表示不限制")
+    float_unit: Optional[str] = Field(None, description="浮动范围金额单位 (WAN=万元 / YI=亿元)，float_type=2 生效")
 
 
 # ============================================================
@@ -706,7 +712,8 @@ def _read_growth(db, cfg_id: int):
     """读某节点配置的增长配置（无数据 → 返回默认值：目标增长百分比 + 5 年全 0）"""
     g = db.execute(
         text("""SELECT growth_type, year1_value, year2_value, year3_value,
-                      year4_value, year5_value, unit, amount_unit, remark, id
+                      year4_value, year5_value, unit, amount_unit, remark, id,
+                      float_type, float_value, float_unit
                 FROM prcp_sim_growth_config
                 WHERE config_id=:cid AND is_deleted=0"""),
         {"cid": cfg_id},
@@ -718,6 +725,7 @@ def _read_growth(db, cfg_id: int):
             "year1_value": 0.0, "year2_value": 0.0, "year3_value": 0.0,
             "year4_value": 0.0, "year5_value": 0.0,
             "unit": "%", "amount_unit": None, "remark": None,
+            "float_type": 1, "float_value": None, "float_unit": None,
         }
     return {
         "exists": True,
@@ -731,6 +739,9 @@ def _read_growth(db, cfg_id: int):
         "unit": g[6] or "%",
         "amount_unit": g[7],
         "remark": g[8],
+        "float_type": int(g[10]) if g[10] is not None else 1,
+        "float_value": float(g[11]) if g[11] is not None else None,
+        "float_unit": g[12],
     }
 
 
@@ -803,6 +814,20 @@ async def save_growth(
     if unit == "%":
         amount_unit = None
 
+    # 2b) 浮动范围：绝对金额型必须指定单位；值为空/0 视为不限制
+    float_type = p.float_type or 1
+    float_value = p.float_value
+    float_unit = p.float_unit
+    if float_type == 2:
+        if float_value is not None and float_value > 0 and not float_unit:
+            float_unit = "WAN"  # 默认万元
+        if float_value is None or float_value <= 0:
+            float_unit = None
+    else:
+        float_unit = None
+        if float_value is not None and float_value < 0:
+            raise HTTPException(400, "浮动比例不能为负")
+
     # 3) UPSERT（UNIQUE KEY uk_config 保证 config_id 唯一）
     exists = db.execute(
         text("SELECT id FROM prcp_sim_growth_config WHERE config_id=:cid"),
@@ -815,12 +840,14 @@ async def save_growth(
                     year1_value=:y1, year2_value=:y2, year3_value=:y3,
                     year4_value=:y4, year5_value=:y5,
                     unit=:u, amount_unit=:au, remark=:rm,
+                    float_type=:ft, float_value=:fv, float_unit=:fu,
                     is_deleted=0, updated_by=:uid
                 WHERE config_id=:cid"""),
             {"gt": p.growth_type,
              "y1": p.year1_value, "y2": p.year2_value, "y3": p.year3_value,
              "y4": p.year4_value, "y5": p.year5_value,
              "u": unit, "au": amount_unit, "rm": p.remark,
+             "ft": float_type, "fv": float_value, "fu": float_unit,
              "uid": uid, "cid": cfg_id},
         )
         gid = exists[0]
@@ -832,16 +859,22 @@ async def save_growth(
                      coa_node_id, coa_node_code, coa_node_name,
                      config_id, growth_type,
                      year1_value, year2_value, year3_value, year4_value, year5_value,
-                     unit, amount_unit, remark, is_deleted, created_by, updated_by)
+                     unit, amount_unit, remark,
+                     float_type, float_value, float_unit,
+                     is_deleted, created_by, updated_by)
                     VALUES (:sid, :sc, :sn, :nid, :nc, :nn, :cid, :gt,
                             :y1, :y2, :y3, :y4, :y5,
-                            :u, :au, :rm, 0, :uid, :uid)"""),
+                            :u, :au, :rm,
+                            :ft, :fv, :fu,
+                            0, :uid, :uid)"""),
             {"sid": cfg[1], "sc": cfg[2], "sn": cfg[3],
              "nid": cfg[4], "nc": cfg[5], "nn": cfg[6],
              "cid": cfg_id, "gt": p.growth_type,
              "y1": p.year1_value, "y2": p.year2_value, "y3": p.year3_value,
              "y4": p.year4_value, "y5": p.year5_value,
-             "u": unit, "au": amount_unit, "rm": p.remark, "uid": uid},
+             "u": unit, "au": amount_unit, "rm": p.remark,
+             "ft": float_type, "fv": float_value, "fu": float_unit,
+             "uid": uid},
         ).lastrowid
         action = "created"
 
@@ -861,6 +894,8 @@ async def save_growth(
         "year1_value": p.year1_value, "year2_value": p.year2_value,
         "year3_value": p.year3_value, "year4_value": p.year4_value,
         "year5_value": p.year5_value,
+        "float_type": float_type, "float_value": float_value,
+        "float_unit": float_unit,
     }
 
 

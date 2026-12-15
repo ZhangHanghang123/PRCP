@@ -455,6 +455,9 @@ def compute_month_new_v2(
     year_values: Optional[List[float]] = None,
     unit_scale: float = 1.0,
     remaining_weight: Optional[float] = None,
+    float_type: int = 1,
+    float_value: Optional[float] = None,
+    float_unit_scale: float = 1.0,
 ) -> Tuple[float, float, float]:
     """计算第 M 月的 (add, release, month_new)
 
@@ -468,8 +471,8 @@ def compute_month_new_v2(
           当月新增加值 = 分摊的净增加值
           → 不回补，当月到期自然出表
 
-      add     = 当月分摊的净新增投放（元），可为负（type 4 缩表）
-      release = 当月到期释放（元）= 上月末 rem_m1
+    add     = 当月分摊的净新增投放（元），可为负（type 4 缩表）
+    release = 当月到期释放（元）= 上月末 rem_m1
 
     四种方式统一采用「固定年增量 × 节奏权重」分摊到月：
       Σ(add over 12 months) = year_target × Σ(w)/100 = year_target
@@ -478,9 +481,24 @@ def compute_month_new_v2(
         1/3 → base_balance × pct%      （相对基数）
         2   → param × unit_scale        （固定新增额）
         4   → param × unit_scale − 年初余额（余额锚定，年初锚定一次）
+
+    浮动范围（2026-12-15 新增，框住未来业务浮动幅度）：
+      约束对象 = **当月净投放额 add**（可正可负，负数 = 缩表），上下浮动对称受限
+        浮动比例(float_type=1)：|add| ≤ |base_balance| × float_value%
+        绝对金额(float_type=2)：|add| ≤ float_value × float_unit_scale
+      超限时截断到 ±上限；float_value 为空或 0 → 不限制（存量方案行为不变）。
     """
     # 固定年增量按节奏权重分摊到月（Σw = 100 → 全年合计 = year_target）
     add = year_target * (rhythm_weight / 100.0)
+
+    # ── 浮动范围约束：限制当月净投放额（上下对称）──
+    if float_value is not None and float_value > 0:
+        if float_type == 1:
+            cap = abs(base_balance) * float(float_value) / 100.0
+        else:
+            cap = float(float_value) * float_unit_scale
+        if cap > 0 and abs(add) > cap:
+            add = cap if add > 0 else -cap
 
     # 按增长方式名称判定：1/2 含「目标」→ 回补到期；3/4 → 不回补
     if growth_type in TARGET_GROWTH_TYPES:
@@ -815,7 +833,7 @@ def _run_engine(
             growth_rows = db.execute(
                 text(f"""SELECT config_id, growth_type,
                                year1_value, year2_value, year3_value, year4_value, year5_value,
-                               amount_unit
+                               amount_unit, float_type, float_value, float_unit
                         FROM prcp_sim_growth_config
                         WHERE config_id IN ({','.join(str(i) for i in cfg_ids)}) AND is_deleted=0"""),
             ).fetchall()
@@ -827,6 +845,10 @@ def _run_engine(
                         float(g[5] or 0), float(g[6] or 0),
                     ],
                     "amount_unit": g[7] or "WAN",
+                    # 浮动范围（框住未来业务浮动幅度）；float_value 为空/0 = 不限制
+                    "float_type": int(g[8]) if g[8] is not None else 1,
+                    "float_value": float(g[9]) if g[9] is not None else None,
+                    "float_unit": g[10] or "WAN",
                 }
 
         # 3.2) v2.1：取所有已配置节点的 rhythm（12 个月节奏权重）
@@ -868,9 +890,14 @@ def _run_engine(
                     growth_type = gc["growth_type"]
                     year_values = gc["year_values"]
                     unit_scale = UNIT_SCALE_BY_UNIT.get(gc["amount_unit"], 1e4)
+                    # 浮动范围（框住未来业务浮动幅度）
+                    float_type = gc.get("float_type", 1)
+                    float_value = gc.get("float_value")
+                    float_unit_scale = UNIT_SCALE_BY_UNIT.get(gc.get("float_unit"), 1e4)
                 else:
                     # 未配 growth_config → 5 年参数全 0（只滚桶不投放）
                     growth_type, year_values, unit_scale = 1, [0.0] * 5, 1e4
+                    float_type, float_value, float_unit_scale = 1, None, 1e4
 
                 weights = get_rhythm_weights(int(rhythm_type or 1), rhythm_by_cfg.get(cfg_id))
             else:
@@ -982,6 +1009,8 @@ def _run_engine(
                 add, release, month_new = compute_month_new_v2(
                     growth_type, base_balance, year_target, rhythm_weight, release,
                     unit_scale=unit_scale, remaining_weight=remaining_weight,
+                    float_type=float_type, float_value=float_value,
+                    float_unit_scale=float_unit_scale,
                 )
                 nd["cum_planned"] = nd.get("cum_planned", 0.0) + month_new
 
