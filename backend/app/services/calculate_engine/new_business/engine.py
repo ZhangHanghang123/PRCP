@@ -492,7 +492,8 @@ def compute_month_new_v2(
     add = year_target * (rhythm_weight / 100.0)
 
     # ── 浮动范围约束：限制当月净投放额（上下对称）──
-    if float_value is not None and float_value > 0:
+    # float_type：0=不限制 1=浮动比例 2=绝对金额
+    if float_type in (1, 2) and float_value is not None and float_value > 0:
         if float_type == 1:
             cap = abs(base_balance) * float(float_value) / 100.0
         else:
@@ -845,8 +846,8 @@ def _run_engine(
                         float(g[5] or 0), float(g[6] or 0),
                     ],
                     "amount_unit": g[7] or "WAN",
-                    # 浮动范围（框住未来业务浮动幅度）；float_value 为空/0 = 不限制
-                    "float_type": int(g[8]) if g[8] is not None else 1,
+                    # 浮动范围（框住未来业务浮动幅度）；float_type=0 / float_value 空 = 不限制
+                    "float_type": int(g[8]) if g[8] is not None else 0,
                     "float_value": float(g[9]) if g[9] is not None else None,
                     "float_unit": g[10] or "WAN",
                 }
@@ -897,7 +898,7 @@ def _run_engine(
                 else:
                     # 未配 growth_config → 5 年参数全 0（只滚桶不投放）
                     growth_type, year_values, unit_scale = 1, [0.0] * 5, 1e4
-                    float_type, float_value, float_unit_scale = 1, None, 1e4
+                    float_type, float_value, float_unit_scale = 0, None, 1e4
 
                 weights = get_rhythm_weights(int(rhythm_type or 1), rhythm_by_cfg.get(cfg_id))
             else:

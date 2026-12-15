@@ -95,9 +95,9 @@ class GrowthIn(BaseModel):
     amount_unit: Optional[str] = Field(None, description="绝对值单位 (WAN=万元 / YI=亿元)，growth_type=2/4 生效")
     remark: Optional[str] = None
     # ── 浮动范围（框住未来业务浮动幅度）──
-    # float_type：1=浮动比例（按上月末余额百分比）2=绝对金额（按 float_unit 换算）
-    # float_value：NULL 或 0 = 不限制（存量方案行为不变）
-    float_type: int = Field(1, ge=1, le=2, description="浮动范围类型 (1=浮动比例, 2=绝对金额)")
+    # float_type：0=不限制（默认）1=浮动比例（按上月末余额百分比）2=绝对金额（按 float_unit 换算）
+    # float_value：NULL 或 0 = 不限制
+    float_type: int = Field(0, ge=0, le=2, description="浮动范围类型 (0=不限制, 1=浮动比例, 2=绝对金额)")
     float_value: Optional[float] = Field(None, ge=0, description="浮动范围值（比例%或金额），NULL/0 表示不限制")
     float_unit: Optional[str] = Field(None, description="浮动范围金额单位 (WAN=万元 / YI=亿元)，float_type=2 生效")
 
@@ -725,7 +725,7 @@ def _read_growth(db, cfg_id: int):
             "year1_value": 0.0, "year2_value": 0.0, "year3_value": 0.0,
             "year4_value": 0.0, "year5_value": 0.0,
             "unit": "%", "amount_unit": None, "remark": None,
-            "float_type": 1, "float_value": None, "float_unit": None,
+            "float_type": 0, "float_value": None, "float_unit": None,
         }
     return {
         "exists": True,
@@ -814,19 +814,24 @@ async def save_growth(
     if unit == "%":
         amount_unit = None
 
-    # 2b) 浮动范围：绝对金额型必须指定单位；值为空/0 视为不限制
-    float_type = p.float_type or 1
+    # 2b) 浮动范围：0=不限制；1=浮动比例；2=绝对金额（必须指定单位）
+    float_type = p.float_type if p.float_type is not None else 0
     float_value = p.float_value
     float_unit = p.float_unit
-    if float_type == 2:
-        if float_value is not None and float_value > 0 and not float_unit:
-            float_unit = "WAN"  # 默认万元
-        if float_value is None or float_value <= 0:
-            float_unit = None
-    else:
+    if float_type == 0:
+        # 不限制：强制清空数值与单位
+        float_value, float_unit = None, None
+    elif float_type == 1:
         float_unit = None
         if float_value is not None and float_value < 0:
             raise HTTPException(400, "浮动比例不能为负")
+        if float_value is None or float_value <= 0:
+            float_value = None
+    else:  # == 2
+        if float_value is not None and float_value > 0 and not float_unit:
+            float_unit = "WAN"  # 默认万元
+        if float_value is None or float_value <= 0:
+            float_value, float_unit = None, None
 
     # 3) UPSERT（UNIQUE KEY uk_config 保证 config_id 唯一）
     exists = db.execute(
