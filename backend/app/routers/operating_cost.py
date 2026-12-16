@@ -53,7 +53,13 @@ class OperatingCostUpdate(BaseModel):
 
 
 def _norm_month(v) -> str:
-    """归一化月份为 YYYY-MM；接受 YYYY-MM / YYYY-MM-DD / YYYYMM"""
+    """归一化月份为该月 1 号的完整日期 YYYY-MM-01
+
+    接受 YYYY-MM / YYYY-MM-DD / YYYYMM。
+    注意：MySQL 的 STR_TO_DATE 不能用 '%Y-%m-01' 这种把日写进格式串的写法
+    （会把 01 当成日号解析成非法日期 2026-01-00），必须显式拼 '-01' 后
+    按 '%Y-%m-%d' 解析。
+    """
     s = str(v).strip()
     if not s:
         raise HTTPException(status_code=400, detail="月份不能为空")
@@ -65,7 +71,16 @@ def _norm_month(v) -> str:
         datetime.strptime(s, "%Y-%m")
     except ValueError:
         raise HTTPException(status_code=400, detail=f"月份格式非法：{v}（应为 YYYY-MM）")
-    return s
+    return f"{s}-01"
+
+
+def _as_iso(v) -> Optional[str]:
+    """日期列可能返回 date / datetime / str，统一转 ISO 字符串"""
+    if v is None:
+        return None
+    if hasattr(v, "isoformat"):
+        return v.isoformat()
+    return str(v)
 
 
 def _build_id(scheme_code: str, period_month: str) -> str:
@@ -90,10 +105,10 @@ async def list_operating_costs(
         where.append("oc.scheme_code=:scheme_code")
         params["scheme_code"] = scheme_code
     if start_month:
-        where.append("oc.period_month >= STR_TO_DATE(:sm, '%Y-%m-01')")
+        where.append("oc.period_month >= STR_TO_DATE(:sm, '%Y-%m-%d')")
         params["sm"] = _norm_month(start_month)
     if end_month:
-        where.append("oc.period_month <= STR_TO_DATE(:em, '%Y-%m-01')")
+        where.append("oc.period_month <= STR_TO_DATE(:em, '%Y-%m-%d')")
         params["em"] = _norm_month(end_month)
     if keyword:
         where.append("(oc.scheme_code LIKE :kw OR oc.remark LIKE :kw)")
@@ -118,7 +133,7 @@ async def list_operating_costs(
         {
             "id": r[0],
             "scheme_id": r[1], "scheme_code": r[2],
-            "period_month": r[3].isoformat() if r[3] else None,
+            "period_month": _as_iso(r[3]),
             "operating_cost": float(r[4] or 0),
             "operating_cost_ratio": (float(r[5]) if r[5] is not None else None),
             "remark": r[6], "status": r[7],
@@ -173,7 +188,7 @@ async def list_options(db: Session = Depends(get_db), user=Depends(get_current_u
             {"id": r[0], "scheme_code": r[1], "scheme_name": r[2], "status": r[3]}
             for r in schemes
         ],
-        "months": [r[0].isoformat() for r in months if r[0]],
+        "months": [_as_iso(r[0]) for r in months if r[0]],
     }
 
 
@@ -200,7 +215,7 @@ async def create_operating_cost(payload: OperatingCostIn,
                operating_cost, operating_cost_ratio, remark, status,
                created_by, updated_by)
             VALUES
-              (:id, :sid, :sc, STR_TO_DATE(:pm, '%Y-%m-01'),
+              (:id, :sid, :sc, STR_TO_DATE(:pm, '%Y-%m-%d'),
                :cost, :ratio, :remark, :status, :uid, :uid)
         """), {
             "id": new_id, "sid": payload.scheme_id, "sc": scheme_code,
