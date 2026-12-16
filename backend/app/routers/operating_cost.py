@@ -84,8 +84,12 @@ def _as_iso(v) -> Optional[str]:
 
 
 def _build_id(scheme_code: str, period_month: str) -> str:
-    """ID 生成：{scheme_code}_{YYYYMM}"""
-    return f"{scheme_code}_{period_month.replace('-', '')}"
+    """ID 生成：{scheme_code}_{YYYYMM}
+
+    period_month 为归一化后的完整日期 YYYY-MM-01，
+    取前 6 位数字（YYYYMM）作月份段，与存量数据 ID 规则保持一致。
+    """
+    return f"{scheme_code}_{period_month.replace('-', '')[:6]}"
 
 
 # ---------- 列表 ----------
@@ -229,7 +233,7 @@ async def create_operating_cost(payload: OperatingCostIn,
         msg = str(e)
         if "1062" in msg or "Duplicate" in msg:
             raise HTTPException(status_code=400,
-                                detail=f"该方案该月份已存在：{scheme_code} / {pm}")
+                                detail=f"该方案该月份已存在：{scheme_code} / {pm[:7]}")
         raise HTTPException(status_code=400, detail=f"新增失败：{msg}")
 
     return {"ok": True, "id": new_id}
