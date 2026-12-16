@@ -288,19 +288,26 @@ async def delete_operating_cost(pid: str, db: Session = Depends(get_db),
                                 user=Depends(get_current_user)):
     """软删
 
-    软删时把 id 改写为 {原id}#DEL{时间戳}：
+    软删时把 id 改写为 {原id}#DEL{微秒时间戳}{3位随机}：
       · 主键 id = {scheme_code}_{YYYYMM} 保持可重录（删后能再录同月）
       · 原记录以新 id 留存，可追溯「何时被谁删掉」
+      · 时间戳取微秒并附 3 位随机数，避免同一秒内重复删除产生同 id
     配合唯一键 uk_scheme_month_id(scheme_code, period_month, is_deleted, id)，
     同一月份可存在多条历史软删记录。
     """
-    res = db.execute(text("""
-        UPDATE prcp_operating_cost
-        SET id = CONCAT(id, '#DEL', DATE_FORMAT(NOW(), '%Y%m%d%H%i%s')),
-            is_deleted=1, updated_by=:uid
-        WHERE id=:id AND is_deleted=0
-    """), {"id": pid, "uid": user["id"]})
-    db.commit()
+    try:
+        res = db.execute(text("""
+            UPDATE prcp_operating_cost
+            SET id = CONCAT(id, '#DEL',
+                            DATE_FORMAT(NOW(6), '%Y%m%d%H%i%s%f'),
+                            LPAD(FLOOR(RAND() * 1000), 3, '0')),
+                is_deleted=1, updated_by=:uid
+            WHERE id=:id AND is_deleted=0
+        """), {"id": pid, "uid": user["id"]})
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"删除失败：{str(e)[:200]}")
     if res.rowcount == 0:
         raise HTTPException(status_code=404, detail="记录不存在")
     return {"ok": True, "id": pid}
