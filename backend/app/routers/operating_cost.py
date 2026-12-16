@@ -292,6 +292,7 @@ async def delete_operating_cost(pid: str, db: Session = Depends(get_db),
       · 主键 id = {scheme_code}_{YYYYMM} 保持可重录（删后能再录同月）
       · 原记录以新 id 留存，可追溯「何时被谁删掉」
       · 时间戳取微秒并附 3 位随机数，避免同一秒内重复删除产生同 id
+      · 时间戳取微秒并附 3 位随机数，避免同一秒内重复删除产生同 id
     配合唯一键 uk_scheme_month_id(scheme_code, period_month, is_deleted, id)，
     同一月份可存在多条历史软删记录。
     """
