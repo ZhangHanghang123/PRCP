@@ -378,6 +378,15 @@ export const nsfrParamApi = {
   remove: (id: string) => http.delete(`/nsfr-param/${id}`).then((r) => r.data),
 }
 
+// 运营成本补录（计量参数补录 → 运营成本补录）
+export const operatingCostApi = {
+  list: (params: any = {}) => http.get('/operating-cost', { params }).then((r) => r.data),
+  options: () => http.get('/operating-cost/options').then((r) => r.data),
+  create: (data: any) => http.post('/operating-cost', data).then((r) => r.data),
+  update: (id: string, payload: any) => http.put(`/operating-cost/${id}`, payload).then((r) => r.data),
+  remove: (id: string) => http.delete(`/operating-cost/${id}`).then((r) => r.data),
+}
+
 // CET1 / EVE / NIM / ROE 参数补录（资本/利率风险/净息差/净资产收益率）
 export const cet1ParamApi = {
   list: (params: any = {}) => http.get('/cet1-param', { params }).then((r) => r.data),

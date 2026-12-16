@@ -26,6 +26,7 @@ import CET1Param from './pages/CET1Param'
 import EVEParam from './pages/EVEParam'
 import NIMParam from './pages/NIMParam'
 import ROEParam from './pages/ROEParam'
+import OperatingCostParam from './pages/OperatingCostParam'
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) =>
   getToken() ? <>{children}</> : <Navigate to="/login" replace />
@@ -67,6 +68,7 @@ const App: React.FC = () => (
         <Route path="eve-param" element={<EVEParam />} />
         <Route path="nim-param" element={<NIMParam />} />
         <Route path="roe-param" element={<ROEParam />} />
+        <Route path="operating-cost" element={<OperatingCostParam />} />
 </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

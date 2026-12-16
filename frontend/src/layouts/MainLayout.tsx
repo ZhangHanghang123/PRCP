@@ -14,6 +14,7 @@ import {
   LineChartOutlined,
   PlayCircleOutlined,
   AreaChartOutlined,
+  ToolOutlined,
 } from '@ant-design/icons'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { clearToken } from '../api'
@@ -63,6 +64,20 @@ const MainLayout: React.FC = () => {
       ],
     },
     { key: '/model', icon: <ExperimentOutlined />, label: '模型管理' },
+    {
+      key: '/param-group',
+      icon: <ToolOutlined />,
+      label: '计量参数补录',
+      children: [
+        { key: '/cet1-param', label: 'CET1 参数补录' },
+        { key: '/lcr-param', label: 'LCR 参数补录' },
+        { key: '/nim-param', label: 'NIM 参数补录' },
+        { key: '/nsfr-param', label: 'NSFR 参数补录' },
+        { key: '/roe-param', label: 'ROE 参数补录' },
+        { key: '/eve-param', label: 'EVE 参数补录' },
+        { key: '/operating-cost', label: '运营成本补录' },
+      ],
+    },
     { key: '/reverse', icon: <AimOutlined />, label: '组合反算' },
     { key: '/rate', icon: <LineChartOutlined />, label: '利率管理' },
     { key: '/system', icon: <SettingOutlined />, label: '系统管理' },

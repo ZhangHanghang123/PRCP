@@ -16,6 +16,7 @@ from app.routers import metric_coefficient, reverse_dashboard
 from app.routers import lcr_param
 from app.routers import nsfr_param
 from app.routers import cet1_param, eve_param, nim_param, roe_param
+from app.routers import operating_cost
 from app.routers import nsfr_param
 
 # 导入引擎子包，触发自动注册（必须在 include_router 之前）
@@ -97,6 +98,7 @@ app.include_router(cet1_param.router, prefix="/prcp/api")
 app.include_router(eve_param.router, prefix="/prcp/api")
 app.include_router(nim_param.router, prefix="/prcp/api")
 app.include_router(roe_param.router, prefix="/prcp/api")
+app.include_router(operating_cost.router, prefix="/prcp/api")
 
 
 if __name__ == "__main__":
