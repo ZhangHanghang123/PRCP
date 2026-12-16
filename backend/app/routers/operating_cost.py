@@ -232,8 +232,12 @@ async def create_operating_cost(payload: OperatingCostIn,
         db.rollback()
         msg = str(e)
         if "1062" in msg or "Duplicate" in msg:
+            if "uk_scheme_month_id" in msg:
+                raise HTTPException(status_code=400,
+                                    detail=f"该方案该月份已存在：{scheme_code} / {pm[:7]}")
             raise HTTPException(status_code=400,
-                                detail=f"该方案该月份已存在：{scheme_code} / {pm[:7]}")
+                                detail=f"该方案该月份已录入并被删除，请改用编辑或换月份："
+                                       f"{scheme_code} / {pm[:7]}")
         raise HTTPException(status_code=400, detail=f"新增失败：{msg}")
 
     return {"ok": True, "id": new_id}
@@ -282,9 +286,18 @@ async def update_operating_cost(pid: str, payload: OperatingCostUpdate,
 @router.delete("/{pid}")
 async def delete_operating_cost(pid: str, db: Session = Depends(get_db),
                                 user=Depends(get_current_user)):
-    """软删"""
+    """软删
+
+    软删时把 id 改写为 {原id}#DEL{时间戳}：
+      · 主键 id = {scheme_code}_{YYYYMM} 保持可重录（删后能再录同月）
+      · 原记录以新 id 留存，可追溯「何时被谁删掉」
+    配合唯一键 uk_scheme_month_id(scheme_code, period_month, is_deleted, id)，
+    同一月份可存在多条历史软删记录。
+    """
     res = db.execute(text("""
-        UPDATE prcp_operating_cost SET is_deleted=1, updated_by=:uid
+        UPDATE prcp_operating_cost
+        SET id = CONCAT(id, '#DEL', DATE_FORMAT(NOW(), '%Y%m%d%H%i%s')),
+            is_deleted=1, updated_by=:uid
         WHERE id=:id AND is_deleted=0
     """), {"id": pid, "uid": user["id"]})
     db.commit()
