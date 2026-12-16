@@ -200,7 +200,7 @@ const OperatingCostParam: React.FC = () => {
       dataIndex: 'period_month',
       width: 130,
       fixed: 'left',
-      render: (v: string) => <Tag color="blue">{v}</Tag>,
+      render: (v: string) => <Tag color="blue">{v ? v.slice(0, 7) : '-'}</Tag>,
     },
     {
       title: '方案',
